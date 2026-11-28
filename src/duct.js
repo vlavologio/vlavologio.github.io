@@ -176,7 +176,7 @@ function ductForm(){
       '<label>'+(DSt.gt==="slot"?'Απόσταση εύκαμπτου (m)':'Μήκος καναλιού (m)')+'<input data-dr="'+i+'" data-dk="len" class="dv" inputmode="decimal" value="'+esc(r.len)+'" placeholder="π.χ. 5"></label></div>'+
       '</div>';
   }); }
-    if(DSt.gt === "slot") b4 += '<div class="small" style="margin-top:8px">Πώς μπαίνει το εύκαμπτο στο πλένουμ του σλοτ;</div><div class="dchips">'+chip("scon","v","Κάθετα (από πάνω)", DSt.scon!=="f")+chip("scon","f","Μετωπικά (στο άκρο)", DSt.scon==="f")+'</div>';
+    if(DSt.gt === "slot") b4 += '<div class="small" style="margin-top:8px">Πού μπαίνει το σλοτ;</div><div class="dchips">'+chip("scon","f","Μετωπικά – στον τοίχο/φάλτσο, κάτω από το ταβάνι", DSt.scon==="f")+chip("scon","v","Στο ταβάνι – πρόσωπο με το ταβάνι", DSt.scon!=="f")+'</div>';
     if(DSt.ch === "flex") b4 += '<details class="dmore"><summary>⚙️ Ψευδοροφή '+esc(DSt.vd)+' cm · επιστροφή '+(DSt.ret==="0"?'με γρίλια δίπλα στο μηχάνημα':'με κανάλι')+' (αλλαγή)</summary>'+
       '<div class="row4"><label>Ελεύθερο κενό ψευδοροφής (cm)<input id="d_vd" class="dv" inputmode="decimal" value="'+esc(DSt.vd)+'"></label><label>&nbsp;</label></div>'+
       (DSt.sr==="1" && sl ? '' : '<div class="row4"><label>Επιστροφή<select id="d_rt" class="dv">'+o("0","Γρίλια δίπλα στο μηχάνημα",DSt.ret==="0")+o("1","Με κανάλι επιστροφής",DSt.ret!=="0")+'</select></label>'+(DSt.ret!=="0" ? '<label>Μήκος (m)<input id="d_rl" class="dv" inputmode="decimal" value="'+esc(DSt.ret)+'"></label>' : '<label>&nbsp;</label>')+'</div>')+'</details>';
@@ -399,12 +399,12 @@ function ductCalc(){
     else { g = dGrilleFit(qi, gh, rt.lw, dep * ((gc > 30) ? 1/0.8 : 1)); // στόμιο >30 cm κάτω από ταβάνι: χωρίς Coanda η ρίψη πέφτει ~20%
       if(!g){ var g2 = dGrilleFit(qi/2, gh, rt.lw, dep); if(g2) two = g2; } }
     var gd = g ? g.dp : (two ? two.dp : 25), kin = 1.5, spg = null;
-    if(g && g.slot){ // σύνδεση εύκαμπτου στο πλένουμ του σλοτ (Αερογραμμή SLB-N: είσοδοι αέρα στο πλάι, τουλάχιστον μία ανά μέτρο στομίου): κάθετα = ένας λαιμός ανά μέτρο · μετωπικά = στις άκρες (έως 2 λαιμοί)
-      var cv = DSt.scon !== "f"; spg = cv ? Math.max(1, Math.ceil(g.Lm - 0.01)) : (g.Lm <= 1.0 ? 1 : 2);
+    if(g && g.slot){ // σλοτ στο ταβάνι (πρόσωπο) ή μετωπικά σε τοίχο/φάλτσο κάτω από το ταβάνι
+      var cv = DSt.scon !== "f"; spg = Math.max(1, Math.ceil(g.Lm - 0.01)); // λαιμοί στο πλάι του πλένουμ, ≥ 1 ανά μέτρο (Αερογραμμή) – από πάνω στο ταβάνι, από πίσω στο μετωπικό
       var vmx = Math.min(rt.v, 3.5), dd2 = null;
       var pick5 = function(nn, useVd){ for(var k5=0;k5<DL.length;k5++){ var F5 = dFric(qi/nn, DL[k5], eps); if(F5.v <= vmx && F5.R <= 1.0 && (!useVd || !(vd > 0) || DL[k5] + 100 <= vd)) return {D:DL[k5], F:F5, n:nn}; } return null; };
-      // χαμηλή ψευδοροφή: περισσότεροι και μικρότεροι λαιμοί (μόνο κάθετα· πλένουμ ύψους Φ+100 mm κατά AIRTECHNIC)
-      for(var nn5 = spg; nn5 <= (cv ? spg + 4 : spg) && !dd2; nn5++) dd2 = pick5(nn5, true);
+      // χαμηλή ψευδοροφή: περισσότεροι και μικρότεροι λαιμοί (πλένουμ ύψους Φ+100 mm κατά AIRTECHNIC)
+      for(var nn5 = spg; nn5 <= spg + 4 && !dd2; nn5++) dd2 = pick5(nn5, true);
       if(!dd2) dd2 = pick5(spg, false);
       if(dd2){ d = dd2; spg = dd2.n; } kin = cv ? 1.5 : 1.0; }
     var dp = d.F.R*len*(DSt.t==="flex" ? 1.15 : 1) + bn*Kb*d.F.pd + kin*d.F.pd + gd; // +15% εύκαμπτο όχι τελείως τεντωμένο · 1,5·pd είσοδος από plenum + κουτί στομίου
@@ -429,13 +429,12 @@ function ductCalc(){
   if(!haveA) W.push("Δεν έγραψες m² σε όλους τους χώρους: μοίρασα τον αέρα ίσα. Με τα m² ο αέρας μοιράζεται ανάλογα με τον χώρο.");
   h += '<table class="dtab"><tr><th>Στόμιο</th><th>Αέρας</th><th>Κανάλι</th><th>Στόμιο προσαγωγής</th></tr>';
   res.forEach(function(x){
-    var gtxt = x.g && x.g.slot ? '<b>'+(x.sr ? 'Σλοτ '+dSlotLab(x.g)+' '+String(x.g.Lm*2).replace(".",",")+' m</b><br><span class="small">'+String(x.g.Lm).replace(".",",")+' m προσαγωγή + '+String(x.sr.Lm).replace(".",",")+' m επιστροφή</span><br>' : '<b>'+dLab(x.g)+'</b><br>')+'<span class="small">'+(x.spg ? x.spg+' λαιμ'+(x.spg>1?'οί':'ός')+' '+(DSt.scon!=="f"?'κάθετα (από πάνω)':'μετωπικά (στο άκρο'+(x.spg>1?' – ένα σε κάθε άκρη':'')+')')+(x.sr?' για την προσαγωγή και ίδια για την επιστροφή':'')+'<br>' : '')+f0(x.g.vm)+' m³/h ανά m · ρίψη ~'+f1(x.g.x)+' m · NC '+f0(x.g.nc)+(x.sr?' / επιστρ. NC '+f0(x.sr.nc):'')+' (≈ '+f0(x.g.nc+7)+' dB(A) στον χώρο)</span>' :
+    var gtxt = x.g && x.g.slot ? '<b>'+(x.sr ? 'Σλοτ '+dSlotLab(x.g)+' '+String(x.g.Lm*2).replace(".",",")+' m</b><br><span class="small">'+String(x.g.Lm).replace(".",",")+' m προσαγωγή + '+String(x.sr.Lm).replace(".",",")+' m επιστροφή</span><br>' : '<b>'+dLab(x.g)+'</b><br>')+'<span class="small">'+(x.spg ? x.spg+' λαιμ'+(x.spg>1?'οί':'ός')+' '+(DSt.scon!=="f"?'από πάνω (σλοτ πρόσωπο με το ταβάνι)':'από πίσω (σλοτ μετωπικά, κάτω από το ταβάνι)')+(x.sr?' για την προσαγωγή και ίδια για την επιστροφή':'')+'<br>' : '')+f0(x.g.vm)+' m³/h ανά m · ρίψη ~'+f1(x.g.x)+' m · NC '+f0(x.g.nc)+(x.sr?' / επιστρ. NC '+f0(x.sr.nc):'')+' (≈ '+f0(x.g.nc+7)+' dB(A) στον χώρο)</span>' :
       x.g ? '<b>'+x.g.L+'×'+x.g.H+'</b> mm<br><span class="small">Vk '+f1(x.g.vk)+' m/s · ρίψη ~'+f1(x.g.x)+' m · '+(x.g.lw<20?'<20':'~'+f0(x.g.lw))+' dB(A)</span>' :
       (x.two ? '<b>2 × '+x.two.L+'×'+x.two.H+'</b> mm<br><span class="small">ένα στόμιο δεν βγαίνει αθόρυβο</span>' : '<span class="plwarn">δεν βρέθηκε στόμιο – μεγάλωσε το μέγ. ύψος στομίου</span>');
     h += '<tr><td><b>'+(x.i+1)+'</b> '+esc(x.rt.n)+'</td><td>'+f0(x.q)+' m³/h</td><td><b>'+(x.d.n>1?x.d.n+' × ':'')+'Φ'+x.d.D+'</b>'+(x.d.n>1?'<br><span class="small">'+(x.spg?'ένα εύκαμπτο σε κάθε λαιμό':'παράλληλα (χωράνε στο κενό)')+'</span>':'')+'<br><span class="small">'+f1(x.d.F.v)+' m/s · '+f1(x.d.F.R)+' Pa/m</span>'+(function(){ var rc = DSt.t==="flex" ? null : dRect(x.d.D, vd > 0 ? vd-30 : 0); return rc ? '<br><span class="small">ή ορθογώνιο '+rc.a+'×'+rc.b+'</span>' : ''; })()+'</td><td>'+gtxt+'</td></tr>';
     if((DSt.gt==="slot") && !x.g) W.push("Στόμιο "+(x.i+1)+": ο αέρας ("+f0(x.q)+" m³/h) είναι πολύς για ένα σλοτ – βάλε περισσότερα στόμια στον χώρο.");
     if(x.g && x.g.slot && x.g.nc > (SLOT_NCT[rows[x.i].rt]||35)) W.push("Στόμιο "+(x.i+1)+": ακόμα και στο μέγιστο μήκος ο θόρυβος περνά τον στόχο – περισσότερα στόμια στον χώρο.");
-    if(x.g && x.g.slot && DSt.scon==="f" && x.g.Lm > 2.0) W.push("Στόμιο "+(x.i+1)+": σλοτ "+String(x.g.Lm).replace(".",",")+" m με μετωπική σύνδεση δεν μοιράζει ομοιόμορφα τον αέρα – σύνδεσέ το κάθετα (λαιμοί από πάνω, ένας ανά μέτρο).");
     if(x.g && x.g.slot && vd > 0 && x.d.D + 100 > vd) W.push("Στόμιο "+(x.i+1)+": το πλένουμ του σλοτ θέλει ύψος ≈ "+(x.d.D+100)+" mm (λαιμός Φ"+x.d.D+" + 100 mm, AIRTECHNIC) – η ψευδοροφή έχει "+vd+" mm.");
     if(x.g && x.g.slot && x.g.Lm > 2.5) W.push("Στόμιο "+(x.i+1)+": σλοτ "+String(x.g.Lm).replace(".",",")+" m – πάνω από 2,5 m φτιάχνεται σε κομμάτια που ενώνονται στη σειρά (Αερογραμμή).");
     if(x.d.big) W.push("Στόμιο "+(x.i+1)+": ο αέρας είναι πολύς για ένα κανάλι – βάλε δύο κανάλια προς τον χώρο ή κεντρικό κανάλι.");

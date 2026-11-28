@@ -49,6 +49,10 @@ function dEsp(u){ // ονομαστική / εύρος στατικής από �
 // τριβή Pa/m – Darcy–Weisbach με Altshul–Tsal (ASHRAE Fundamentals κεφ. 21)
 function dFric(q, Dmm, eps){ var D = Dmm/1000, A = Math.PI*D*D/4, v = q/3600/A, Re = 66.4*D*1000*v, f1 = 0.11*Math.pow(eps/1000/D + 68/Re, 0.25), f = f1 >= 0.018 ? f1 : 0.85*f1 + 0.0028;
   return {v:v, R:f/D*1.204*v*v/2, pd:1.204*v*v/2}; }
+// ισοδύναμο ορθογώνιο κανάλι (Huebscher, ASHRAE Fundamentals κεφ. 21): De = 1,30·(a·b)^0,625 / (a+b)^0,25
+function dRect(Dmm, hmax){ var best = null; [100,125,150,175,200,250,300,350,400].forEach(function(b){ if(hmax && b > hmax) return;
+  for(var a = Math.max(b, 100); a <= 1500; a += 50){ var De = 1.30*Math.pow(a*b, 0.625)/Math.pow(a+b, 0.25); if(De >= Dmm){ if(!best || a*b < best.a*best.b || (a*b === best.a*best.b && b > best.b)) best = {a:a, b:b}; break; } } });
+  if(best && best.a/best.b > 4){ var alt = null; } return best; }
 function dGrille(q, gh, vmaxLw){
   var best = null; DUCT_G.forEach(function(g){ if(gh && g[1] > gh) return; var Ak = 0.5*g[0]*g[1]/1e6, vk = q/3600/Ak, lw = 6.5 + 57.5*Math.log10(vk) + 10*Math.log10(Ak);
     var c = {L:g[0], H:g[1], Ak:Ak, vk:vk, lw:lw, dp:0.40*vk*vk, x:6.0*vk*Math.sqrt(Ak)}; c.ok = lw <= vmaxLw && vk >= 1.5; if(!c.ok) return; if(!best || c.L*c.H < best.L*best.H) best = c; });
@@ -156,6 +160,18 @@ function ductCheck(){
 }
 document.addEventListener("input", function(e){ var t = e.target; if(!t || !t.classList || !t.classList.contains("kv")) return; var m = {k_q:"q", k_p:"p", k_L:"L", k_H:"H", k_n:"n", k_ty:"ty", k_rt:"rt", k_d:"d", k_len:"len", k_dep:"dep"}; if(m[t.id]){ DSt.ck[m[t.id]] = t.value; dSave(); ductCheck(); } });
 document.addEventListener("change", function(e){ var t = e.target; if(!t || !t.classList || !t.classList.contains("kv")) return; var m = {k_ty:"ty", k_rt:"rt"}; if(m[t.id]){ DSt.ck[m[t.id]] = t.value; dSave(); ductCheck(); } });
+function dSvg(res, rg, U){
+  var n = res.length, rowH = 46, H = Math.max(150, n*rowH + 70), W = 360, ux = 12, uy = H/2 - 34, px = 92, gx = 262;
+  var o = '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:520px;display:block;margin:6px auto" role="img" aria-label="Σχέδιο καναλιών">';
+  o += '<rect x="'+ux+'" y="'+uy+'" width="62" height="56" rx="8" fill="#1fb6ff22" stroke="#1fb6ff" stroke-width="2"/><text x="'+(ux+31)+'" y="'+(uy+24)+'" font-size="11" text-anchor="middle" fill="currentColor" font-weight="700">ΜΟΝΑΔΑ</text><text x="'+(ux+31)+'" y="'+(uy+40)+'" font-size="9" text-anchor="middle" fill="currentColor">'+esc(U ? U.m.split(" ")[0] : "")+'</text>';
+  o += '<rect x="'+(ux+62)+'" y="'+(uy+6)+'" width="18" height="44" fill="#3ee6c433" stroke="#3ee6c4" stroke-width="2"/>';
+  res.forEach(function(x, i){ var y = 35 + i*rowH + rowH/2, yy = Math.max(10, y);
+    o += '<path d="M '+(px)+' '+(uy+28)+' C '+(px+60)+' '+(uy+28)+' '+(gx-80)+' '+yy+' '+(gx-6)+' '+yy+'" fill="none" stroke="#1fb6ff" stroke-width="'+(x.d.D>250?5:x.d.D>180?4:3)+'" stroke-linecap="round"/>';
+    o += '<text x="'+(gx-70)+'" y="'+(yy-6)+'" font-size="10" fill="currentColor" font-weight="700">'+(x.d.n>1?x.d.n+'×':'')+'Φ'+x.d.D+'</text>';
+    o += '<rect x="'+gx+'" y="'+(yy-9)+'" width="20" height="18" fill="#fff4c2" stroke="#e0a800"/><text x="'+(gx+26)+'" y="'+(yy-1)+'" font-size="10" fill="currentColor" font-weight="700">'+(x.i+1)+'. '+(x.g ? x.g.L+'×'+x.g.H : x.two ? '2×'+x.two.L+'×'+x.two.H : '–')+'</text><text x="'+(gx+26)+'" y="'+(yy+11)+'" font-size="9" fill="currentColor">'+Math.round(x.q)+' m³/h</text>'; });
+  if(rg) o += '<rect x="'+(ux+6)+'" y="'+(uy+70)+'" width="50" height="14" fill="#e8e8e8" stroke="#888"/><text x="'+(ux+31)+'" y="'+(uy+96)+'" font-size="9" text-anchor="middle" fill="currentColor">↩ '+rg.L+'×'+rg.H+'</text>';
+  return o + '</svg>';
+}
 function dNum(v){ var x = parseFloat(String(v==null?"":v).replace(",", ".")); return isNaN(x) ? NaN : x; }
 function ductCalc(){
   ductCheck();
@@ -220,13 +236,14 @@ function ductCalc(){
   res.forEach(function(x){
     var gtxt = x.g ? '<b>'+x.g.L+'×'+x.g.H+'</b> mm<br><span class="small">Vk '+f1(x.g.vk)+' m/s · ρίψη ~'+f1(x.g.x)+' m · ~'+f0(x.g.lw)+' dB(A)</span>' :
       (x.two ? '<b>2 × '+x.two.L+'×'+x.two.H+'</b> mm<br><span class="small">ένα στόμιο δεν βγαίνει αθόρυβο</span>' : '<span class="plwarn">δεν βρέθηκε στόμιο – μεγάλωσε το μέγ. ύψος στομίου</span>');
-    h += '<tr><td><b>'+(x.i+1)+'</b> '+esc(x.rt.n)+'</td><td>'+f0(x.q)+' m³/h</td><td><b>'+(x.d.n>1?x.d.n+' × ':'')+'Φ'+x.d.D+'</b>'+(x.d.n>1?'<br><span class="small">παράλληλα (χωράνε στο κενό)</span>':'')+'<br><span class="small">'+f1(x.d.F.v)+' m/s · '+f1(x.d.F.R)+' Pa/m</span></td><td>'+gtxt+'</td></tr>';
+    h += '<tr><td><b>'+(x.i+1)+'</b> '+esc(x.rt.n)+'</td><td>'+f0(x.q)+' m³/h</td><td><b>'+(x.d.n>1?x.d.n+' × ':'')+'Φ'+x.d.D+'</b>'+(x.d.n>1?'<br><span class="small">παράλληλα (χωράνε στο κενό)</span>':'')+'<br><span class="small">'+f1(x.d.F.v)+' m/s · '+f1(x.d.F.R)+' Pa/m</span>'+(function(){ var rc = dRect(x.d.D, vd > 0 ? vd-30 : 0); return rc ? '<br><span class="small">ή ορθογώνιο '+rc.a+'×'+rc.b+'</span>' : ''; })()+'</td><td>'+gtxt+'</td></tr>';
     if(x.d.big) W.push("Στόμιο "+(x.i+1)+": ο αέρας είναι πολύς για ένα κανάλι – βάλε δύο κανάλια προς τον χώρο ή κεντρικό κανάλι.");
     if(x.d.nofit) W.push("Στόμιο "+(x.i+1)+": το Φ"+x.d.D+" δεν χωράει στο κενό των "+f0(vd/10)+" cm (θέλει ~"+Math.ceil((x.d.D+30)/10)+" cm με τη μόνωση). Λύση: δύο μικρότερα κανάλια ή οβάλ/ορθογώνιο κανάλι.");
     if(x.g && x.dep > 0 && (x.g.x < 0.7*x.dep)) W.push("Στόμιο "+(x.i+1)+": ο αέρας φτάνει ~"+f1(x.g.x)+" m αλλά ο χώρος είναι "+f1(x.dep)+" m. Με τόσο αέρα δεν φτάνει αθόρυβα στο βάθος – σκέψου δεύτερο στόμιο στον χώρο ή θέση στομίου στη μεγάλη πλευρά.");
     if(x.g && x.dep > 0 && x.g.x > 1.15*x.dep) W.push("Στόμιο "+(x.i+1)+": η ρίψη (~"+f1(x.g.x)+" m) ξεπερνά τον χώρο ("+f1(x.dep)+" m): ο αέρας θα χτυπά στον απέναντι τοίχο και θα πέφτει – άνοιξε τις κατακόρυφες περσίδες (εκτροπή) ή πάρε μεγαλύτερο στόμιο.");
   });
   h += '</table>';
+  h += dSvg(res, rg, U);
   // plenum
   var nsp = res.reduce(function(s,x){ return s + x.d.n; }, 0), sumD = res.reduce(function(s,x){ return s + x.d.D*x.d.n; }, 0) + (nsp+1)*40, maxD = Math.max.apply(0, res.map(function(x){ return x.d.D; }));
   var pv = U && U.W ? Q/3600/((U.W/1000)*Math.max(maxD+50, (U.H||200))/1000) : null;

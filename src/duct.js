@@ -24,12 +24,12 @@ var DUCT_RT = {
   shop:{n:"Κατάστημα", v:3.5, lw:42},
   rest:{n:"Εστιατόριο / καφέ", v:3.5, lw:42}
 };
-var DUCT_D = {flex:[102,127,152,160,203,254,305,356,406], spiro:[100,125,150,160,180,200,250,280,315,355,400,450]};
+var DUCT_D = {flex:[102,127,152,160,203,254,305,356,406], spiro:[100,125,150,160,180,200,250,280,315,355,400,450,500,560,630]};
 var DUCT_G = [[200,100],[300,100],[400,100],[500,100],[600,100],[300,150],[400,150],[500,150],[600,150],[800,150],[1000,150],[400,200],[500,200],[600,200],[800,200],[1000,200],[600,250],[800,250],[1000,250],[600,300],[800,300],[1000,300]];
 var DUCT_RG = [[300,150],[400,150],[400,200],[500,200],[600,200],[500,250],[600,250],[600,300],[800,300],[600,400],[800,400],[1000,400],[800,500],[1000,500]];
 var DSt = (function(){ try{ return JSON.parse(localStorage.getItem("vl_duct")||"null") || null; }catch(e){ return null; } })() ||
   {b:"", m:"", q:"", e:"", emax:"", h:"2.7", gc:"10", vd:"30", gh:"", t:"flex", n:"3", ret:"0", rows:[]};
-if(!DSt.md) DSt.md = "multi"; if(!DSt.sp) DSt.sp = {rt:"liv", m2:"", L:"", W:"", u:"1", n:"", len:"", bn:"2"};
+if(!DSt.md) DSt.md = "multi"; if(!DSt.tr) DSt.tr = {rt:"shop", L:"", hf:"3", n:"", W:"", sd:"1"}; if(!DSt.sp) DSt.sp = {rt:"liv", m2:"", L:"", W:"", u:"1", n:"", len:"", bn:"2"};
 if(!DSt.ck) DSt.ck = {q:"", p:"", L:"", H:"", n:"1", ty:"sup", rt:"bed", d:"", len:"", dep:""};
 function dSave(){ try{ localStorage.setItem("vl_duct", JSON.stringify(DSt)); }catch(e){} }
 var DUCT_TY = {duct_low:"Λεπτό / χαμηλή στατική", duct_mid:"Μέση στατική", duct_high:"Υψηλή στατική", duct:"Καναλάτο"};
@@ -85,7 +85,7 @@ function ductForm(){
    '<label>Μήκος καναλιού (m)<input id="k_len" class="kv" inputmode="decimal" value="'+esc(C.len)+'" placeholder="προαιρετικό"></label></div>'+
    '<div id="k_o"></div></div>';
   h += '<div class="pcalcw" id="dcw"><div class="lbl">🌀 Κανάλια καναλάτου – διάμετροι & στόμια</div>'+
-   '<div class="row4"><label>Εφαρμογή<select id="d_md" class="dv">'+o("multi","Ένα μηχάνημα για πολλούς χώρους",DSt.md==="multi")+o("one","Ένα μηχάνημα για έναν χώρο",DSt.md==="one")+o("pro","Ενιαίος επαγγελματικός χώρος (1 ή περισσότερα μηχανήματα)",DSt.md==="pro")+'</select></label><label>&nbsp;</label></div>'+
+   '<div class="row4"><label>Εφαρμογή<select id="d_md" class="dv">'+o("multi","Ένα μηχάνημα για πολλούς χώρους",DSt.md==="multi")+o("one","Ένα μηχάνημα για έναν χώρο",DSt.md==="one")+o("pro","Ενιαίος επαγγελματικός χώρος (1 ή περισσότερα μηχανήματα)",DSt.md==="pro")+o("trunk","Εμφανής στρογγυλός αγωγός (σπιράλ) με στόμια πάνω του",DSt.md==="trunk")+'</select></label><label>&nbsp;</label></div>'+
    '<div class="small" style="margin:2px 0 8px">Τι χρειάζομαι από σένα: μηχάνημα, ύψος ταβανιού, κενό ψευδοροφής, και για κάθε στόμιο τον χώρο, τα m², πόσο μακριά πρέπει να φτάσει ο αέρας και το μήκος του καναλιού.</div>'+
    '<div class="row4"><label>Μάρκα<select id="d_b" class="dv"><option value="">– διάλεξε –</option>'+B.map(function(b){ return o(b,b,b===DSt.b); }).join("")+o("_","Άλλη / γράφω τα στοιχεία", DSt.b==="_")+'</select></label>'+
    (DSt.b && DSt.b!=="_" ? '<label>Μοντέλο<select id="d_m" class="dv"><option value="">– διάλεξε –</option>'+U.map(function(u,i){ return o(String(i), u.m+" · "+u.q+" m³/h · "+u.ty, String(i)===DSt.m); }).join("")+'</select></label>' : '<label>&nbsp;</label>')+'</div>';
@@ -100,6 +100,15 @@ function ductForm(){
    (DSt.md==="multi" ? '<label>Στόμια προσαγωγής<input id="d_n" class="dv" inputmode="numeric" value="'+esc(DSt.n)+'"></label>' : '<label>&nbsp;</label>')+'</div>'+
    '<div class="row4"><label>Επιστροφή<select id="d_rt" class="dv">'+o("0","Γρίλια δίπλα στο μηχάνημα",DSt.ret==="0")+o("1","Με κανάλι επιστροφής",DSt.ret!=="0")+'</select></label>'+
    (DSt.ret!=="0" ? '<label>Μήκος καναλιού επιστροφής (m)<input id="d_rl" class="dv" inputmode="decimal" value="'+esc(DSt.ret)+'"></label>' : '<label>&nbsp;</label>')+'</div>';
+  if(DSt.md === "trunk"){ var TR = DSt.tr;
+    h += '<div class="dcrow"><div class="small"><b>Ευθύγραμμος εμφανής αγωγός</b> – βγαίνει από τη μονάδα και τα στόμια μπαίνουν πάνω του, σε ίσες αποστάσεις.</div>'+
+      '<div class="row4"><label>Χρήση<select data-tr="rt" class="dv">'+["shop","rest","ofo","off","liv","bed","kit","oth"].map(function(k){ return o(k, DUCT_RT[k].n, k===TR.rt); }).join("")+'</select></label>'+
+      '<label>Μήκος αγωγού (m)<input data-tr="L" class="dv" inputmode="decimal" value="'+esc(TR.L)+'" placeholder="π.χ. 12"></label></div>'+
+      '<div class="row4"><label>Ύψος στομίων από πάτωμα (m)<input data-tr="hf" class="dv" inputmode="decimal" value="'+esc(TR.hf)+'" placeholder="π.χ. 3"></label>'+
+      '<label>Πόσα στόμια<input data-tr="n" class="dv" inputmode="numeric" value="'+esc(TR.n)+'" placeholder="π.χ. 4"></label></div>'+
+      '<div class="row4"><label>Πού να φτάσει ο αέρας (m, προαιρ.)<input data-tr="W" class="dv" inputmode="decimal" value="'+esc(TR.W)+'" placeholder="π.χ. 6"></label>'+
+      '<label>Στόμια<select data-tr="sd" class="dv">'+o("1","στη μία πλευρά",TR.sd!=="2")+o("2","και στις δύο πλευρές (ζεύγη)",TR.sd==="2")+'</select></label></div></div>';
+  } else
   if(DSt.md !== "multi"){ var SP = DSt.sp, ks = DSt.md==="pro" ? ["shop","rest","ofo","off","oth"] : ["liv","bed","kit","off","oth"];
     h += '<div class="dcrow"><div class="small"><b>'+(DSt.md==="pro"?'Επαγγελματικός χώρος':'Ο χώρος')+'</b> – τα στόμια μπαίνουν στη μία μακριά πλευρά και φυσάνε προς την απέναντι.</div>'+
       '<div class="row4"><label>Χρήση<select data-sp="rt" class="dv">'+ks.map(function(k){ return o(k, DUCT_RT[k].n, k===SP.rt); }).join("")+'</select></label>'+
@@ -172,6 +181,82 @@ function dSvg(res, rg, U){
   if(rg) o += '<rect x="'+(ux+6)+'" y="'+(uy+70)+'" width="50" height="14" fill="#e8e8e8" stroke="#888"/><text x="'+(ux+31)+'" y="'+(uy+96)+'" font-size="9" text-anchor="middle" fill="currentColor">↩ '+rg.L+'×'+rg.H+'</text>';
   return o + '</svg>';
 }
+function ductTrunk(O, U, Q, E){
+  var TR = DSt.tr, f1 = function(x){ return (Math.round(x*10)/10).toLocaleString("el-GR"); }, f0 = function(x){ return String(Math.round(x)); };
+  var L = dNum(TR.L), N = parseInt(TR.n), hf = dNum(TR.hf), dep = dNum(TR.W) || 0, rt = DUCT_RT[TR.rt] || DUCT_RT.oth, two = TR.sd === "2";
+  if(!(L > 0) || !(N > 0)){ O.innerHTML = '<div class="small">Γράψε μήκος αγωγού και πόσα στόμια.</div>'; return; }
+  if(N > 40 || L > 100){ O.innerHTML = '<div class="plnote">⚠ Έλεγξε μήκος / αριθμό στομίων.</div>'; return; }
+  var DL = DUCT_D.spiro, eps = 0.09, VM = 4.5, pos = Math.ceil(N/(two?2:1)), sp = L/pos, W = [], h = "";
+  // τμήματα: πριν από κάθε θέση στομίων ο αέρας μειώνεται κατά q·(στόμια στη θέση)
+  var qo = Q/N, seg = [];
+  for(var k=0;k<pos;k++){ var nb = two ? Math.min(2, N - 2*k) : 1, qk = Q - qo*(two ? Math.min(N, 2*k) : k), Dk = null, Fk = null;
+    for(var j=0;j<DL.length;j++){ var F = dFric(qk, DL[j], eps); if(F.v <= VM && F.R <= 1.0){ Dk = DL[j]; Fk = F; break; } }
+    if(!Dk){ Dk = DL[DL.length-1]; Fk = dFric(qk, Dk, eps); W.push("Ο αέρας είναι πολύς για έναν αγωγό Φ"+Dk+" – χώρισε σε δύο κλάδους."); }
+    seg.push({k:k, q:qk, D:Dk, F:Fk, nb:nb, from:(k===0?0:(k-0.5)*sp), to:(k+0.5)*sp}); }
+  // λιγότερες συστολές: κρατάμε την ίδια διάμετρο όσο η ταχύτητα μένει ≥ 2,5 m/s· μικραίνουμε μόνο όταν πέφτει κάτω από αυτό
+  for(var k2=1;k2<seg.length;k2++){ var prev = seg[k2-1].D, Fp = dFric(seg[k2].q, prev, eps);
+    if(seg[k2].D >= prev || Fp.v >= 2.5){ seg[k2].D = prev; seg[k2].F = Fp; } }
+  // στόμιο σε κάθε θέση: ύψος στομίου ≤ Φ−100 (καμπυλωτό στόμιο για κυκλικό αγωγό)
+  var gr = seg.map(function(sg){ var gh = Math.max(100, Math.floor((sg.D-100)/50)*50); return {gh:gh, g:dGrilleFit(qo, gh, rt.lw, dep ? dep/0.8 : 0)}; });
+  // συστολές
+  var red = []; for(var k3=1;k3<seg.length;k3++) if(seg[k3].D < seg[k3-1].D) red.push({after:k3, at:(k3-0.5)*sp, from:seg[k3-1].D, to:seg[k3].D});
+  // πίεση: τριβή + μετάβαση από μονάδα + συστολές + τελευταίο στόμιο
+  var fr = 0; seg.forEach(function(sg){ fr += sg.F.R*(sg.to - sg.from); });
+  var last = gr[gr.length-1].g, dp = fr + 1.0*seg[0].F.pd + red.length*0.05*seg[0].F.pd + (last ? last.dp : 25) + seg[seg.length-1].F.pd;
+  var rg = null; DUCT_RG.forEach(function(g){ var vf = Q/3600/(g[0]*g[1]/1e6); if(vf <= 2.0 && (!rg || g[0]*g[1] < rg.L*rg.H)) rg = {L:g[0], H:g[1], v:vf, dp:1.1*vf*vf}; });
+  var rdp = rg ? rg.dp : 10, tot = dp + rdp;
+  if(U) h += '<div class="small" style="margin-top:8px">Μονάδα: <b>'+esc(U.m)+'</b> · αέρας υψηλής <b>'+f0(Q)+' m³/h</b>'+(E.nom!=null?' · ονομαστική στατική <b>'+E.nom+' Pa</b>':'')+(E.max?' · μέγιστη <b>'+E.max+' Pa</b>':'')+'</div>';
+  h += '<div class="plnote" style="background:#e6f0ff;color:#0b2a55"><b>'+N+' στόμια</b> των '+f0(qo)+' m³/h'+(two?' σε '+pos+' ζεύγη (ένα σε κάθε πλευρά)':'')+', ένα κάθε <b>'+f1(sp)+' m</b> – το πρώτο στα '+f1(sp/2)+' m από την αρχή του αγωγού, το τελευταίο '+f1(sp/2)+' m πριν από την τάπα.</div>';
+  h += '<table class="dtab"><tr><th>Θέση</th><th>Αγωγός</th><th>Στόμιο</th></tr>';
+  seg.forEach(function(sg, i){ var g = gr[i].g;
+    h += '<tr><td><b>'+(i+1)+'</b> στα '+f1((i+0.5)*sp)+' m</td><td><b>Φ'+sg.D+'</b><br><span class="small">'+f0(sg.q)+' m³/h · '+f1(sg.F.v)+' m/s</span></td><td>'+(g ? (sg.nb>1?'2 × ':'')+'<b>'+g.L+'×'+g.H+'</b> mm<br><span class="small">ρίψη ~'+f1(g.x*0.8)+' m · '+(g.lw<20?'<20':'~'+f0(g.lw))+' dB(A)</span>' : '<span class="plwarn">δεν χωράει αθόρυβο στόμιο στο Φ'+sg.D+' – περισσότερα στόμια</span>')+'</td></tr>'; });
+  h += '</table>';
+  if(red.length) h += '<div class="psec"><div class="pst">🔻 Συστολές</div><div class="psb">'+red.map(function(r){ return 'Συστολή <b>Φ'+r.from+' → Φ'+r.to+'</b> αμέσως μετά τη θέση '+r.after+' (στα ~'+f1(r.at+0.3)+' m)'; }).join("<br>")+'<br><span class="small">Η διατομή μικραίνει όσο λιγοστεύει ο αέρας, ώστε η ταχύτητα να μένει σταθερή και να βγαίνει ίδιος αέρας από όλα τα στόμια. Κάθε συστολή με κλίση ≤ 30°.</span></div></div>';
+  else h += '<div class="psec"><div class="pst">🔻 Συστολές</div><div class="psb">Δεν χρειάζεται συστολή: ίδια διάμετρος σε όλο το μήκος.</div></div>';
+  var supN = Math.ceil(L/1.5) + 1;
+  // επισημάνσεις ύψους
+  if(hf > 0 && hf < 2.4) W.push("Στόμια στα "+f1(hf)+" m: ο κρύος αέρας θα πέφτει πάνω στα κεφάλια. Ανέβασε τον αγωγό ή γύρνα τις περσίδες προς τα πάνω.");
+  if(hf > 3.5) W.push("Στόμια στα "+f1(hf)+" m: τον χειμώνα ο ζεστός αέρας μένει ψηλά – γύρνα τις περσίδες 15–30° προς τα κάτω στη θέρμανση.");
+  if(dep > 0) gr.forEach(function(x, i){ if(x.g && x.g.x*0.8 < 0.7*dep) W.push("Θέση "+(i+1)+": ο αέρας φτάνει ~"+f1(x.g.x*0.8)+" m, λιγότερο από τα "+f1(dep)+" m που θέλεις – περισσότερα/μεγαλύτερα στόμια."); });
+  h += '<div class="psec"><div class="pst">📊 Στατική πίεση</div><div class="psb">Αγωγός ~'+f0(fr)+' Pa · στόμια/εξαρτήματα ~'+f0(dp-fr)+' Pa · επιστροφή ~'+f0(rdp)+' Pa · σύνολο ~'+f0(tot)+' Pa'+dVerdict(tot, E, f0)+'</div></div>';
+  if(rg) h += '<div class="psec"><div class="pst">↩️ Επιστροφή</div><div class="psb">Γρίλια επιστροφής <b>'+rg.L+'×'+rg.H+' mm</b> κοντά στη μονάδα ('+f1(rg.v)+' m/s).</div></div>';
+  // υλικά
+  var bom = [], byD = {}; seg.forEach(function(sg){ byD[sg.D] = (byD[sg.D]||0) + (sg.to - sg.from); });
+  Object.keys(byD).sort(function(a,b){ return b-a; }).forEach(function(d){ bom.push("Αγωγός σπιράλ γαλβανιζέ Φ"+d+": "+Math.ceil(byD[d]*1.05)+" m (+5%)"); });
+  red.forEach(function(r){ bom.push("Συστολή Φ"+r.from+"→Φ"+r.to+": 1 τεμ."); });
+  bom.push("Μετάβαση στόμιο μονάδας → Φ"+seg[0].D+(U && U.W ? " (από "+U.W+"×"+U.H+" mm)" : "")+": 1 τεμ.");
+  bom.push("Τάπα Φ"+seg[seg.length-1].D+": 1 τεμ.");
+  var gm = {}; gr.forEach(function(x, i){ if(x.g){ var k = x.g.L+"×"+x.g.H; gm[k] = (gm[k]||0) + seg[i].nb; } });
+  Object.keys(gm).forEach(function(k){ bom.push("Καμπυλωτό στόμιο διπλής εκτροπής για κυκλικό αγωγό "+k+" mm με ρυθμιστή όγκου: "+gm[k]+" τεμ."); });
+  bom.push("Στηρίγματα (ντίζα + κολάρο αγωγού) κάθε 1,5 m: "+supN+" τεμ.");
+  bom.push("Μούφες/σύνδεσμοι σπιράλ: ~"+Math.max(1, Math.ceil(L/3) - 1 + red.length)+" τεμ. (τεμάχια των 3 m)");
+  if(rg) bom.push("Γρίλια επιστροφής "+rg.L+"×"+rg.H+" mm: 1 τεμ.");
+  h += '<div class="psec"><div class="pst">🧾 Λίστα υλικών</div><div class="psb">'+bom.map(function(b){ return "• "+esc(b); }).join("<br>")+'</div></div>';
+  if(W.length) h += '<div class="plnote">'+W.map(function(w){ return "⚠ "+esc(w); }).join("<br>")+'</div>';
+  // σχέδιο
+  var SW = 360, x0 = 70, x1 = 340, yy = 60, sx = function(m){ return x0 + (x1-x0)*m/L; };
+  var sv = '<svg viewBox="0 0 '+SW+' 120" width="100%" style="max-width:560px;display:block;margin:6px auto"><rect x="6" y="'+(yy-22)+'" width="56" height="44" rx="7" fill="#1fb6ff22" stroke="#1fb6ff" stroke-width="2"/><text x="34" y="'+(yy+4)+'" font-size="10" text-anchor="middle" fill="currentColor" font-weight="700">ΜΟΝΑΔΑ</text>';
+  seg.forEach(function(sg){ var th = Math.max(6, sg.D/18); sv += '<rect x="'+sx(sg.from)+'" y="'+(yy-th/2)+'" width="'+(sx(sg.to)-sx(sg.from))+'" height="'+th+'" fill="#c9d3dc" stroke="#7b8a97"/>'; });
+  seg.forEach(function(sg, i){ var cx = sx((i+0.5)*sp); sv += '<rect x="'+(cx-7)+'" y="'+(yy+12)+'" width="14" height="8" fill="#fff4c2" stroke="#e0a800"/><text x="'+cx+'" y="'+(yy+34)+'" font-size="8.5" text-anchor="middle" fill="currentColor">'+(gr[i].g?gr[i].g.L+'×'+gr[i].g.H:'–')+'</text>'; });
+  var lastD = null; seg.forEach(function(sg){ if(sg.D !== lastD){ sv += '<text x="'+(sx(sg.from)+4)+'" y="'+(yy-16)+'" font-size="9.5" fill="currentColor" font-weight="700">Φ'+sg.D+'</text>'; lastD = sg.D; } });
+  for(var q2=0;q2<supN;q2++){ var xs = sx(Math.min(L, q2*1.5)); sv += '<line x1="'+xs+'" y1="8" x2="'+xs+'" y2="'+(yy-10)+'" stroke="#999" stroke-dasharray="2 2"/>'; }
+  sv += '<text x="'+x1+'" y="112" font-size="8.5" text-anchor="end" fill="currentColor">┆ στήριγμα κάθε 1,5 m · '+f1(L)+' m</text></svg>';
+  h += sv;
+  h += '<div class="small" style="margin-top:6px">Αγωγός: ταχύτητα ≤ 4,5 m/s, τριβή ≤ 1 Pa/m (σπιράλ γαλβανιζέ). Ρίψη υπολογισμένη χωρίς φαινόμενο Coanda (εμφανής αγωγός κάτω από το ταβάνι). Στόμια: εκτίμηση για στόμιο διπλής εκτροπής – επιβεβαίωσε στον κατάλογο. Πηγές: '+DUCT_SRC.map(esc).join(" · ")+'</div>';
+  O.innerHTML = h;
+}
+function dVerdict(tot, E, f0){
+  var vv = '';
+  if(E.max && tot > E.max) vv = '<div class="plnote" style="background:#ffd9d9;color:#5a0000">❌ Χρειάζονται ~'+f0(tot)+' Pa αλλά η μονάδα δίνει έως '+E.max+' Pa. Μεγάλωσε τις διαμέτρους, κόψε μήκος/καμπύλες ή διάλεξε μονάδα υψηλότερης στατικής.</div>';
+  else if(E.nom != null && tot > E.nom) vv = '<div class="plnote">⚙️ Χρειάζονται ~'+f0(tot)+' Pa: ρύθμισε τη στατική της μονάδας στα <b>'+Math.ceil(tot/10)*10+' Pa</b> (ονομαστική '+E.nom+' Pa'+(E.max?', μέγιστη '+E.max+' Pa':'')+') από το χειριστήριο / την πλακέτα, όπως λέει το εγχειρίδιο εγκατάστασης.'+(E.max?'':' Τη μέγιστη στατική αυτής της μονάδας δεν την έχω από επίσημη πηγή – έλεγξε στο εγχειρίδιο ότι φτάνει.')+'</div>';
+  else if(E.nom != null) vv = '<div class="plnote" style="background:#d9f7e6;color:#053d22">✅ Χρειάζονται ~'+f0(tot)+' Pa – φτάνει η ονομαστική στατική ('+E.nom+' Pa).'+(E.nom - tot > 30 ? ' Περισσεύει αρκετή: αν η μονάδα ρυθμίζεται, χαμήλωσέ τη για λιγότερο θόρυβο.' : '')+'</div>';
+  else if(E.opts && E.opts.length){ var pick = E.opts.filter(function(x){ return x >= tot; })[0];
+    vv = pick != null ? '<div class="plnote">⚙️ Χρειάζονται ~'+f0(tot)+' Pa: διάλεξε τη ρύθμιση στατικής <b>'+pick+' Pa</b> (η μονάδα έχει '+E.opts.join(" / ")+' Pa). Μη βάλεις μεγαλύτερη από όση χρειάζεται: κάνει θόρυβο.</div>' :
+      '<div class="plnote" style="background:#ffd9d9;color:#5a0000">❌ Χρειάζονται ~'+f0(tot)+' Pa – πάνω από τη μεγαλύτερη ρύθμιση της μονάδας ('+Math.max.apply(0,E.opts)+' Pa). Μεγάλωσε διαμέτρους / κόψε μήκος.</div>'; }
+  else if(E.min != null && E.max) vv = '<div class="plnote">⚙️ Χρειάζονται ~'+f0(tot)+' Pa: η μονάδα ρυθμίζεται '+E.min+'–'+E.max+' Pa – ρύθμισέ τη στα <b>'+Math.max(E.min, Math.ceil(tot/5)*5)+' Pa</b> περίπου, όπως λέει το εγχειρίδιο εγκατάστασης.</div>';
+  else vv = '<div class="plnote">Χρειάζονται ~'+f0(tot)+' Pa εξωτερική στατική'+(E.max?' (η μονάδα δίνει έως '+E.max+' Pa)':'')+'. Η ονομαστική ρύθμιση της μονάδας δεν είναι στα επίσημα στοιχεία που έχω – δες το εγχειρίδιο εγκατάστασης.</div>';
+  return vv;
+}
 function dNum(v){ var x = parseFloat(String(v==null?"":v).replace(",", ".")); return isNaN(x) ? NaN : x; }
 function ductCalc(){
   ductCheck();
@@ -186,6 +271,7 @@ function ductCalc(){
   if(!isNaN(gc0) && (gc0 < 0 || gc0 > 300)) bad.push("Απόσταση στομίου από ταβάνι "+DSt.gc+" cm: γράψε σε εκατοστά.");
   if(Q > 20000) bad.push("Αέρας "+Q+" m³/h: πολύ μεγάλος – μήπως είναι σε άλλη μονάδα (l/s, m³/min);");
   if(bad.length){ O.innerHTML = '<div class="plnote">'+bad.map(function(b){ return "⚠ "+esc(b); }).join("<br>")+'</div>'; return; }
+  if(DSt.md === "trunk"){ ductTrunk(O, U, Q, E); return; }
   var MU = 1, SPinfo = null, rows;
   if(DSt.md !== "multi"){ var SP = DSt.sp, rtS = DUCT_RT[SP.rt] || DUCT_RT.oth, dep0 = dNum(SP.W) || 0, ghS = dNum(DSt.gh) || 0;
     MU = DSt.md==="pro" ? Math.max(1, parseInt(SP.u)||1) : 1;
@@ -254,15 +340,7 @@ function ductCalc(){
   h += '<div class="psec"><div class="pst">↩️ Επιστροφή</div><div class="psb">'+(rg ? 'Γρίλια επιστροφής <b>'+rg.L+'×'+rg.H+' mm</b> (πρόσοψη '+f1(rg.v)+' m/s, όριο 2,0 για να μη σφυρίζει).' : 'Ο αέρας είναι πολύς για μία γρίλια – βάλε δύο γρίλιες επιστροφής.')+
     (rd ? ' Κανάλι επιστροφής <b>'+(rd.n ? rd.n+' × ':'')+'Φ'+rd.D+'</b> ('+f1(rd.F.v)+' m/s).' : '')+' Αν βάλεις φίλτρο στη γρίλια, μέτρα την πτώση του φίλτρου και πρόσθεσέ την στη στατική.</div></div>';
   // στατική
-  var vv = '';
-  if(E.max && tot > E.max) vv = '<div class="plnote" style="background:#ffd9d9;color:#5a0000">❌ Χρειάζονται ~'+f0(tot)+' Pa αλλά η μονάδα δίνει έως '+E.max+' Pa. Μεγάλωσε τις διαμέτρους, κόψε μήκος/καμπύλες ή διάλεξε μονάδα υψηλότερης στατικής.</div>';
-  else if(E.nom != null && tot > E.nom) vv = '<div class="plnote">⚙️ Χρειάζονται ~'+f0(tot)+' Pa: ρύθμισε τη στατική της μονάδας στα <b>'+Math.ceil(tot/10)*10+' Pa</b> (ονομαστική '+E.nom+' Pa'+(E.max?', μέγιστη '+E.max+' Pa':'')+') από το χειριστήριο / την πλακέτα, όπως λέει το εγχειρίδιο εγκατάστασης.'+(E.max?'':' Τη μέγιστη στατική αυτής της μονάδας δεν την έχω από επίσημη πηγή – έλεγξε στο εγχειρίδιο ότι φτάνει.')+'</div>';
-  else if(E.nom != null) vv = '<div class="plnote" style="background:#d9f7e6;color:#053d22">✅ Χρειάζονται ~'+f0(tot)+' Pa – φτάνει η ονομαστική στατική ('+E.nom+' Pa).'+(E.nom - tot > 30 ? ' Περισσεύει αρκετή: αν η μονάδα ρυθμίζεται, χαμήλωσέ τη για λιγότερο θόρυβο.' : '')+'</div>';
-  else if(E.opts && E.opts.length){ var pick = E.opts.filter(function(x){ return x >= tot; })[0];
-    vv = pick != null ? '<div class="plnote">⚙️ Χρειάζονται ~'+f0(tot)+' Pa: διάλεξε τη ρύθμιση στατικής <b>'+pick+' Pa</b> (η μονάδα έχει '+E.opts.join(" / ")+' Pa). Μη βάλεις μεγαλύτερη από όση χρειάζεται: κάνει θόρυβο.</div>' :
-      '<div class="plnote" style="background:#ffd9d9;color:#5a0000">❌ Χρειάζονται ~'+f0(tot)+' Pa – πάνω από τη μεγαλύτερη ρύθμιση της μονάδας ('+Math.max.apply(0,E.opts)+' Pa). Μεγάλωσε διαμέτρους / κόψε μήκος.</div>'; }
-  else if(E.min != null && E.max) vv = '<div class="plnote">⚙️ Χρειάζονται ~'+f0(tot)+' Pa: η μονάδα ρυθμίζεται '+E.min+'–'+E.max+' Pa – ρύθμισέ τη στα <b>'+Math.max(E.min, Math.ceil(tot/5)*5)+' Pa</b> περίπου, όπως λέει το εγχειρίδιο εγκατάστασης.</div>';
-  else vv = '<div class="plnote">Χρειάζονται ~'+f0(tot)+' Pa εξωτερική στατική'+(E.max?' (η μονάδα δίνει έως '+E.max+' Pa)':'')+'. Η ονομαστική ρύθμιση της μονάδας δεν είναι στα επίσημα στοιχεία που έχω – δες το εγχειρίδιο εγκατάστασης.</div>';
+  var vv = dVerdict(tot, E, f0);
   h += '<div class="psec"><div class="pst">📊 Στατική πίεση (πιο δυσμενής διαδρομή + επιστροφή)</div><div class="psb">Προσαγωγή ~'+f0(worst)+' Pa · επιστροφή ~'+f0(rdp)+' Pa · σύνολο ~'+f0(tot)+' Pa'+vv+'</div></div>';
   if(Hc > 3.5) W.push("Ψηλό ταβάνι ("+f1(Hc)+" m): στη θέρμανση ο ζεστός αέρας μένει ψηλά – γύρνα τις οριζόντιες περσίδες προς τα κάτω τον χειμώνα.");
   if(gc > 30) W.push("Το στόμιο είναι "+f0(gc)+" cm κάτω από το ταβάνι: χάνεται το φαινόμενο Coanda και ο κρύος αέρας «πέφτει» νωρίτερα. Καλύτερα ως 20–30 cm από το ταβάνι.");
@@ -306,6 +384,7 @@ function dTake(t, ch){
   if(t.id==="d_rt"){ DSt.ret = t.value==="0" ? "0" : (DSt.ret!=="0" ? DSt.ret : "3"); re = true; }
   else if(t.id==="d_rl"){ DSt.ret = t.value || "0.1"; }
   else if(t.id==="d_md"){ DSt.md = t.value; if(DSt.md==="pro" && ["shop","rest","ofo","off","oth"].indexOf(DSt.sp.rt)<0) DSt.sp.rt = "shop"; if(DSt.md==="one" && ["liv","bed","kit","off","oth"].indexOf(DSt.sp.rt)<0) DSt.sp.rt = "liv"; re = true; }
+  else if(t.hasAttribute("data-tr")){ DSt.tr[t.getAttribute("data-tr")] = t.value; }
   else if(t.hasAttribute("data-sp")){ DSt.sp[t.getAttribute("data-sp")] = t.value; }
   else if(t.hasAttribute("data-dr")){ var r = dRows()[+t.getAttribute("data-dr")]; if(r) r[t.getAttribute("data-dk")] = t.value; }
   else if(map[t.id]){ DSt[map[t.id]] = t.value; if(t.id==="d_b"){ DSt.m = ""; re = true; } if(t.id==="d_m" || t.id==="d_t" || t.id==="d_gh") re = re || false; if(t.id==="d_n" && ch) re = true; }

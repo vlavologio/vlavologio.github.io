@@ -62,14 +62,15 @@ var DUCT_GL = (function(){ var o = []; [50,75,100,125,150,200].forEach(function(
 function dHLab(H){ return H; }
 var DUCT_GDVC = (function(){ var o = []; [225,325,425,525,625,825,1025].forEach(function(L){ [75,125,225].forEach(function(H){ o.push([L,H]); }); }); return o; })();
 // τύπος στομίου ανάλογα με την επιλογή και τη θέση: γραμμικό στο ταβάνι = 31-45 (λάμες 45°)
-function dCurGT(){ var t = (DSt.gt === "fx" || DSt.gt === "p1" || DSt.gt === "dd") ? DSt.gt : "dd"; return (t === "fx" && DSt.ch === "flex" && DSt.scon === "v") ? "c45" : t; }
+// στο ταβάνι (γραμμικό ή Π): μετρημένη περίπτωση KOOLAIR = 31-45, στόμιο ταβανιού με πτερύγια 45° που «κολλά» τον αέρα στο ταβάνι
+function dCurGT(){ var t = (DSt.gt === "fx" || DSt.gt === "p1" || DSt.gt === "dd") ? DSt.gt : "dd"; return (DSt.ch === "flex" && DSt.scon === "v") ? "c45" : t; }
 // ρίψη (ορισμός KOOLAIR): X ≤ απόσταση ως τον απέναντι τοίχο, αλλιώς ο αέρας χτυπά τον τοίχο και πέφτει πάνω στους ανθρώπους·
 // κάτω από 0,7 × απόσταση το βάθος του χώρου δεν αερίζεται καλά.
 var ADPI = {wall:[0.7, 1.0], slot:[0.7, 1.0]};
 function dSlotLim(){ return ADPI.slot; }
 // επιλογή: LwA ≤ όριο, ρίψη μέσα στο [0,7–1,0] × απόσταση· το μικρότερο στόμιο που τα πετυχαίνει (= ρίψη πιο κοντά στον τοίχο)
 function dGrilleFit(q, gh, ncMax, depth, t){ t = t || dCurGT();
-  var S = (t === "fx" || t === "c45") ? DUCT_GL : t === "dvc" ? DUCT_GDVC : DUCT_GW, L = [];
+  var S = (t === "fx" || (t === "c45" && DSt.gt === "fx")) ? DUCT_GL : t === "dvc" ? DUCT_GDVC : DUCT_GW, L = [];
   S.forEach(function(g){ if(gh && (t === "dvc" ? g[1] !== gh : g[1] > gh)) return; var c = dGEval(t, g[0], g[1], q); if(c && !c.lo && c.nc <= ncMax) L.push(c); });
   if(!L.length) return null; L.sort(function(a,b){ return a.L*a.H - b.L*b.H; });
   if(!(depth > 0)) return L[0];
@@ -184,11 +185,11 @@ function ductForm(){
   // 3) στόμιο
   var sl = DSt.gt==="slot", lin = DSt.gcat==="lin" || ["fx","p1","dd"].indexOf(DSt.gt)>=0;
   var gtOk = !!DSt.gt && (DSt.ch==="exp" ? !sl : true), slOk = !sl || DSt.srSet;
-  var ceilOk = DSt.gt === "slot" || DSt.gt === "fx", posOk = DSt.ch !== "flex" || DSt.scon === "f" || (DSt.scon === "v" && ceilOk);
+  var ceilOk = true, posOk = DSt.ch !== "flex" || DSt.scon === "f" || (DSt.scon === "v" && ceilOk);
   var s3done = gtOk && slOk && posOk && DSt.ed !== 3;
   var b3 = '<div class="dchips">'+chip("gcat","lin","Γραμμικό", lin)+(DSt.ch==="flex"?chip("gcat","slot","Σλοτ", sl):'')+'</div>';
   if(lin) b3 += '<div class="small" style="margin-top:6px">Τι πτερύγια;</div><div class="dchips">'+chip("gt","fx","Σταθερά", DSt.gt==="fx")+chip("gt","p1","Π1Π", DSt.gt==="p1")+chip("gt","dd","Π2Π", DSt.gt==="dd")+'</div>';
-  if(DSt.ch === "flex" && DSt.gt) b3 += '<div class="small" style="margin-top:6px">Πού μπαίνει το στόμιο;</div><div class="dchips">'+chip("scon","f","Μετωπικά – στον τοίχο/φάλτσο, κάτω από το ταβάνι", DSt.scon==="f")+chip("scon","v","Στο ταβάνι – πρόσωπο με το ταβάνι", DSt.scon==="v")+'</div>'+(DSt.scon==="v" && (DSt.gt==="p1" || DSt.gt==="dd") ? '<div class="plwarn" style="margin-top:6px">Π1Π / Π2Π στο ταβάνι: η KOOLAIR τα μετράει μόνο σε τοίχο. Στο ταβάνι διάλεξε <b>γραμμικό</b> (μπαίνει με λάμες 45°) ή <b>σλοτ</b>.</div>' : (DSt.scon==="v" && DSt.gt==="fx" ? '<div class="small" style="margin-top:6px">Στο ταβάνι το γραμμικό μπαίνει με λάμες 45° (KOOLAIR 31-45), για να «κολλήσει» ο αέρας στο ταβάνι.</div>' : ''));
+  if(DSt.ch === "flex" && DSt.gt) b3 += '<div class="small" style="margin-top:6px">Πού μπαίνει το στόμιο;</div><div class="dchips">'+chip("scon","f","Μετωπικά – στον τοίχο/φάλτσο, κάτω από το ταβάνι", DSt.scon==="f")+chip("scon","v","Στο ταβάνι – πρόσωπο με το ταβάνι", DSt.scon==="v")+'</div>'+(DSt.scon==="v" && DSt.gt!=="slot" ? '<div class="small" style="margin-top:6px">Στο ταβάνι '+(DSt.gt==="fx"?'το γραμμικό μπαίνει με λάμες 45°':'τα πτερύγια γυρίζουν στις 45° προς τον χώρο')+', για να «κολλήσει» ο αέρας στο ταβάνι. Υπολογίζεται με τον πίνακα KOOLAIR 31-45 (στόμιο ταβανιού 45°).</div>' : '');
   if(sl) b3 += '<div class="small" style="margin-top:6px">Η επιστροφή;</div><div class="dchips">'+chip("sr","0","Ξεχωριστή γρίλια", DSt.srSet && DSt.sr==="0")+chip("sr","1","Στο ίδιο σλοτ (μισό-μισό)", DSt.srSet && DSt.sr==="1")+'</div>';
   h += step(3, "Στόμιο", s3done, ({fx:"Γραμμικό – σταθερά πτερύγια", p1:"Γραμμικό Π1Π", dd:"Γραμμικό Π2Π", slot:"Σλοτ"+(DSt.sr==="1"?" · μισό επιστροφή":"")})[DSt.gt] ? ({fx:"Γραμμικό – σταθερά πτερύγια", p1:"Γραμμικό Π1Π", dd:"Γραμμικό Π2Π", slot:"Σλοτ"+(DSt.sr==="1"?" · μισό επιστροφή":"")})[DSt.gt]+(DSt.ch==="flex"?(DSt.scon==="v"?" · στο ταβάνι":" · μετωπικά"):"") : "", b3);
   if(!s3done){ h += '</div>'; return h + dCheckHtml(); }
@@ -398,7 +399,7 @@ function dFold(O){
 }
 function dNum(v){ var x = parseFloat(String(v==null?"":v).replace(",", ".")); return isNaN(x) ? NaN : x; }
 function dReady(){ var q1 = DSt.src==="q" && dNum(DSt.q) > 0, m1 = DSt.src==="m" && DSt.b && DSt.b!=="_" && DSt.m!=="";
-  if(!(q1||m1) || !DSt.ch || !DSt.gt || DSt.ed) return false; if((DSt.gt==="slot") && !DSt.srSet) return false; if(DSt.ch==="flex" && DSt.scon!=="f" && !(DSt.scon==="v" && (DSt.gt==="slot" || DSt.gt==="fx"))) return false; return DSt.ch==="exp" || ["one","multi","pro"].indexOf(DSt.md) >= 0; }
+  if(!(q1||m1) || !DSt.ch || !DSt.gt || DSt.ed) return false; if((DSt.gt==="slot") && !DSt.srSet) return false; if(DSt.ch==="flex" && DSt.scon!=="f" && DSt.scon!=="v") return false; return DSt.ch==="exp" || ["one","multi","pro"].indexOf(DSt.md) >= 0; }
 function ductCalc(){
   ductCheck();
   var O0 = document.getElementById("d_o"); if(O0 && !dReady()){ O0.innerHTML = ""; return; }
@@ -503,7 +504,7 @@ function ductCalc(){
   if(gc > 30) W.push("Το στόμιο είναι "+f0(gc)+" cm κάτω από το ταβάνι: χάνεται το φαινόμενο Coanda και ο κρύος αέρας «πέφτει» νωρίτερα. Καλύτερα ως 20–30 cm από το ταβάνι.");
   res.forEach(function(x){ if(x.ach != null) x.achTxt = f1(x.ach); });
   if(W.length) h += '<div class="plnote">'+W.map(function(w){ return "⚠ "+esc(w); }).join("<br>")+'</div>';
-  h += '<div class="small" style="margin-top:8px">Στόμια από τους πίνακες KOOLAIR: '+(DSt.gt==='slot'?'σλοτ S-74-25 (σχισμή 25 mm)':KM[dCurGT()].n)+'. Θόρυβος LwA σε dB(A) όπως στους καταλόγους, ρίψη σε ψύξη (ΔT −10 °C). Άλλη μάρκα στην ίδια διάσταση δίνει κοντινά, όχι ίδια, νούμερα. Παραδοχές: 2 καμπύλες εύκαμπτου ανά κλάδο, εύκαμπτο τεντωμένο.</div>'+
+  h += '<div class="small" style="margin-top:8px">Στόμια από τους πίνακες KOOLAIR: '+(DSt.gt==='slot'?'σλοτ S-74-25 (σχισμή 25 mm)':KM[dCurGT()].n+(dCurGT()==="c45" && DSt.gt!=="fx" ? " – για "+(DSt.gt==="p1"?"Π1Π":"Π2Π")+" στο ταβάνι με πτερύγια 45°" : ""))+'. Θόρυβος LwA σε dB(A) όπως στους καταλόγους, ρίψη σε ψύξη (ΔT −10 °C). Άλλη μάρκα στην ίδια διάσταση δίνει κοντινά, όχι ίδια, νούμερα. Παραδοχές: 2 καμπύλες εύκαμπτου ανά κλάδο, εύκαμπτο τεντωμένο.</div>'+
     '<div class="small" style="margin-top:4px">Πηγές: '+DUCT_SRC.map(esc).join(" · ")+(U && U.src ? ' · Μονάδα: '+esc(U.src) : '')+'</div>';
   // ---- λίστα υλικών ----
   var mu = MU || 1, bom = [], dm = {}, gm = {}, bx = {}, ln = {}, noLen = false, typ = DSt.t==="spiro" ? "γαλβανιζέ σπιράλ" : "εύκαμπτο μονωμένο";
@@ -513,7 +514,7 @@ function ductCalc(){
     else if(x.g){ var gk = dLab(x.g).replace(" mm","")+(x.g.df ? " (πτερύγια "+String(x.g.df).replace(".",",")+"°)" : ""); gm[gk] = (gm[gk]||0) + mu; } else if(x.two){ var gk2 = dLab(x.two).replace(" mm",""); gm[gk2] = (gm[gk2]||0) + 2*mu; } });
   Object.keys(dm).forEach(function(k){ bom.push("Κανάλι "+typ+" "+k+": "+(dm[k] > 0 ? Math.ceil(dm[k]*1.1)+" m (+10% φύρα)" : "– γράψε μήκη")); });
   if(rd) bom.push("Κανάλι επιστροφής "+typ+" "+(rd.n?rd.n+"×":"")+"Φ"+rd.D+": "+Math.ceil(rl*1.1*(rd.n||1)*mu)+" m");
-  Object.keys(gm).forEach(function(k){ bom.push((/^(Γραμμικό|Σλοτ)/.test(k) ? k : "Στόμιο προσαγωγής "+({fx:"γραμμικό τοίχου, λάμες 0° (KOOLAIR 31-1 ή ίδιου τύπου)", c45:"γραμμικό ταβανιού, λάμες 45° (KOOLAIR 31-45 ή ίδιου τύπου)", p1:"Π1Π (KOOLAIR 20-SH ή ίδιου τύπου)", dd:"Π2Π (KOOLAIR 20-DH ή ίδιου τύπου)"})[dCurGT()]+" "+k+" mm")+": "+gm[k]+" τεμ."); });
+  Object.keys(gm).forEach(function(k){ bom.push((/^(Γραμμικό|Σλοτ)/.test(k) ? k : "Στόμιο προσαγωγής "+({fx:"γραμμικό τοίχου, λάμες 0° (KOOLAIR 31-1 ή ίδιου τύπου)", c45:"γραμμικό ταβανιού, λάμες 45° (KOOLAIR 31-45 ή ίδιου τύπου)", p1:"Π1Π (KOOLAIR 20-SH ή ίδιου τύπου)", dd:"Π2Π (KOOLAIR 20-DH ή ίδιου τύπου)"})[dCurGT() === "c45" && DSt.gt !== "fx" ? DSt.gt : dCurGT()]+(dCurGT() === "c45" && DSt.gt !== "fx" ? " στο ταβάνι, πτερύγια στις 45°" : "")+" "+k+" mm")+": "+gm[k]+" τεμ."); });
   Object.keys(bx).forEach(function(k){ bom.push("Κουτί (πλένουμ) στομίου με λαιμό "+k+(DSt.scon==="v"?" από πάνω":" από πίσω")+" (ύψος κουτιού ≥ "+(parseInt(k.slice(1))+20)+" mm): "+bx[k]+" τεμ."); });
   bom.push("Plenum εξόδου μονάδας"+(U && U.W ? " πλάτος "+U.W+" mm":"")+", ύψος ≥ "+f0(maxD+50)+" mm, μονωμένο: "+mu+" τεμ.");
   Object.keys(ln).forEach(function(k){ bom.push("Λαιμός "+k+" με κλαπέτο ρύθμισης στο πλένουμ: "+ln[k]+" τεμ."); });

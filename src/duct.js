@@ -146,6 +146,7 @@ function dRetG(Q, ncMax){ ncMax = ncMax || 35;
 // ---------- Τοπικές απώλειες (σε πιέσεις ταχύτητας pd) ----------
 // καμπύλη 90° εύκαμπτου, «φυσικό τέντωμα», μετρήσεις LBNL (Abushakra, Walker, Sherman 2002): Φ150 1,18 · Φ200 2,85 · Φ250 1,73
 function dKbFlex(D){ return D <= 150 ? 1.18 : D <= 203 ? 2.85 : 1.73; }
+var LEN_DEF = 6; // όταν δεν δίνεται μήκος: 6 m εύκαμπτο (συντηρητικά για κατοικία, ώστε να μη φαίνεται μικρότερη η πίεση)
 var K_ENTRY = 0.5;  // είσοδος από το πλένουμ της μονάδας στον αγωγό (ακμή χωρίς στρογγύλεμα)
 var K_BOX = 1.0;    // είσοδος αγωγού σε κουτί στομίου (LBNL: «boot» χωρίς στόμιο K ≈ 1,0)
 var SLOT_NCT = {}; Object.keys(DUCT_RT).forEach(function(k){ SLOT_NCT[k] = DUCT_RT[k].lw; }); // όριο LwA ανά χρήση (ίδιο για όλα τα στόμια)
@@ -232,14 +233,14 @@ function ductForm(){
       '<label>Μήκος τοίχου με τα στόμια (m)<input data-sp="L" class="dv" inputmode="decimal" value="'+esc(SP.L)+'" placeholder="π.χ. '+(DSt.md==="pro"?'12':'6')+'"></label></div>'+
       '<div class="row4"><label>Πόσο μακριά να φτάσει ο αέρας (m)<input data-sp="W" class="dv" inputmode="decimal" value="'+esc(SP.W)+'" placeholder="π.χ. '+(DSt.md==="pro"?'8':'4')+'"></label>'+
       '<label>'+(DSt.gt==="slot"?'Πόσα σλοτ θέλεις στον χώρο':'Πόσα στόμια')+'<input data-sp="n" class="dv" inputmode="numeric" value="'+esc(SP.n)+'" placeholder="π.χ. 2"></label></div>'+
-      '<div class="row4"><label>'+(DSt.gt==="slot"?'Απόσταση εύκαμπτου ως κάθε σλοτ (m)':'Μήκος καναλιού ως κάθε στόμιο (m)')+'<input data-sp="len" class="dv" inputmode="decimal" value="'+esc(SP.len)+'" placeholder="π.χ. 4"></label>'+
+      '<div class="row4"><label>'+(DSt.gt==="slot"?'Μήκος εύκαμπτου από το μηχάνημα ως κάθε σλοτ (m)':'Μήκος εύκαμπτου από το μηχάνημα ως κάθε στόμιο (m)')+'<input data-sp="len" class="dv" inputmode="decimal" value="'+esc(SP.len)+'" placeholder="αν δεν ξέρεις, άσ\'το κενό"></label>'+
       (DSt.md==="pro"?'<label>Πόσα ίδια μηχανήματα<input data-sp="u" class="dv" inputmode="numeric" value="'+esc(SP.u)+'"></label>':'<label>&nbsp;</label>')+'</div></div>';
   } else
   { b4 += '<div class="row4"><label>Πόσα στόμια (δωμάτια)<input id="d_n" class="dv" inputmode="numeric" value="'+esc(DSt.n)+'"></label><label>&nbsp;</label></div>'; rows.forEach(function(r, i){
     b4 += '<div class="dcrow"><div class="small"><b>Στόμιο '+(i+1)+'</b></div><div class="row4"><label>Χώρος<select data-dr="'+i+'" data-dk="rt" class="dv">'+Object.keys(DUCT_RT).map(function(k){ return o(k, DUCT_RT[k].n, k===r.rt); }).join("")+'</select></label>'+
       '<label>m² χώρου<input data-dr="'+i+'" data-dk="m2" class="dv" inputmode="decimal" value="'+esc(r.m2)+'" placeholder="π.χ. 14"></label></div>'+
       '<div class="row4"><label>Μέχρι απέναντι τοίχο (m)<input data-dr="'+i+'" data-dk="dep" class="dv" inputmode="decimal" value="'+esc(r.dep)+'" placeholder="π.χ. 4"></label>'+
-      '<label>'+(DSt.gt==="slot"?'Απόσταση εύκαμπτου (m)':'Μήκος καναλιού (m)')+'<input data-dr="'+i+'" data-dk="len" class="dv" inputmode="decimal" value="'+esc(r.len)+'" placeholder="π.χ. 5"></label></div>'+
+      '<label>'+(DSt.gt==="slot"?'Εύκαμπτο ως το σλοτ (m)':'Εύκαμπτο ως το στόμιο (m)')+'<input data-dr="'+i+'" data-dk="len" class="dv" inputmode="decimal" value="'+esc(r.len)+'" placeholder="κενό = 6 m"></label></div>'+
       '</div>';
   }); }
     if(DSt.ch === "flex") b4 += '<details class="dmore"><summary>⚙️ Ψευδοροφή '+esc(DSt.vd)+' cm · επιστροφή '+(DSt.ret==="0"?'με γρίλια δίπλα στο μηχάνημα':'με κανάλι')+' (αλλαγή)</summary>'+
@@ -457,7 +458,7 @@ function ductCalc(){
     d.n = 1;
     // δεν χωράει στο κενό (+30 mm μόνωση); μοιράζουμε σε 2–3 παράλληλα κανάλια που χωράνε
     if(vd > 0 && d.D + 30 > vd){ for(var nn=2; nn<=3 && d.n===1; nn++){ for(var k2=0;k2<DL.length;k2++){ if(DL[k2] + 30 > vd) break; var F2 = dFric(qi/nn, DL[k2], eps); if(F2.v <= rt.v && F2.R <= 1.0){ d = {D:DL[k2], F:F2, n:nn}; break; } } } if(d.n===1) d.nofit = true; }
-    var len = dNum(r.len) || 0, bn = isNaN(parseInt(r.bn)) ? (DSt.t==="spiro" ? 0 : 2) : parseInt(r.bn), dep = dNum(r.dep) || 0;
+    var lenIn = dNum(r.len) || 0, len = lenIn || LEN_DEF, bn = isNaN(parseInt(r.bn)) ? (DSt.t==="spiro" ? 0 : 2) : parseInt(r.bn), dep = dNum(r.dep) || 0;
     var g, two = null, rg2 = null, nIn = SPinfo ? SPinfo.n*MU : 1, nct = (rt.lw || 35) - dNCn(nIn); // πολλά στόμια στον ίδιο χώρο: +10·log(πλήθος)
     var spg = null, so = {vmax:Math.min(rt.v, 3.5), vd:vd};
     if(DSt.gt === "slot"){ var capS = (SPinfo && SPinfo.L > 0) ? Math.max(SLOT_SEC, SPinfo.L/(SPinfo.n*MU)*0.8) : 3*SLOT_SEC;
@@ -472,7 +473,7 @@ function ductCalc(){
     var gd = g ? g.dp : (two ? two.dp : 0), Kb = DSt.t==="spiro" ? 0.25 : dKbFlex(d.D);
     // αγωγός (ASHRAE, εύκαμπτο τεντωμένο) + καμπύλες (LBNL) + είσοδος από το πλένουμ της μονάδας + κουτί στομίου (LBNL «boot» K≈1,0, και στο σλοτ – συντηρητικά) + στόμιο
     var dp = d.F.R*len + bn*Kb*d.F.pd + K_ENTRY*d.F.pd + K_BOX*d.F.pd + gd;
-    return {i:i, q:qi, rt:rt, d:d, g:g, two:two, sr:rg2, spg:spg, dp:dp, fr:d.F.R*len, len:len, dep:dep, ach:(haveA && Hc>0) ? qi/(A[i]*Hc) : null};
+    return {i:i, q:qi, rt:rt, d:d, g:g, two:two, sr:rg2, spg:spg, dp:dp, fr:d.F.R*len, len:lenIn, lenA:!lenIn, dep:dep, ach:(haveA && Hc>0) ? qi/(A[i]*Hc) : null};
   });
   // επιστροφή
   var rq = Q, rg = dRetG(rq, Math.min.apply(0, rows.map(function(r){ return (DUCT_RT[r.rt]||DUCT_RT.oth).lw; })) + 5); // η γρίλια επιστροφής είναι συνήθως σε διάδρομο/σαλόνι: όριο NC +5 από τον πιο ήσυχο χώρο
@@ -528,6 +529,7 @@ function ductCalc(){
   h += '<div class="small" style="margin-top:8px">'+(DSt.gt==='slot'?'Σλοτ: Αερογραμμή «S», τιμές από τον υπολογιστή SELAIR (ψύξη 14/26 °C, ρίψη ως 0,25 m/s στο ταβάνι)':'Στόμια από τους πίνακες KOOLAIR: '+KM[dCurGT()].n+(dCurGT()==="c45" && DSt.gt!=="fx" ? " – για "+(DSt.gt==="p1"?"Π1Π":"Π2Π")+" στο ταβάνι με πτερύγια 45°" : ""))+'. Θόρυβος LwA σε dB(A) όπως στους καταλόγους, ρίψη σε ψύξη (ΔT −10 °C). Άλλη μάρκα στην ίδια διάσταση δίνει κοντινά, όχι ίδια, νούμερα. Παραδοχές: 2 καμπύλες εύκαμπτου ανά κλάδο, εύκαμπτο τεντωμένο.</div>'+
     '<div class="small" style="margin-top:4px">Πηγές: '+DUCT_SRC.map(esc).join(" · ")+(U && U.src ? ' · Μονάδα: '+esc(U.src) : '')+'</div>';
   // ---- λίστα υλικών ----
+  if(res.some(function(x){ return x.lenA; })) h += '<div class="small" style="margin-top:4px">Μήκος εύκαμπτου: όπου δεν το έγραψες, η πίεση υπολογίστηκε με '+LEN_DEF+' m. Γράψε το πραγματικό (από το στόμιο εξόδου του μηχανήματος ως το κουτί του στομίου) για ακριβή πίεση και μέτρα στη λίστα υλικών.</div>';
   var mu = MU || 1, bom = [], dm = {}, gm = {}, bx = {}, ln = {}, noLen = false, typ = DSt.t==="spiro" ? "γαλβανιζέ σπιράλ" : "εύκαμπτο μονωμένο";
   res.forEach(function(x){ var k = "Φ"+x.d.D; if(!(x.len > 0)) noLen = true; dm[k] = (dm[k]||0) + (x.len||0)*x.d.n*mu*(x.sr ? 2 : 1);
     ln[k] = (ln[k]||0) + x.d.n*mu*(x.sr ? 2 : 1); if(!(x.g && x.g.slot)){ var kb = x.d.box2 ? k+" ×2" : k; bx[kb] = (bx[kb]||0) + (x.d.box2 ? 1 : x.d.n)*mu; }

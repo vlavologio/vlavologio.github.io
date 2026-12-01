@@ -70,12 +70,23 @@ function dCurGT(){ var t = (DSt.gt === "fx" || DSt.gt === "p1" || DSt.gt === "dd
 var ADPI = {wall:[0.7, 1.0], slot:[0.3, 1.1]};
 var dF1 = function(x){ return (Math.round(x*10)/10).toLocaleString("el-GR"); }, dF0 = function(x){ return String(Math.round(x)); };
 // Έλεγχος μήκους που δίνει ο χρήστης (cm): διαλέγουμε το ύψος (ή τις σχισμές) που του ταιριάζει καλύτερα και λέμε αν δουλεύει.
-function dUserCheck(cm, q, gh, nct, dep, so, cap){ if(!(cm > 0)) return null; var t = dCurGT(), C = [], lim;
-  if(DSt.gt === "slot"){ lim = ADPI.slot; for(var n=1;n<=4;n++){ var e = dSlotEval(q, n, 1, cm/100, false, so); if(e) C.push(e); } }
-  else { lim = ADPI.wall; var Lmm = Math.round(cm*10), S = (t === "fx" || (t === "c45" && DSt.gt === "fx")) ? DUCT_GL : t === "dvc" ? DUCT_GDVC : DUCT_GW, Hs = [];
+function dUserCheck(cm, q, gh, nct, dep, so, cap, w){ w = w > 0 ? w : 0; if(!(cm > 0) && !w) return null; var t = dCurGT(), C = [], lim, sl = DSt.gt === "slot", wOnly = !(cm > 0);
+  var thrOk0 = function(c, L){ return !(dep > 0) || (c.x >= L[0]*dep && c.x <= L[1]*dep); };
+  if(sl){ lim = ADPI.slot; var ns = w ? [Math.min(4, Math.max(1, Math.round(w)))] : [1,2,3,4];
+    if(wOnly){ // μόνο σχισμές: το πιο κοντό μήκος που δουλεύει
+      for(var Lm = 0.5; Lm <= 9.0 + 1e-6 && !C.length; Lm += 0.25){ var e0 = dSlotEval(q, ns[0], 1, Lm, false, so); if(e0 && !e0.lo && e0.nc <= nct && thrOk0(e0, lim) && !(cap > 0 && Lm > cap + 0.01)) C.push(e0); }
+      if(!C.length) for(var Lm2 = 0.5; Lm2 <= 9.0 + 1e-6 && !C.length; Lm2 += 0.25){ var e1 = dSlotEval(q, ns[0], 1, Lm2, false, so); if(e1 && !e1.lo && e1.nc <= nct) C.push(e1); }
+      if(C.length) cm = Math.round(C[0].Lm*100); }
+    else ns.forEach(function(n){ var e = dSlotEval(q, n, 1, cm/100, false, so); if(e) C.push(e); }); }
+  else { lim = ADPI.wall; var S = (t === "fx" || (t === "c45" && DSt.gt === "fx")) ? DUCT_GL : t === "dvc" ? DUCT_GDVC : DUCT_GW, Hs = [];
     S.forEach(function(g){ if(Hs.indexOf(g[1]) < 0) Hs.push(g[1]); }); Hs.sort(function(a,b){ return a-b; });
-    Hs.forEach(function(H){ if(gh && H > gh) return; if(!KM[t].perM && Lmm < 2*H) return; var e = dGEval(t, Lmm, H, q); if(e){ e.t = e.t || t; C.push(e); } }); }
-  if(!C.length) return {cm:cm, none:true};
+    if(w) Hs = [Math.round(w)];
+    if(wOnly){ var Ls = []; S.forEach(function(g){ if(Ls.indexOf(g[0]) < 0) Ls.push(g[0]); }); Ls.sort(function(a,b){ return a-b; });
+      var cands = Ls.map(function(L){ var e = dGEval(t, L, Hs[0], q); if(e) e.t = e.t || t; return e; }).filter(function(e){ return e; });
+      var g1 = cands.filter(function(e){ return !e.lo && e.nc <= nct && thrOk0(e, lim) && !(cap > 0 && e.L/1000 > cap + 0.01); })[0] || cands.filter(function(e){ return !e.lo && e.nc <= nct; })[0];
+      if(g1){ C.push(g1); cm = g1.L/10; } }
+    else { var Lmm = Math.round(cm*10); Hs.forEach(function(H){ if(!w && gh && H > gh) return; if(!w && !KM[t].perM && Lmm < 2*H) return; var e = dGEval(t, Lmm, H, q); if(e){ e.t = e.t || t; C.push(e); } }); } }
+  if(!C.length) return {cm:cm, w:w, none:true, wOnly:wOnly};
   var thrOk = function(c){ return !(dep > 0) || (c.x >= lim[0]*dep && c.x <= lim[1]*dep); };
   var good = C.filter(function(c){ return !c.lo && c.nc <= nct && thrOk(c); });
   var dev = function(c){ return (c.lo ? 1000 : 0) + Math.max(0, c.nc - nct)*10 + (dep > 0 ? Math.max(0, c.x - lim[1]*dep, lim[0]*dep - c.x) : 0); };
@@ -86,10 +97,12 @@ function dUserCheck(cm, q, gh, nct, dep, so, cap){ if(!(cm > 0)) return null; va
   if(b.nc > nct) why.push("θόρυβος "+dNCTxt(b)+", "+Math.round(b.nc - nct)+" dB πάνω από τον στόχο "+Math.round(nct)+" dB(A)");
   if(!b.lo && dep > 0 && b.x > lim[1]*dep) why.push("ρίψη ~"+dF1(b.x)+" m, μεγαλύτερη από τα "+dF1(dep)+" m: ο κρύος αέρας χτυπά τον απέναντι τοίχο");
   if(!b.lo && dep > 0 && b.x < lim[0]*dep) why.push("ρίψη ~"+dF1(b.x)+" m, δεν φτάνει ως τα "+dF1(lim[0]*dep)+" m");
-  return {cm:cm, g:b, ok:!why.length, why:why}; }
-function dUserTxt(u){ if(!u) return ""; var L = String(u.cm).replace(".",",")+" cm";
-  if(u.none) return '<div class="plwarn" style="margin-top:6px">Το δικό σου '+L+': δεν δουλεύει – ο αέρας είναι πολύς για τόσο μήκος (εκτός πινάκων κατασκευαστή). Βάλε μεγαλύτερο μήκος ή περισσότερα στόμια.</div>';
-  var g = u.g, nm = g.slot ? dSlotLab(g)+' '+L : g.L+'×'+g.H+' mm';
+  if(!sl && w && gh && w > gh) why.push("ύψος "+w+" mm: δεν χωράει στο κενό (ως "+gh+" mm)");
+  return {cm:cm, w:w, wOnly:wOnly, g:b, ok:!why.length, why:why}; }
+function dUserTxt(u){ if(!u) return ""; var sl = DSt.gt === "slot", L = u.wOnly ? (sl ? u.w+" σχισμ." : "ύψος "+u.w+" mm") : (String(u.cm).replace(".",",")+" cm"+(u.w ? (sl ? " · "+u.w+" σχισμ." : " × "+u.w+" mm") : ""));
+  if(u.none) return '<div class="plwarn" style="margin-top:6px">Το δικό σου '+L+': δεν δουλεύει – '+(u.wOnly ? 'δεν βγαίνει αθόρυβο σε κανένα μήκος. Βάλε μεγαλύτερο '+(sl?'αριθμό σχισμών':'ύψος')+' ή περισσότερα στόμια.' : 'ο αέρας είναι πολύς για αυτή τη διάσταση (εκτός πινάκων κατασκευαστή). Βάλε μεγαλύτερο στόμιο ή περισσότερα στόμια.')+'</div>';
+  if(u.wOnly) L += ' → μήκος '+String(u.cm).replace(".",",")+' cm';
+  var g = u.g, nm = g.slot ? dSlotLab(g)+' '+String(g.Lm).replace('.',',')+' m' : g.L+'×'+g.H+' mm';
   return '<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:'+(u.ok?'#e7f6ec;color:#0d4a22':'#fff1e0;color:#5a3200')+'"><b>Το δικό σου '+L+': '+(u.ok?'✅ δουλεύει':'⚠️ δεν προτείνεται')+'</b> ('+esc(nm)+')<br><span class="small">'+(g.slot ? dF0(g.vm)+' m³/h ανά m' : g.t==="fx" ? dF0(g.qm)+' m³/h ανά m' : dF1(g.vk)+' m/s')+' · ρίψη ~'+dF1(g.x)+' m · '+dNCTxt(g)+' · ~'+dF0(g.dp)+' Pa'+(u.why.length?'<br>'+u.why.map(esc).join('<br>'):'')+(!g.slot && g.L > 1199 ? '<br>πάνω από 1,2 m: κουτί με 2 λαιμούς':'')+'</span></div>'; }
 function dSlotLim(){ return ADPI.slot; }
 // επιλογή: LwA ≤ όριο, ρίψη μέσα στο [0,7–1,0] × απόσταση· το μικρότερο στόμιο που τα πετυχαίνει (= ρίψη πιο κοντά στον τοίχο)
@@ -259,18 +272,20 @@ function ductForm(){
       '<label>Μήκος τοίχου με τα στόμια (m)<input data-sp="L" class="dv" inputmode="decimal" value="'+esc(SP.L)+'" placeholder="π.χ. '+(DSt.md==="pro"?'12':'6')+'"></label></div>'+
       '<div class="row4"><label>Πόσο μακριά να φτάσει ο αέρας (m)<input data-sp="W" class="dv" inputmode="decimal" value="'+esc(SP.W)+'" placeholder="π.χ. '+(DSt.md==="pro"?'8':'4')+'"></label>'+
       '<label>&nbsp;</label></div>'+
-      '<details class="dmore" id="d_opt"'+((SP.n||SP.len||SP.gl||(SP.u&&SP.u!=="1"))?' open':'')+'><summary>Προαιρετικά: πόσα στόμια, μήκη, δικό σου στόμιο</summary>'+
+      '<details class="dmore" id="d_opt"'+((SP.n||SP.len||SP.gl||SP.gw||(SP.u&&SP.u!=="1"))?' open':'')+'><summary>Προαιρετικά: πόσα στόμια, μήκη, δικό σου στόμιο</summary>'+
       '<div class="row4"><label>'+(DSt.gt==="slot"?'Πόσα σλοτ θέλεις στον χώρο':'Πόσα στόμια')+'<input data-sp="n" class="dv" inputmode="numeric" value="'+esc(SP.n)+'" placeholder="κενό = αυτόματα"></label><label>&nbsp;</label></div>'+
       '<div class="row4"><label>'+(DSt.gt==="slot"?'Μήκος εύκαμπτου από το μηχάνημα ως κάθε σλοτ (m)':'Μήκος εύκαμπτου από το μηχάνημα ως κάθε στόμιο (m)')+'<input data-sp="len" class="dv" inputmode="decimal" value="'+esc(SP.len)+'" placeholder="αν δεν ξέρεις, άσ\'το κενό"></label>'+
       (DSt.md==="pro"?'<label>Πόσα ίδια μηχανήματα<input data-sp="u" class="dv" inputmode="numeric" value="'+esc(SP.u)+'"></label>':'<label>&nbsp;</label>')+'</div>'+
-      '<div class="row4"><label>'+(DSt.gt==="slot"?'Μήκος σλοτ που θέλεις να ελέγξω (cm)':'Μήκος στομίου που θέλεις να ελέγξω (cm)')+'<input data-sp="gl" class="dv" inputmode="decimal" value="'+esc(SP.gl||"")+'" placeholder="προαιρετικό, π.χ. '+(DSt.gt==="slot"?'150':'80')+'"></label><label>&nbsp;</label></div></details></div>';
+      '<div class="small" style="margin-top:6px"><b>Έχεις δικό σου στόμιο στο μυαλό;</b> Γράψε μήκος, '+(DSt.gt==="slot"?'σχισμές':'ύψος')+' ή και τα δύο – σου λέω αν δουλεύει και, αν λείπει το ένα, το βρίσκω εγώ.</div>'+
+      '<div class="row4"><label>'+(DSt.gt==="slot"?'Μήκος σλοτ (cm)':'Μήκος στομίου (cm)')+'<input data-sp="gl" class="dv" inputmode="decimal" value="'+esc(SP.gl||"")+'" placeholder="π.χ. '+(DSt.gt==="slot"?'150':'100')+'"></label>'+
+      '<label>'+(DSt.gt==="slot"?'Σχισμές (1–4)':'Ύψος στομίου (mm)')+'<input data-sp="gw" class="dv" inputmode="numeric" value="'+esc(SP.gw||"")+'" placeholder="π.χ. '+(DSt.gt==="slot"?'2':'150')+'"></label></div></details></div>';
   } else
   { b4 += '<div class="row4"><label>Πόσα στόμια (δωμάτια)<input id="d_n" class="dv" inputmode="numeric" value="'+esc(DSt.n)+'"></label><label>&nbsp;</label></div>'; rows.forEach(function(r, i){
     b4 += '<div class="dcrow"><div class="small"><b>Στόμιο '+(i+1)+'</b></div><div class="row4"><label>Χώρος<select data-dr="'+i+'" data-dk="rt" class="dv">'+Object.keys(DUCT_RT).map(function(k){ return o(k, DUCT_RT[k].n, k===r.rt); }).join("")+'</select></label>'+
       '<label>m² χώρου<input data-dr="'+i+'" data-dk="m2" class="dv" inputmode="decimal" value="'+esc(r.m2)+'" placeholder="π.χ. 14"></label></div>'+
       '<div class="row4"><label>Μέχρι απέναντι τοίχο (m)<input data-dr="'+i+'" data-dk="dep" class="dv" inputmode="decimal" value="'+esc(r.dep)+'" placeholder="π.χ. 4"></label>'+
       '<label>'+(DSt.gt==="slot"?'Εύκαμπτο ως το σλοτ (m)':'Εύκαμπτο ως το στόμιο (m)')+'<input data-dr="'+i+'" data-dk="len" class="dv" inputmode="decimal" value="'+esc(r.len)+'" placeholder="κενό = 6 m"></label></div>'+
-      '<div class="row4"><label>'+(DSt.gt==="slot"?'Μήκος σλοτ να ελέγξω (cm)':'Μήκος στομίου να ελέγξω (cm)')+'<input data-dr="'+i+'" data-dk="gl" class="dv" inputmode="decimal" value="'+esc(r.gl||"")+'" placeholder="προαιρετικό"></label><label>&nbsp;</label></div>'+
+      '<div class="row4"><label>'+(DSt.gt==="slot"?'Δικό σου σλοτ: μήκος (cm)':'Δικό σου στόμιο: μήκος (cm)')+'<input data-dr="'+i+'" data-dk="gl" class="dv" inputmode="decimal" value="'+esc(r.gl||"")+'" placeholder="προαιρετικό"></label><label>'+(DSt.gt==="slot"?'σχισμές (1–4)':'ύψος (mm)')+'<input data-dr="'+i+'" data-dk="gw" class="dv" inputmode="numeric" value="'+esc(r.gw||"")+'" placeholder="προαιρετικό"></label></div>'+
       '</div>';
   }); }
     if(DSt.ch === "flex") b4 += '<details class="dmore"><summary>⚙️ Ψευδοροφή '+esc(DSt.vd)+' cm · επιστροφή '+(DSt.ret==="0"?'με γρίλια δίπλα στο μηχάνημα':'με κανάλι')+' (αλλαγή)</summary>'+
@@ -476,7 +491,7 @@ function ductCalc(){
         var fit = false; for(var k3=0;k3<DLa.length;k3++){ var F3 = dFric(qa, DLa[k3], epa); if(F3.v <= rtS.v && F3.R <= 1.0){ fit = !(vda > 0) || DLa[k3] + 30 <= vda; break; } }
         if(!fit && !gq.slot) continue; nU = nn; break; }
       if(!nU){ for(var nn2=1; nn2<=12; nn2++){ var ncn2 = (rtS.lw||35) - dNCn(nn2*MU), gq2 = (DSt.gt==="slot") ? dSlotAuto(Q/nn2, ncn2, 0, 99, false) : dGrilleFit(Q/nn2, ghS, ncn2, dep0); if(gq2 && gq2.nc <= ncn2){ nU = nn2; break; } } } if(!nU) nU = 12; }
-    rows = []; for(var j=0;j<nU;j++) rows.push({rt:SP.rt, m2:"", dep:SP.W, len:SP.len, bn:"", gl:SP.gl});
+    rows = []; for(var j=0;j<nU;j++) rows.push({rt:SP.rt, m2:"", dep:SP.W, len:SP.len, bn:"", gl:SP.gl, gw:SP.gw});
     SPinfo = {n:nU, auto:auto, A:(dNum(SP.L)||0)*(dNum(SP.W)||0), L:dNum(SP.L), rt:rtS};
   } else rows = dRows();
   var eps = DSt.t==="spiro" ? 0.09 : 3.0, DL = DUCT_D[DSt.t] || DUCT_D.flex, vd = dNum(DSt.vd)*10, gh = dNum(DSt.gh) || 0, Hc = dNum(DSt.h), gc = dNum(DSt.gc);
@@ -500,7 +515,7 @@ function ductCalc(){
       if(!g){ var g2 = dGrilleFit(qi/2, gh, nct - 3, dep); if(g2) two = g2; }
       // κουτί στομίου μακρύτερο από 1,2 m: 2 λαιμοί (KOOLAIR, πλένουμ 31-1-LT: «L > 1199 → 2 στόμια»)
       if(g && g.L > 1199 && d.n === 1){ for(var k4=0;k4<DL.length;k4++){ var F4 = dFric(qi/2, DL[k4], eps); if(F4.v <= rt.v && F4.R <= 1.0 && (!(vd > 0) || DL[k4] + 30 <= vd)){ d = {D:DL[k4], F:F4, n:2, box2:true}; break; } } } }
-    var uc = dUserCheck(dNum(r.gl), qi, gh, nct, dep, so, (SPinfo && SPinfo.L > 0) ? SPinfo.L/(SPinfo.n*MU) : 0);
+    var uc = dUserCheck(dNum(r.gl), qi, gh, nct, dep, so, (SPinfo && SPinfo.L > 0) ? SPinfo.L/(SPinfo.n*MU) : 0, dNum(r.gw));
     var gd = g ? g.dp : (two ? two.dp : 0), Kb = DSt.t==="spiro" ? 0.25 : dKbFlex(d.D);
     // αγωγός (ASHRAE, εύκαμπτο τεντωμένο) + καμπύλες (LBNL) + είσοδος από το πλένουμ της μονάδας + κουτί στομίου (LBNL «boot» K≈1,0, και στο σλοτ – συντηρητικά) + στόμιο
     var dp = d.F.R*len + bn*Kb*d.F.pd + K_ENTRY*d.F.pd + K_BOX*d.F.pd + gd;
@@ -516,7 +531,7 @@ function ductCalc(){
 
   if(U) h += '<div class="small" style="margin-top:8px">Μονάδα: <b>'+esc(U.m)+'</b> ('+esc(U.ty)+') · αέρας υψηλής <b>'+f0(Q)+' m³/h</b>'+(E.nom!=null?' · ονομαστική στατική <b>'+E.nom+' Pa</b>':'')+(E.opts?' · ρυθμίσεις '+E.opts.join("/")+' Pa':'')+(E.max?' · μέγιστη <b>'+E.max+' Pa</b>':'')+(U.W?' · σώμα '+U.W+'×'+U.H+'×'+U.D+' mm':'')+'</div>';
   if(SPinfo){ var NT = SPinfo.n*MU;
-    h += '<div class="plnote" style="background:#e6f0ff;color:#0b2a55">'+(MU>1?'<b>'+MU+' μηχανήματα</b> × ':'')+'<b>'+SPinfo.n+' στόμια</b>'+(MU>1?' το καθένα = <b>'+NT+' στόμια</b> συνολικά':'')+(SPinfo.auto?' (τα λιγότερα που βγαίνουν ήσυχα, με σωστή ρίψη, μονό κανάλι που χωράει στο κενό και απόσταση μεταξύ τους όχι μεγαλύτερη από τη ρίψη)':'')+'.'+
+    h += '<div class="plnote" style="background:#e6f0ff;color:#0b2a55">'+(MU>1?'<b>'+MU+' μηχανήματα</b> × ':'')+'<b>'+SPinfo.n+' στόμια</b>'+(MU>1?' το καθένα = <b>'+NT+' στόμια</b> συνολικά':'')+(SPinfo.auto?' (τα λιγότερα που βγαίνουν ήσυχα και με σωστή ρίψη)':'')+'.'+
       (SPinfo.L>0 ? ' Βάλ\'τα ομοιόμορφα στον τοίχο των '+f1(SPinfo.L)+' m: ένα κάθε ~'+f1(SPinfo.L/NT)+' m, το πρώτο ~'+f1(SPinfo.L/NT/2)+' m από τη γωνία.' : '')+
       
       (MU>1?' Κάθε μηχάνημα με δικό του plenum, κανάλια και επιστροφή· ο υπολογισμός παρακάτω είναι για ένα μηχάνημα.':'')+'</div>';
@@ -524,11 +539,12 @@ function ductCalc(){
   if(SPinfo && SPinfo.L > 0 && (DSt.gt==="slot")){ var totS = res.reduce(function(a,x){ return a + (x.g && x.g.slot ? x.g.Lm*(x.sr?2:1) : 0); }, 0)*MU; if(totS > SPinfo.L) W.push("Τα σλοτ βγαίνουν συνολικά "+f1(totS)+" m αλλά ο τοίχος είναι "+f1(SPinfo.L)+" m: "+(DSt.sr==="1"?"βάλε ξεχωριστή γρίλια επιστροφής (όχι μισό σλοτ) ή ":"βάλε ")+"σλοτ και σε άλλο τοίχο ή γραμμικό στόμιο."); }
   if(!haveA) W.push("Δεν έγραψες m² σε όλους τους χώρους: μοίρασα τον αέρα ίσα. Με τα m² ο αέρας μοιράζεται ανάλογα με τον χώρο.");
   h += '<table class="dtab"><tr><th>Στόμιο</th><th>Αέρας</th><th>Κανάλι</th><th>Στόμιο προσαγωγής</th></tr>';
-  res.forEach(function(x){
+  var sig = function(x){ return JSON.stringify([Math.round(x.q), x.d.D, x.d.n, x.g ? dLab(x.g) : '', x.two ? dLab(x.two) : '', x.sr ? x.sr.Lm : '', dUserTxt(x.uc), x.len, x.dep]); }, same = !!SPinfo && res.length > 1 && res.every(function(x){ return sig(x) === sig(res[0]); });
+  res.forEach(function(x){ if(same && x.i > 0) return;
     var gtxt = x.g && x.g.slot ? '<b>'+(x.sr ? 'Σλοτ '+dSlotLab(x.g)+' '+String(x.g.Lm*2).replace(".",",")+' m</b><br><span class="small">'+String(x.g.Lm).replace(".",",")+' m προσαγωγή + '+String(x.sr.Lm).replace(".",",")+' m επιστροφή</span><br>' : '<b>'+dLab(x.g)+'</b><br>')+'<span class="small">'+(x.spg ? (x.g.Lm > 2.5 ? 'σε '+x.g.u+' κομμάτια (πάνω από 2,5 m), ' : '')+x.spg+' λαιμ'+(x.spg>1?'οί':'ός')+' Φ'+x.g.D+' '+(DSt.scon==="v"?'από πάνω (σλοτ πρόσωπο με το ταβάνι)':'από πίσω (σλοτ μετωπικά, κάτω από το ταβάνι)')+(x.sr?' για την προσαγωγή και ίδια για την επιστροφή':'')+'<br>' : '')+f0(x.g.vm)+' m³/h ανά m · ρίψη ~'+f1(x.g.x)+' m · '+dNCTxt(x.g)+(x.sr?' / επιστρ. '+dNCTxt(x.sr):'')+' · ~'+f0(x.g.dp)+' Pa</span>' :
       x.g ? '<b>'+dLab(x.g)+'</b><br><span class="small">'+(x.g.t==="fx" ? f0(x.g.qm)+' m³/h ανά m' : f1(x.g.vk)+' m/s')+' · ρίψη ~'+f1(x.g.x)+' m · '+dNCTxt(x.g)+' · ~'+f0(x.g.dp)+' Pa'+(x.g.df ? '<br>πτερύγια ανοιχτά '+String(x.g.df).replace('.',',')+'° (εκτροπή) για να κοντύνει η ρίψη' : '')+(DSt.ch==="flex"?'<br>'+'μετωπικά κάτω από το ταβάνι, λαιμός από πίσω':'')+'</span>' :
       (x.two ? '<b>2 × '+dLab(x.two)+'</b><br><span class="small">ένα στόμιο δεν βγαίνει αθόρυβο</span>' : '<span class="plwarn">δεν βρέθηκε στόμιο – βάλε περισσότερα στόμια</span>');
-    h += '<tr><td><b>'+(x.i+1)+'</b> '+esc(x.rt.n)+'</td><td>'+f0(x.q)+' m³/h</td><td><b>'+(x.d.n>1?x.d.n+' × ':'')+'Φ'+x.d.D+'</b>'+(x.d.n>1?'<br><span class="small">'+((x.spg || x.d.box2)?'ένα εύκαμπτο σε κάθε λαιμό'+(x.d.box2?' (στόμιο πάνω από 1,2 m: 2 λαιμοί)':''):'παράλληλα (χωράνε στο κενό)')+'</span>':'')+'<br><span class="small">'+f1(x.d.F.v)+' m/s · '+f1(x.d.F.R)+' Pa/m</span>'+(function(){ var rc = DSt.t==="flex" ? null : dRect(x.d.D, vd > 0 ? vd-30 : 0); return rc ? '<br><span class="small">ή ορθογώνιο '+rc.a+'×'+rc.b+'</span>' : ''; })()+'</td><td>'+gtxt+dUserTxt(x.uc)+'</td></tr>';
+    h += '<tr><td><b>'+(same ? (res.length > 2 ? '1–'+res.length : '1, 2')+'</b> ίδια · ' : (x.i+1)+'</b> ')+esc(x.rt.n)+'</td><td>'+f0(x.q)+' m³/h</td><td><b>'+(x.d.n>1?x.d.n+' × ':'')+'Φ'+x.d.D+'</b>'+(x.d.n>1?'<br><span class="small">'+((x.spg || x.d.box2)?'ένα εύκαμπτο σε κάθε λαιμό'+(x.d.box2?' (στόμιο πάνω από 1,2 m: 2 λαιμοί)':''):'παράλληλα (χωράνε στο κενό)')+'</span>':'')+'<br><span class="small">'+f1(x.d.F.v)+' m/s · '+f1(x.d.F.R)+' Pa/m</span>'+(function(){ var rc = DSt.t==="flex" ? null : dRect(x.d.D, vd > 0 ? vd-30 : 0); return rc ? '<br><span class="small">ή ορθογώνιο '+rc.a+'×'+rc.b+'</span>' : ''; })()+'</td><td>'+gtxt+dUserTxt(x.uc)+'</td></tr>';
     if((DSt.gt==="slot") && !x.g) W.push("Στόμιο "+(x.i+1)+": ο αέρας ("+f0(x.q)+" m³/h) είναι πολύς για ένα σλοτ – βάλε περισσότερα στόμια στον χώρο.");
     if(x.g && x.g.nc > (SLOT_NCT[rows[x.i].rt]||35)) W.push("Στόμιο "+(x.i+1)+": "+dNCTxt(x.g)+" – πάνω από το όριο "+(SLOT_NCT[rows[x.i].rt]||35)+" dB(A) για "+x.rt.n.toLowerCase()+". Βάλε περισσότερα στόμια στον χώρο.");
     if(x.g && x.g.slot && DSt.scon === "f" && x.i === 0) W.push("Σλοτ μετωπικά: η Αερογραμμή δίνει τη ρίψη για οριζόντια εκτόξευση κατά μήκος του ταβανιού· στον τοίχο κάτω από το ταβάνι η φλέβα κολλάει στο ταβάνι με τον ίδιο τρόπο, οπότε χρησιμοποιούνται τα ίδια νούμερα.");
@@ -556,6 +572,7 @@ function ductCalc(){
   if(Hc > 3.5) W.push("Ψηλό ταβάνι ("+f1(Hc)+" m): στη θέρμανση ο ζεστός αέρας μένει ψηλά – γύρνα τις οριζόντιες περσίδες προς τα κάτω τον χειμώνα.");
   if(gc > 30) W.push("Το στόμιο είναι "+f0(gc)+" cm κάτω από το ταβάνι: χάνεται το φαινόμενο Coanda και ο κρύος αέρας «πέφτει» νωρίτερα. Καλύτερα ως 20–30 cm από το ταβάνι.");
   res.forEach(function(x){ if(x.ach != null) x.achTxt = f1(x.ach); });
+  if(same) W = W.map(function(w){ return w.replace(/^Στόμιο 1:/, res.length > 2 ? 'Κάθε στόμιο:' : 'Και τα δύο στόμια:'); });
   if(W.length) h += '<div class="plnote">'+W.map(function(w){ return "⚠ "+esc(w); }).join("<br>")+'</div>';
   h += '<div class="small" style="margin-top:8px">'+(DSt.gt==='slot'?'Σλοτ: Αερογραμμή «S», τιμές από τον υπολογιστή SELAIR (ψύξη 14/26 °C, ρίψη ως 0,25 m/s στο ταβάνι)':'Στόμια από τους πίνακες KOOLAIR: '+KM[dCurGT()].n+(dCurGT()==="c45" && DSt.gt!=="fx" ? " – για "+(DSt.gt==="p1"?"Π1Π":"Π2Π")+" στο ταβάνι με πτερύγια 45°" : ""))+'. Θόρυβος LwA σε dB(A) όπως στους καταλόγους, ρίψη σε ψύξη (ΔT −10 °C). Άλλη μάρκα στην ίδια διάσταση δίνει κοντινά, όχι ίδια, νούμερα. Παραδοχές: 2 καμπύλες εύκαμπτου ανά κλάδο, εύκαμπτο τεντωμένο.</div>'+
     '<div class="small" style="margin-top:4px">Πηγές: '+DUCT_SRC.map(esc).join(" · ")+(U && U.src ? ' · Μονάδα: '+esc(U.src) : '')+'</div>';

@@ -239,7 +239,7 @@ function pKitBtns(id, cur){ var K = PKV[id] || {};
 function pKitChoice(){ var ids = []; (function w(id){ pKids(id).forEach(function(k){ if(k.t==="j"||k.t==="h") ids.push(k.id); w(k.id); }); })(0);
   if(!ids.length) return '';
   return '<div class="lbl" style="margin-top:10px">🔧 Κιτ σε κάθε σημείο – διάλεξε joint ή κολεκτέρ</div>'+ids.map(function(id){ var n = pN(id); return '<div class="ppkrow"><b>'+esc(PJL[id]||'')+'</b>'+pKitBtns(id, n.t)+'</div>'; }).join('')+
-    '<div class="small">'+(PHDR_SRC[PS.sys] ? 'Κολεκτέρ: '+esc(PHDR_SRC[PS.sys]) : 'Για αυτή τη σειρά δεν έχω ακόμα επίσημο πίνακα κολεκτέρ – αν το διαλέξεις, πάρε το μοντέλο από το manual.')+'</div>'; }
+    (PHDR_SRC[PS.sys] ? '' : '<div class="small">Για αυτή τη σειρά δεν έχω επίσημο πίνακα κολεκτέρ – αν το διαλέξεις, πάρε το μοντέλο από το manual.</div>'); }
 document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest("[data-ppcv]"); if(!t) return; e.stopPropagation();
   var a = t.getAttribute("data-ppcv").split(":"), n = pN(+a[0]); if(!n || n.t===a[1]) return; pSnap(); n.t = a[1]; pSave(); pipeCalc(); pAct();
   repToast(a[1]==="h" ? "Έγινε κολεκτέρ – ↶ Αναίρεση αν το θες πίσω" : "Έγινε διακλάδωση Y (joint)"); }, true);
@@ -301,7 +301,7 @@ function pipeCalc(){
   var okw = pOutKw(D,out), totKw = D.kw ? tot : null;
   var html = '<div class="small" style="margin:6px 0">Σύνολο εσωτερικών: <b>'+(D.kw ? (PS.unit==="btu"?pBtuTxt(tot)+' ('+pFmt(tot)+' kW)':pFmt(tot)+' kW') : pFmt(tot)+(D.totU?' '+D.totU:D.brand==="Toshiba"||D.brand==="Hitachi"?' HP':D.idx?' (δείκτης)':''))+'</b>'+
      ((D.kw&&(D.outInput||D.outKW))||D.brand==="Toshiba"||D.capSame ? ' · αναλογία '+Math.round(tot/(D.kw?okw:out)*100)+'%' : '')+' · '+n+' μονάδες</div>';
-  var sg = tot>0 ? pSuggest(D, tot) : {txt:"Πρόσθεσε εσωτερικές – θα σου προτείνω εξωτερική από το άθροισμά τους.", val:null}; html += '<div class="ppsug">💡 '+esc(sg.txt)+(sg.val!=null && String(sg.val)!==String(PS.out) ? ' <button class="mini" data-ppsug="'+esc(sg.val)+'">Βάλε αυτή</button>' : '')+'</div>';
+  var sg = tot>0 ? pSuggest(D, tot) : {txt:"Πρόσθεσε εσωτερικές – θα σου προτείνω εξωτερική από το άθροισμά τους.", val:null}; if(tot<=0 || (sg.val!=null && String(sg.val)!==String(PS.out)) || sg.val==null) html += '<div class="ppsug">💡 '+esc(sg.txt)+(sg.val!=null && String(sg.val)!==String(PS.out) ? ' <button class="mini" data-ppsug="'+esc(sg.val)+'">Βάλε αυτή</button>' : '')+'</div>';
   var hr = D.kind==="hr", star = pStar(D), runs = [], bsL = [], farC = 0;
   if(!star){
     var dist = {0:0}, down = {}, info = {}, jn = 0, firstJ = null, total = 0; PJL = {};
@@ -344,7 +344,7 @@ function pipeCalc(){
     farC = far;
     if(svb) svb.innerHTML = '<div class="ppscroll">'+pSvgTree(D, info)+'</div>';
     html += pTable(D, rows, hr?(D.colLab||['Υγρό','Αναρρόφηση','Υψ./χαμ.']):null);
-    html += pKitChoice();
+    var kc = pKitChoice(); if(kc) html += '<details class="dmore ppfold"><summary>🔧 Joint ή κολεκτέρ σε κάθε διακλάδωση (αλλαγή)</summary>'+kc.replace(/^<div class="lbl"[^>]*>[^<]*<\/div>/,'')+'</details>';
     if(L){ pChk(msg, ok, far, L.L1, 'Πιο μακρινή εσωτερική από την εξωτερική (πραγματικό)', L.L1eq?'Ισοδύναμο ≤ '+L.L1eq+' m – πρόσθεσε τις καμπύλες.':'');
       var afL = (L.afterH && H > L.afterH[0]) ? L.afterH[1] : L.after;
       if(L.dL && firstJ!=null) pChk(msg, ok, afterMax-minAfter, L.dL, 'Διαφορά πιο μακρινής – πλησιέστερης εσωτερικής από την 1η διακλάδωση');
@@ -411,12 +411,19 @@ function pipeCalc(){
     else ok.push('Υψομετρική μεταξύ εσωτερικών: '+pFmt(h2)+' m ≤ '+h2l+' m');
   }
   if(D.outInfo){ var oi = D.outInfo(out); if(oi){ html += '<div class="small">🔗 '+esc(oi[0])+'</div>'; if(oi[1]) pKit(oi[1]); } }
-  if(!L && D.limNote) msg.push('ℹ️ '+D.limNote); else if(D.limNote) html += '<div class="small">ℹ️ '+esc(D.limNote)+'</div>';
-  html += msg.map(function(m){ return '<div class="pver'+(m[0]==='⛔'?' bad':'')+'">'+esc(m)+'</div>'; }).join("");
-  html += ok.length ? '<div class="pver good">✅ '+ok.map(esc).join('<br>✅ ')+'</div>' : '';
-  html += pUnitsHtml(D, lv, out);
-  html += pBomHtml();
-  html += pCharge(D, runs, {out:out, tot:tot, n:n, far:farC, idx:idxL, bs:bsL, u:lv});
+  if(D.limNote) msg.push('ℹ️ '+D.limNote);
+  var bad = msg.filter(function(m){ return /^(⛔|⚠)/.test(m); }), inf = msg.filter(function(m){ return !/^(⛔|⚠)/.test(m); });
+  if(PHDR_SRC[PS.sys] && PS.tree.n.some(function(x){ return x.t==="h"; })) inf.push('ℹ️ Κολεκτέρ: '+PHDR_SRC[PS.sys]);
+  var vH = bad.length ? bad.map(function(m){ return '<div class="pver'+(m[0]==='⛔'?' bad':' mid')+'">'+esc(m)+'</div>'; }).join("") : '<div class="pver good">✅ Σύμφωνα με το manual: διατομές και όρια εντάξει'+(inf.length?' – οι διατομές προσαρμόστηκαν όπου χρειάζεται (δες «Γιατί»)':'')+'.</div>';
+  html = vH + html;
+  var unlbl = function(x){ return String(x||'').replace(/^<div class="lbl"[^>]*>[^<]*<\/div>/,''); };
+  var fold = function(t, b, open){ b = unlbl(b); return b ? '<details class="dmore ppfold"'+(open?' open':'')+'><summary>'+t+'</summary>'+b+'</details>' : ''; };
+  html += fold('ℹ️ Γιατί αυτές οι διατομές ('+inf.length+')', inf.map(function(m){ return '<div class="small" style="margin:4px 0">'+esc(m.replace(/^ℹ️\s*/,''))+'</div>'; }).join(""));
+  html += fold('✅ Έλεγχοι ορίων του manual ('+ok.length+')', ok.length ? '<div class="small">✅ '+ok.map(esc).join('<br>✅ ')+'</div>' : '');
+  var chH = pCharge(D, runs, {out:out, tot:tot, n:n, far:farC, idx:idxL, bs:bsL, u:lv}), kgM = chH.replace(/<[^>]+>/g," ").match(/Σύνολο[^0-9]*([0-9]+[,.]?[0-9]*)\s*kg/);
+  html += fold('📦 Λίστα υλικών', pBomHtml());
+  html += fold('🧪 Συμπληρωματικό φρέον'+(kgM?': '+kgM[1]+' kg':''), chH);
+  html += fold('📐 Μηχανήματα (διαστάσεις, βάρος, ρεύμα)', pUnitsHtml(D, lv, out));
   html += '<div style="margin-top:10px"><button class="mini" data-ppprint="1">🖨️ Εκτύπωση / PDF για τον πελάτη</button></div>';
   html += '<div class="small">Οι διατομές σε mm (εξωτερική διάμετρος). Τα μήκη είναι πραγματικά: για ισοδύναμο μήκος πρόσθεσε καμπύλες και κιτ διακλάδωσης όπως λέει το manual.</div>';
   box.innerHTML = html;
@@ -440,8 +447,9 @@ function pBomHtml(){ var ks = Object.keys(BOM).sort(function(a,b){ var A=a.split
   return h + '</table></div><div class="small">Μέτρα όπως τα σχεδίασες, χωρίς φύρα. Πρόσθεσε 10–15% για κοψίματα και καμπύλες.</div>'; }
 function pChk(msg, ok, v, lim, txt, extra){ if(lim==null) return; if(v > lim) msg.push('⛔ '+txt+': '+pFmt(v)+' m > '+lim+' m. '+(extra||'')); else ok.push(txt+': '+pFmt(v)+' m ≤ '+lim+' m'); }
 function pTable(D, rows, cols){
-  return '<div class="ppscroll"><table class="pptab"><tr><th>Τμήμα</th><th>Δυναμικότητα κάτω</th><th>Διατομές ('+esc((cols||D.pipes).join(" / "))+')</th><th>Κιτ / μονάδα</th><th>m</th></tr>'+
-    rows.map(function(r){ return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td><b>'+esc(r[2])+'</b></td><td>'+esc(r[3])+'</td><td>'+(r[4]!=null&&r[4]!==''?pFmt(r[4]):'')+'</td></tr>'; }).join("")+'</table></div>';
+  return '<div class="ppscroll"><table class="pptab"><tr><th>Τμήμα</th><th>'+esc((cols||D.pipes).join(" / "))+'</th><th>Κιτ</th><th>m</th></tr>'+
+    rows.map(function(r){ var t = String(r[0]), m = t.match(/^(\S+(?: ✎)?(?: ↑)?) · (.*)$/), a = m ? m[1] : t, b = m ? m[2] : '';
+      return '<tr><td><b>'+esc(a)+'</b>'+(b?'<br><span class="small">'+esc(b.replace(/Εξωτερική/,'Εξωτ.'))+' · '+esc(r[1])+'</span>':'')+'</td><td><b>'+esc(r[2])+'</b></td><td class="small">'+esc(r[3]==='—'?'':r[3])+'</td><td>'+(r[4]!=null&&r[4]!==''?pFmt(r[4]):'')+'</td></tr>'; }).join("")+'</table></div>';
 }
 // --- συμβάντα ---
 document.addEventListener("change", function(e){ var t=e.target; if(!t.classList || !t.classList.contains("ppv")) return; pUpd(t); });

@@ -176,6 +176,9 @@ var SLOT_NCT = {}; Object.keys(DUCT_RT).forEach(function(k){ SLOT_NCT[k] = DUCT_
 var DSt = (function(){ try{ return JSON.parse(localStorage.getItem("vl_duct")||"null") || null; }catch(e){ return null; } })() ||
   {b:"", m:"", q:"", e:"", emax:"", h:"2.7", gc:"10", vd:"30", gh:"", t:"flex", n:"3", ret:"0", rows:[]};
 if(DSt.src === undefined){ DSt.src = ""; DSt.ch = ""; DSt.gt = ""; DSt.md = ""; DSt.ed = 0; } if(DSt.md === undefined) DSt.md = ""; if(/^s\d$/.test(DSt.gt||"")){ DSt.gt = "slot"; DSt.gcat = "slot"; } if(!DSt.sr) DSt.sr = "0"; if(!DSt.tr) DSt.tr = {rt:"shop", L:"", hf:"3", n:"", W:"", sd:"1"}; if(!DSt.sp) DSt.sp = {rt:"liv", m2:"", L:"", W:"", u:"1", n:"", len:"", bn:"2"};
+// προεπιλογές: ο χρήστης δίνει μόνο μηχάνημα και χώρο – τα υπόλοιπα αλλάζουν με «αλλαγή»
+function dDef(){ if(!DSt.src) DSt.src = "m"; if(!DSt.ch){ DSt.ch = "flex"; DSt.t = "flex"; } if(!DSt.gt){ DSt.gt = "fx"; DSt.gcat = "lin"; } if(!DSt.scon) DSt.scon = "f"; if(!DSt.md) DSt.md = "one"; }
+dDef();
 DSt.h = "2.7"; DSt.gc = "10"; DSt.gh = ""; if(DSt.tr) DSt.tr.W = ""; // δεν τα ζητάμε πια – σταθερές τιμές
 if(!DSt.ck) DSt.ck = {q:"", p:"", L:"", H:"", n:"1", ty:"sup", rt:"bed", d:"", len:"", dep:""};
 function dSave(){ try{ localStorage.setItem("vl_duct", JSON.stringify(DSt)); }catch(e){} }
@@ -255,10 +258,12 @@ function ductForm(){
       '<div class="row4"><label>Χρήση<select data-sp="rt" class="dv">'+ks.map(function(k){ return o(k, DUCT_RT[k].n, k===SP.rt); }).join("")+'</select></label>'+
       '<label>Μήκος τοίχου με τα στόμια (m)<input data-sp="L" class="dv" inputmode="decimal" value="'+esc(SP.L)+'" placeholder="π.χ. '+(DSt.md==="pro"?'12':'6')+'"></label></div>'+
       '<div class="row4"><label>Πόσο μακριά να φτάσει ο αέρας (m)<input data-sp="W" class="dv" inputmode="decimal" value="'+esc(SP.W)+'" placeholder="π.χ. '+(DSt.md==="pro"?'8':'4')+'"></label>'+
-      '<label>'+(DSt.gt==="slot"?'Πόσα σλοτ θέλεις στον χώρο':'Πόσα στόμια')+'<input data-sp="n" class="dv" inputmode="numeric" value="'+esc(SP.n)+'" placeholder="π.χ. 2"></label></div>'+
+      '<label>&nbsp;</label></div>'+
+      '<details class="dmore" id="d_opt"'+((SP.n||SP.len||SP.gl||(SP.u&&SP.u!=="1"))?' open':'')+'><summary>Προαιρετικά: πόσα στόμια, μήκη, δικό σου στόμιο</summary>'+
+      '<div class="row4"><label>'+(DSt.gt==="slot"?'Πόσα σλοτ θέλεις στον χώρο':'Πόσα στόμια')+'<input data-sp="n" class="dv" inputmode="numeric" value="'+esc(SP.n)+'" placeholder="κενό = αυτόματα"></label><label>&nbsp;</label></div>'+
       '<div class="row4"><label>'+(DSt.gt==="slot"?'Μήκος εύκαμπτου από το μηχάνημα ως κάθε σλοτ (m)':'Μήκος εύκαμπτου από το μηχάνημα ως κάθε στόμιο (m)')+'<input data-sp="len" class="dv" inputmode="decimal" value="'+esc(SP.len)+'" placeholder="αν δεν ξέρεις, άσ\'το κενό"></label>'+
       (DSt.md==="pro"?'<label>Πόσα ίδια μηχανήματα<input data-sp="u" class="dv" inputmode="numeric" value="'+esc(SP.u)+'"></label>':'<label>&nbsp;</label>')+'</div>'+
-      '<div class="row4"><label>'+(DSt.gt==="slot"?'Μήκος σλοτ που θέλεις να ελέγξω (cm)':'Μήκος στομίου που θέλεις να ελέγξω (cm)')+'<input data-sp="gl" class="dv" inputmode="decimal" value="'+esc(SP.gl||"")+'" placeholder="προαιρετικό, π.χ. '+(DSt.gt==="slot"?'150':'80')+'"></label><label>&nbsp;</label></div></div>';
+      '<div class="row4"><label>'+(DSt.gt==="slot"?'Μήκος σλοτ που θέλεις να ελέγξω (cm)':'Μήκος στομίου που θέλεις να ελέγξω (cm)')+'<input data-sp="gl" class="dv" inputmode="decimal" value="'+esc(SP.gl||"")+'" placeholder="προαιρετικό, π.χ. '+(DSt.gt==="slot"?'150':'80')+'"></label><label>&nbsp;</label></div></details></div>';
   } else
   { b4 += '<div class="row4"><label>Πόσα στόμια (δωμάτια)<input id="d_n" class="dv" inputmode="numeric" value="'+esc(DSt.n)+'"></label><label>&nbsp;</label></div>'; rows.forEach(function(r, i){
     b4 += '<div class="dcrow"><div class="small"><b>Στόμιο '+(i+1)+'</b></div><div class="row4"><label>Χώρος<select data-dr="'+i+'" data-dk="rt" class="dv">'+Object.keys(DUCT_RT).map(function(k){ return o(k, DUCT_RT[k].n, k===r.rt); }).join("")+'</select></label>'+
@@ -438,7 +443,7 @@ function dFold(O){
     var sm = document.createElement("summary"); sm.className = "pst"; sm.innerHTML = t.innerHTML; d.appendChild(sm);
     var notes = [].slice.call(b.children).filter(function(n){ return n.classList && n.classList.contains("plnote"); }); d.appendChild(b);
     sec.parentNode.replaceChild(d, sec); notes.forEach(function(n){ d.parentNode.insertBefore(n, d); }); });
-  var info = [].slice.call(O.children).filter(function(n){ return n.classList && n.classList.contains("small") && /^(Πηγές|Οι διαστάσεις|Αγωγός: ταχύτητα|Αλλαγές αέρα)/.test(n.textContent.trim()); });
+  var info = [].slice.call(O.children).filter(function(n){ return n.classList && n.classList.contains("small") && /^(Πηγές|Οι διαστάσεις|Αγωγός: ταχύτητα|Αλλαγές αέρα|Στόμια από|Σλοτ: Αερογραμμή|Υπολογισμός από|Μήκος εύκαμπτου)/.test(n.textContent.trim()); });
   if(info.length){ var d2 = document.createElement("details"); d2.className = "psec"; d2.innerHTML = '<summary class="pst">ℹ️ Πώς υπολογίστηκε – πηγές</summary>'; info[0].parentNode.insertBefore(d2, info[0]); info.forEach(function(n){ d2.appendChild(n); }); }
   var act = O.querySelector("#d_share"); if(act && act.parentNode) O.appendChild(act.parentNode);
 }
@@ -592,12 +597,12 @@ document.addEventListener("click", function(e){ var t = e.target && e.target.clo
   else if(k==="gcat"){ DSt.gcat = v; if(v==="slot"){ DSt.gt = "slot"; DSt.srSet = false; } else if(DSt.gt==="slot") DSt.gt = ""; }
   else if(k==="gt"){ DSt.gt = v; DSt.gcat = "lin"; DSt.ed = 0; }
   else if(k==="sr"){ DSt.sr = v; DSt.srSet = true; DSt.ed = 0; }
-  else if(k==="scon"){ DSt.scon = v; }
+  else if(k==="scon"){ DSt.scon = v; if(DSt.gt && (DSt.gt!=="slot" || DSt.srSet)) DSt.ed = 0; }
   else if(k==="md"){ DSt.md = v; if(v==="pro" && ["shop","rest","ofo","off","oth"].indexOf(DSt.sp.rt)<0) DSt.sp.rt = "shop"; if(v==="one" && ["liv","bed","kit","off","oth"].indexOf(DSt.sp.rt)<0) DSt.sp.rt = "liv"; }
   dSave(); var w = document.getElementById("dcw"); if(w){ var tmp = document.createElement("div"); tmp.innerHTML = ductForm(); w.parentNode.replaceChild(tmp.querySelector("#dcw"), w); } ductCalc(); });
 document.addEventListener("toggle", function(e){ if(e.target && e.target.id==="dck"){ DSt.ckOpen = e.target.open; dSave(); if(e.target.open) ductCheck(); } }, true);
 document.addEventListener("click", function(e){ var t = e.target; if(!t || t.id !== "d_reset") return; if(!confirm("Να καθαριστεί η μελέτη;")) return;
-  var keep = DSt.ck; DSt = {src:"", ch:"", gt:"", sr:"0", srSet:false, ed:0, tr:{rt:"shop", L:"", hf:"3", n:"", W:"", sd:"1"}, b:"", m:"", q:"", e:"", emax:"", h:"2.7", gc:"10", vd:"30", gh:"", t:"flex", n:"3", ret:"0", rows:[], md:"", sp:{rt:DSt.md==="pro"?"shop":"liv", m2:"", L:"", W:"", u:"1", n:"", len:"", bn:"2"}, ck:keep}; dSave();
+  var keep = DSt.ck; DSt = {src:"", ch:"", gt:"", sr:"0", srSet:false, ed:0, tr:{rt:"shop", L:"", hf:"3", n:"", W:"", sd:"1"}, b:"", m:"", q:"", e:"", emax:"", h:"2.7", gc:"10", vd:"30", gh:"", t:"flex", n:"3", ret:"0", rows:[], md:"", sp:{rt:DSt.md==="pro"?"shop":"liv", m2:"", L:"", W:"", u:"1", n:"", len:"", bn:"2"}, ck:keep}; dDef(); dSave();
   var w = document.getElementById("dcw"); if(w){ var tmp = document.createElement("div"); tmp.innerHTML = ductForm(); w.parentNode.replaceChild(tmp.querySelector("#dcw"), w); } ductCalc(); });
 document.addEventListener("change", function(e){ var t = e.target; if(!t || !t.classList || !t.classList.contains("dv")) return; dTake(t, true); });
 function dTake(t, ch){
@@ -608,7 +613,7 @@ function dTake(t, ch){
   else if(t.hasAttribute("data-tr")){ DSt.tr[t.getAttribute("data-tr")] = t.value; }
   else if(t.hasAttribute("data-sp")){ DSt.sp[t.getAttribute("data-sp")] = t.value; }
   else if(t.hasAttribute("data-dr")){ var r = dRows()[+t.getAttribute("data-dr")]; if(r) r[t.getAttribute("data-dk")] = t.value; }
-  else if(map[t.id]){ DSt[map[t.id]] = t.value; if(t.id==="d_b"){ DSt.m = ""; re = true; } if(t.id==="d_gt" || t.id==="d_sr") re = true; if(t.id==="d_m" || t.id==="d_t" || t.id==="d_gh") re = re || false; if(t.id==="d_n" && ch) re = true; }
+  else if(map[t.id]){ DSt[map[t.id]] = t.value; if(t.id==="d_b"){ DSt.m = ""; re = true; } if(t.id==="d_m" && t.value!==""){ DSt.ed = 0; re = true; } if(t.id==="d_gt" || t.id==="d_sr") re = true; if(t.id==="d_m" || t.id==="d_t" || t.id==="d_gh") re = re || false; if(t.id==="d_n" && ch) re = true; }
   dSave();
   if(re){ var w = document.getElementById("dcw"); if(w){ var tmp = document.createElement("div"); tmp.innerHTML = ductForm(); w.parentNode.replaceChild(tmp.querySelector("#dcw"), w); } }
   ductCalc();

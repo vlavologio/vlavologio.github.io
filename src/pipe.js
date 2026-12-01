@@ -169,23 +169,23 @@ function pipeForm(){
   else h += '<div class="bchosen">'+badge(D.brand,"lg")+'<div class="bt"><b>'+esc(D.brand)+'</b><small>'+esc(D.name)+'</small></div><button class="chg ico" data-ppchg="1" aria-label="Αλλαγή εταιρείας"><svg class="ic"><use href="#i-swap"/></svg></button></div>';
   var ser = Object.keys(PIPE).filter(function(k){ return PIPE[k].brand===D.brand; });
   if(ser.length>1 && !PS.bpick) h += '<div class="pchips" style="margin-top:6px">'+ser.map(function(k){ return '<button class="pc'+(k===PS.sys?' on':'')+'" data-pps="'+k+'">'+esc(PIPE[k].chip || pSysLab(D.brand, PIPE[k].kind))+'</button>'; }).join("")+'</div>';
-  h += '<div class="pchips" style="margin-top:6px"><button class="pc'+(PS.unit!=="btu"?' on':'')+'" data-ppu="kw">kW</button><button class="pc'+(PS.unit==="btu"?' on':'')+'" data-ppu="btu">BTU/h</button><span style="width:10px"></span><button class="pc'+(PS.inch!=="in"?' on':'')+'" data-ppin="mm">mm</button><button class="pc'+(PS.inch==="in"?' on':'')+'" data-ppin="in">ίντσες</button></div>';
+  var setH = '<div class="pchips" style="margin-top:6px"><button class="pc'+(PS.unit!=="btu"?' on':'')+'" data-ppu="kw">kW</button><button class="pc'+(PS.unit==="btu"?' on':'')+'" data-ppu="btu">BTU/h</button><span style="width:10px"></span><button class="pc'+(PS.inch!=="in"?' on':'')+'" data-ppin="mm">mm</button><button class="pc'+(PS.inch==="in"?' on':'')+'" data-ppin="in">ίντσες</button></div>';
   var ov = D.outInput ? (PS.unit==="btu" ? String(Math.round(pNum(PS.out)*BTU)) : PS.out) : PS.out;
-  h += '<div class="row2"><label class="small">Εξωτερική'+(D.outInput?' – ψυκτική απόδοση ('+(PS.unit==="btu"?'BTU/h':'kW')+')<input id="pp_out" class="ppv" inputmode="decimal" value="'+esc(ov)+'">':'<select id="pp_out" class="ppv">'+D.outs.map(function(x){ return o(x, pOL(D,x), PS.out); }).join("")+'</select>')+'</label>';
+  h += '<div class="row2"><label class="small">Εξωτερική'+(D.outInput?' – ψυκτική απόδοση ('+(PS.unit==="btu"?'BTU/h':'kW')+')<input id="pp_out" class="ppv" inputmode="decimal" value="'+esc(ov)+'">':'<select id="pp_out" class="ppv">'+'<option value="auto"'+(PS.outAuto!==false?' selected':'')+'>Αυτόματα: '+esc(pOL(D,PS.out))+'</option>'+D.outs.map(function(x){ return o(x, pOL(D,x), PS.outAuto!==false ? "" : PS.out); }).join("")+'</select>')+'</label>';
   if(D.kind==="hr" && D.bsSingle) h += '<div class="small" style="align-self:end">'+esc(D.bsSingle)+'</div>';
   else if(D.kind==="hr") h += '<label class="small">BS<select id="pp_bsm" class="ppv">'+o("multi","Ένα multi BS κοντά στην εξωτερική",PS.bsm)+o("single","BS1Q σε κάθε εσωτερική",PS.bsm)+'</select></label>';
   h += '</div>';
   if(pStar(D)) h += '<label class="small">'+(D.kind==="bc"?'Μήκος εξωτερική → BC (m)':'Μήκος εξωτερική → BS (m)')+'<input id="pp_A" class="ppv" inputmode="decimal" value="'+esc(PS.A)+'"></label>';
-  h += '<div class="row2"><label class="small">Υψομετρική εξωτ.–εσωτ. (m)<input id="pp_H" class="ppv" inputmode="decimal" value="'+esc(PS.H)+'"></label>'+
+  setH += '<div class="row2"><label class="small">Υψομετρική εξωτ.–εσωτ. (m)<input id="pp_H" class="ppv" inputmode="decimal" value="'+esc(PS.H)+'"></label>'+
        '<label class="small">Η εξωτερική είναι<select id="pp_Hpos" class="ppv">'+o("up","πιο ψηλά",PS.Hpos)+o("down","πιο χαμηλά",PS.Hpos)+'</select></label></div>';
-  h += '<div class="row2"><label class="small">Μέγ. υψομετρική μεταξύ εσωτερικών (m)<input id="pp_h2" class="ppv" inputmode="decimal" value="'+esc(PS.h2)+'"></label>'+
+  setH += '<div class="row2"><label class="small">Μέγ. υψομετρική μεταξύ εσωτερικών (m)<input id="pp_h2" class="ppv" inputmode="decimal" value="'+esc(PS.h2)+'"></label>'+
        (D.kind==="bc"?'<label class="small">Μέγ. υψομετρική εσωτ. – BC (m)<input id="pp_hbc" class="ppv" inputmode="decimal" value="'+esc(PS.hbc)+'"></label>':'')+'</div>';
+  setH += '<label class="small">Πρόσθετα kg φρέον (CF εσωτερικών, πίνακας ⓑ, BC κ.λπ. – αν τα ζητά το manual)<input id="pp_xkg" class="ppv" inputmode="decimal" value="'+esc(PS.xkg||"")+'" placeholder="0"></label>';
+  h += '<details class="dmore" id="pp_set" style="margin-top:8px"'+(pRerender.setOpen?' open':'')+'><summary>⚙️ '+(PS.unit==="btu"?'BTU/h':'kW')+' · '+(PS.inch==="in"?'ίντσες':'mm')+' · υψομετρική '+esc(PS.H||"0")+' m'+(pNum(PS.xkg)>0?' · +'+esc(PS.xkg)+' kg':'')+' (αλλαγή)</summary>'+setH+'</details>';
   h += '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="mini" data-ppundo="1">↶ Αναίρεση</button><button class="mini" data-ppnew="1">🆕 Νέο σχέδιο (μόνο εξωτερική)</button></div>';
-  h += '<div class="small" style="margin-top:8px">🗑️ Για διαγραφή: κράτα πατημένο ένα στοιχείο και σύρ’ το στο ✕ που εμφανίζεται κάτω.<br>🔤 Γράμματα όπως στην LG: A κύρια σωλήνα, B/C/… μεταξύ διακλαδώσεων, a/b/c… προς τις εσωτερικές.<br>👆 Πάτα πάνω στο σχέδιο (εξωτερική, διακλάδωση, εσωτερική ή σωλήνα) για να προσθέσεις ή να αλλάξεις.</div>';
+  h += '<div class="small" style="margin-top:8px">👆 Πάτα στο σχέδιο για να αλλάξεις κάτι · κράτα πατημένο και σύρε στο ✕ για διαγραφή.</div>';
   h += '<div id="pp_svg"></div><div id="pp_act"></div>';
-  h += '<label class="small">Πρόσθετα kg φρέον (CF εσωτερικών, πίνακας ⓑ, BC κ.λπ. – αν τα ζητά το manual)<input id="pp_xkg" class="ppv" inputmode="decimal" value="'+esc(PS.xkg||"")+'" placeholder="0"></label>';
-  h += '<div class="small" style="margin-top:6px">ℹ️ '+esc(D.idxNote)+(D.indNote?' '+esc(D.indNote):'')+'</div>';
-  h += '<div id="pp_out_box"></div><div class="small" style="margin-top:6px">Πηγή: '+esc(D.src)+'</div></div>';
+  h += '<div id="pp_out_box"></div><details class="dmore" style="margin-top:6px"><summary>ℹ️ Πηγή & σημειώσεις</summary><div class="small">'+esc(D.idxNote)+(D.indNote?' '+esc(D.indNote):'')+'<br>Πηγή: '+esc(D.src)+'<br>Γράμματα όπως στην LG: A κύρια σωλήνα, B/C/… μεταξύ διακλαδώσεων, a/b/c… προς τις εσωτερικές.</div></details></div>';
   return h;
 }
 // --- πίνακας ενεργειών για ό,τι πάτησες ---
@@ -212,7 +212,7 @@ function pAct(){
          '<input id="pp_len" inputmode="decimal" value="'+esc(Lv)+'" style="margin-top:4px">'; }
   if(s.t!=="o" && s.t!=="A" && !PS.tree.star){
     var szc = function(k, lab, from, to){ var cur = k==="L" ? s.oL : s.oG; return '<div class="small" style="margin-top:6px">'+lab+'</div><div class="pchips"><button class="pc'+(!cur?' on':'')+'" data-ppd'+k.toLowerCase()+'="">Αυτόματο</button>'+PSIZES.filter(function(v){ return v>=from && v<=to; }).map(function(v){ return '<button class="pc'+(cur && Math.abs(parseFloat(cur)-v)<0.2?' on':'')+'" data-ppd'+k.toLowerCase()+'="'+v+'">'+esc(pD(v))+'</button>'; }).join("")+'</div>'; };
-    h += '<div class="small" style="margin-top:8px"><b>Διατομή σωλήνα ως εδώ</b> – «Αυτόματο» = από τον πίνακα του manual</div>' + szc("L","Υγρό",6.35,28.58) + szc("G", D.kind==="hr"?"Αναρρόφηση":"Αέριο", 9.52,53.98); }
+    var man = s.oL || s.oG; h += '<details class="dmore" style="margin-top:8px"'+(man?' open':'')+'><summary>📏 Διατομή σωλήνα: '+(man?'χειροκίνητη':'αυτόματη από το manual')+' (αλλαγή)</summary>' + szc("L","Υγρό",6.35,28.58) + szc("G", D.kind==="hr"?"Αναρρόφηση":"Αέριο", 9.52,53.98) + '</details>'; }
   if(s.t==="i") h += '<button class="mini ppdel" data-ppdn="'+s.id+'" style="margin-top:8px">🗑️ Αφαίρεση εσωτερικής</button>';
   if(s.t==="j"||s.t==="h"){ var ku = pSub(s.id).filter(function(x){ return pN(x).t==="i"; }).length;
     if(PS.delc===s.id) h += '<button class="mini ppdel" data-ppdn="'+s.id+'" data-ppok="1" style="margin-top:8px">⚠️ Πάτα ξανά: σβήνει '+(s.t==="h"?'το κολεκτέρ':'τη διακλάδωση')+' και '+ku+' εσωτερική(ές)</button>';
@@ -274,6 +274,8 @@ function pipeCalc(){
   var box = document.getElementById("pp_out_box"), svb = document.getElementById("pp_svg"); if(!box) return;
   var D = PIPE[PS.sys], out = pNum(PS.out), msg = [], ok = [], rows = [], L = D.lim; BOM = {}; KIT = {};
   var lv = pLeaves(), n = lv.length;
+  if(PS.outAuto!==false && !D.outInput && n){ var s0 = pSuggest(D, lv.reduce(function(a,u){ return a + pIdx(D,u.m); }, 0)); if(s0.val!=null && String(s0.val)!==String(PS.out)){ PS.out = String(s0.val); out = pNum(PS.out); pSave(); }
+    var op0 = document.querySelector('#pp_out option[value="auto"]'); if(op0) op0.textContent = "Αυτόματα: "+pOL(D,PS.out); }
   if(D.limOver && D.nMax && D.nMax[out] && n > D.nMax[out][0]) L = Object.assign({}, L, D.limOver);
   var idxL = lv.map(function(u){ return pIdx(D,u.m); }), tot = idxL.reduce(function(a,b){return a+b;},0);
   var lab = function(m){ return pSL(D,m); };
@@ -425,6 +427,7 @@ document.addEventListener("input", function(e){ var t=e.target;
   if(!t.classList || !t.classList.contains("ppv") || t.tagName==="SELECT") return; pUpd(t); });
 function pUpd(t){ var k = t.id.replace("pp_",""), v = t.value;
   if(k==="out" && PIPE[PS.sys].outInput && PS.unit==="btu") v = String(Math.round(pNum(v)/BTU*100)/100);
+  if(k==="out" && !PIPE[PS.sys].outInput){ if(v==="auto"){ PS.outAuto = true; pSave(); pRerender(); return; } PS.outAuto = false; }
   PS[k] = v; if(k==="out" || k==="bsm"){ pSave(); pRerender(); return; } pSave(); pipeCalc(); }
 function pRerender(){ if(pRerender.busy) return; var w = document.getElementById("pp_out_box"); if(!w) return; var c = w.closest(".pcalcw"); if(!c || !c.parentNode) return; pRerender.busy = true; try{ var d=document.createElement("div"); d.innerHTML=pipeForm(); c.parentNode.replaceChild(d.firstChild, c); }catch(er){} pRerender.busy = false; pSave(); pipeCalc(); pAct(); }
 document.addEventListener("click", function(e){
@@ -450,7 +453,7 @@ document.addEventListener("click", function(e){
     pSnap(); var keepH = sel!=null && pN(sel) && pN(sel).t==="h"; var nn = a.indexOf("i:")===0 ? pAddUnit(sel, a.slice(2)) : pAddBranch(sel, a); PS.sel = (keepH && nn.t==="i") ? sel : nn.id; pSave(); pipeCalc(); pAct(); if(keepH && nn.t==="i") repToast("Μπήκε στο κολεκτέρ – πάτα ξανά για επόμενη εσωτερική"); return; }
   if(t.hasAttribute("data-ppty")){ var s3 = pN(PS.sel); if(s3){ s3.ty = t.getAttribute("data-ppty"); pFitModel(PIPE[PS.sys], s3); } pSave(); pipeCalc(); pAct(); return; }
   if(t.hasAttribute("data-ppconv")){ pSnap(); var s4 = pN(PS.sel); if(s4) s4.t = t.getAttribute("data-ppconv"); pSave(); pipeCalc(); pAct(); return; }
-  if(t.hasAttribute("data-ppsug")){ PS.out = t.getAttribute("data-ppsug"); pRerender(); return; }
+  if(t.hasAttribute("data-ppsug")){ PS.out = t.getAttribute("data-ppsug"); PS.outAuto = false; pRerender(); return; }
   if(t.id==="pp_delb"){ pDelBranch(PS.sel); PS.sel = null; pSave(); pipeCalc(); pAct(); return; }
   if(t.id==="pp_delu"){ pDelUnit(PS.sel); PS.sel = null; pSave(); pipeCalc(); pAct(); return; }
   if(t.hasAttribute("data-ppl")){ var L = t.getAttribute("data-ppl"); if(PS.sel==="A") PS.A = L; else { var s = pN(PS.sel); if(s) s.L = L; } pSave(); pipeCalc(); pAct(); return; }
@@ -598,3 +601,5 @@ document.addEventListener("touchstart", function(e){ var t = e.target; if(!(t &&
 function pdWatch(kind){ if(!PDW) return; if(PDW.node==null){ PDW = null; return; } var d = Date.now()-PDW.t0; if(d>350 && !PDW.seen){ PDL.unshift("WATCH "+kind+" "+d+"ms target="+PDW.tag+" node="+PDW.node+" pdgOn="+(!!pdSup && Date.now()-pdSup<1500)); pdReport("κράτημα "+d+"ms χωρίς διαγραφή ("+kind+")"); } PDW = null; }
 document.addEventListener("touchend", function(){ if(PDW && Date.now()-pdSup<1500) PDW.seen = 1; setTimeout(function(){ pdWatch("touchend"); }, 0); }, {passive:true});
 document.addEventListener("touchcancel", function(){ pdWatch("touchcancel"); }, {passive:true});
+
+document.addEventListener("toggle", function(e){ if(e.target && e.target.id==="pp_set") pRerender.setOpen = e.target.open; }, true);

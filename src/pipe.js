@@ -193,7 +193,7 @@ function pipeForm(){
        (D.kind==="bc"?'<label class="small">Μέγ. υψομετρική εσωτ. – BC (m)<input id="pp_hbc" class="ppv" inputmode="decimal" value="'+esc(PS.hbc)+'"></label>':'')+'</div>';
   setH += '<label class="small">Πρόσθετα kg φρέον (CF εσωτερικών, πίνακας ⓑ, BC κ.λπ. – αν τα ζητά το manual)<input id="pp_xkg" class="ppv" inputmode="decimal" value="'+esc(PS.xkg||"")+'" placeholder="0"></label>';
   h += '<details class="dmore" id="pp_set" style="margin-top:8px"'+(pRerender.setOpen?' open':'')+'><summary>⚙️ '+(PS.unit==="btu"?'BTU/h':'kW')+' · '+(PS.inch==="in"?'ίντσες':'mm')+' · υψομετρική '+esc(PS.H||"0")+' m'+(pNum(PS.xkg)>0?' · +'+esc(PS.xkg)+' kg':'')+' (αλλαγή)</summary>'+setH+'</details>';
-  h += '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="mini" data-ppundo="1">↶ Αναίρεση</button><button class="mini" data-ppnew="1">🆕 Νέο σχέδιο (μόνο εξωτερική)</button></div>';
+  h += '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="mini" data-ppundo="1">↶ Αναίρεση</button><button class="mini" data-ppnew="1">🆕 Νέο σχέδιο</button></div>';
   h += '<div class="small" style="margin-top:8px">👆 Πάτα στο σχέδιο για να αλλάξεις κάτι · κράτα πατημένο και σύρε στο ✕ για διαγραφή.</div>';
   h += '<div id="pp_svg"></div><div id="pp_act"></div>';
   h += '<div id="pp_out_box"></div><details class="dmore" style="margin-top:6px"><summary>ℹ️ Πηγή & σημειώσεις</summary><div class="small">'+esc(D.idxNote)+(D.indNote?' '+esc(D.indNote):'')+'<br>Πηγή: '+esc(D.src)+'<br>Γράμματα όπως στην LG: A κύρια σωλήνα, B/C/… μεταξύ διακλαδώσεων, a/b/c… προς τις εσωτερικές.</div></details></div>';
@@ -201,7 +201,7 @@ function pipeForm(){
 }
 // --- πίνακας ενεργειών για ό,τι πάτησες ---
 function pAddGrid(star){
-  var h = '<div class="small" style="margin-top:6px">➕ Πρόσθεσε</div><div class="pptyg">' + PTY.map(function(t){ return '<button class="ppty" data-ppadd="i:'+t[0]+'">'+pIcoBtn(t[0])+esc(t[1])+'</button>'; }).join("");
+  var h = '<div class="small" style="margin-top:6px">➕ Πρόσθεσε</div><div class="pptyg ppadd">' + PTY.map(function(t){ return '<button class="ppty" data-ppadd="i:'+t[0]+'">'+pIcoBtn(t[0])+esc(t[1])+'</button>'; }).join("");
   if(!star) h += '<button class="ppty" data-ppadd="j">'+pIcoBtn("j")+'Διακλάδωση Y (joint)</button><button class="ppty" data-ppadd="h">'+pIcoBtn("h")+'Κολεκτέρ (header)</button>';
   return h + '</div>';
 }

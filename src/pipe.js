@@ -5,6 +5,11 @@ function pNum(v){ var n=parseFloat(String(v==null?"":v).replace(",",".")); retur
 function pPick(tbl, x){ var lt=tbl.lt, rows=tbl.rows||tbl; for(var i=0;i<rows.length;i++){ if(lt ? x<rows[i][0] : x<=rows[i][0]) return rows[i]; } return rows[rows.length-1]; }
 function pIdx(D, m){ m=+m; return D.idx ? (D.idx[m]!=null?D.idx[m]:m) : m; }
 function pFmt(n){ return (Math.round(n*100)/100).toString().replace(".",","); }
+// μεγάλωμα κύριας σωλήνας από τον πίνακα «size up» του manual: D.upSz (συνάρτηση), mainUp (υγρό ή υγρό+αέριο) ή upOne (μία διατομή πάνω και στα δύο)
+function pUpOne(v){ var x = parseFloat(v); for(var i=0;i<PSIZES.length;i++) if(PSIZES[i] > x + 0.3) return String(PSIZES[i]); return String(v); }
+function pUpMsg(D, a, b, L){ var ch = [0,1].filter(function(k){ return String(a[k]) !== String(b[k]); });
+  return 'ℹ️ '+(D.upMain ? 'Κύρια σωλήνα' : 'Πιο μακρινή εσωτερική')+' '+pFmt(L)+' m ≥ '+D.upAt+' m: '+D.upNote+' '+(ch.length ? 'Η κύρια (A) υπολογίστηκε ήδη μεγαλωμένη: '+ch.map(function(k){ return (k?'αέριο ':'υγρό ')+pD(a[k])+' → '+pD(b[k]); }).join(', ')+'. Αν μείνει στη μικρότερη: μεγαλύτερη πτώση πίεσης → λιγότερη απόδοση και εκτός manual.' : 'Για αυτή την εξωτερική ο πίνακας δεν αλλάζει διατομή.')+' Μετρήθηκε με τα πραγματικά μήκη – με πολλές καμπύλες κοντά στο όριο, μέτρα το ισοδύναμο.'; }
+function pUpMain(D, out, m){ if(D.upSz) return D.upSz(out, m.slice()); if(D.upOne) return m.map(pUpOne); if(!D.mainUp) return m; var r = pPick(D.mainUp, out); return r.length > 2 ? [r[1], r[2]] : [r[1], m[1]]; }
 function pCap(sz, mx){ return sz.map(function(v,i){ return (mx && mx[i] && parseFloat(v)>parseFloat(mx[i])) ? mx[i] : v; }); }
 // --- kW / BTU ---
 var BTU = 3412.14;
@@ -26,7 +31,8 @@ function pCapLab(D,m){ var k = pKwOf(D,m), bt = function(x){ return String(Math.
   var base = D.mLab ? D.mLab(m) : (D.brand==="Daikin"?"κλάση ":"P")+m; return [base, k ? (PS.unit==="btu" ? "≈ "+bt(k)+" BTU" : "≈ "+pFmt(k)+" kW") : ""]; }
 function pSL(D,m){ if(D.kw) return PS.unit==="btu" ? String(Math.round(+m*BTU/1000))+"k" : pFmt(+m); return D.sLab ? D.sLab(m) : (D.brand==="Daikin"?"":"P")+m; }
 function pOL(D,o){ var k = pOutKw(D,o), l = D.outLab(o); if(PS.unit==="btu" && k) l += (D.outInput||D.outKW?" · ":" ≈ ")+pBtuTxt(k); return l; }
-function pInd(D,u,ix){ if(!D.ind) return (D.indTxt||['—','—']); var T = (D.indLong && u && pNum(u.L) > D.indLong.at) ? D.indLong.t : D.ind; return pPick(T, D.indByIdx ? ix : +u.m).slice(1); }
+function pInd(D,u,ix){ if(!D.ind) return (D.indTxt||['—','—']); var key = D.indByIdx ? ix : +u.m, r = pPick(D.ind, key).slice(1), Lg = D.indLong;
+  if(Lg && u && pNum(u.L) > Lg.at){ var r2 = Lg.t ? pPick(Lg.t, key).slice(1) : Lg.f(r.slice(), key); if(String(r2) !== String(r)){ r2.up = Lg.at; return r2; } } return r; }
 function pStar(D){ return D.kind==="bc" || (D.kind==="hr" && PS.bsm==="multi" && !D.bsSingle); }
 function pDm(D){ return D.dm ? D.dm : D.kw ? [5.6,3.6,2.8] : D.brand==="Toshiba" ? [18,12,9] : D.brand==="Hitachi" ? [2,1.5,1] : [63,40,40]; }
 
@@ -70,7 +76,7 @@ function pIco(k, x, y, w){ // σχέδιο εικονιδίου σε κουτί 
 }
 function pIcoBtn(k){ return '<svg viewBox="0 0 40 24" width="40" height="24" style="display:block;margin:0 auto 3px">'+pIco(k,2,0,36)+'</svg>'; }
 // --- κολεκτέρ (header): μόνο όπου υπάρχει επίσημος πίνακας ---
-var PHDR_SRC = {midea_mini:"Midea Building Tech (hvac.midea.com): DXFQT4-01 κολεκτέρ 4 εξόδων, DXFQT8-01 8 εξόδων – η επιλογή γίνεται από τις εξόδους (όριο απόδοσης δεν δίνεται στα επίσημα στοιχεία που βρήκα)· μετά από κολεκτέρ μόνο εσωτερικές", midea_v6:"Midea Building Tech (hvac.midea.com): DXFQT4-01 4 έξοδοι, DXFQT8-01 8 έξοδοι – επιλογή από τις εξόδους", daikin_hp:"Daikin RXYQ – «How to select the refnet header» (KHRQ22M29H < 290, 64H 290–640, 75H ≥ 640 ή σωλήνα πάνω από το κολεκτέρ ≥ Ø34,9· έως 8 έξοδοι· μονάδα 250 δεν μπαίνει μετά από κολεκτέρ)", lg_multiv:"LG Multi V 5 PDB §7.5.2 Header – επιλογή από τη διατομή αερίου στην είσοδο (ARBL05x ως Ø19,05, ARBL10x ως Ø28,58, ARBL2010 ως Ø34,9) και τις εξόδους (4/7/10)", hitachi_sf:"Hitachi Set Free – πίνακας κολεκτέρ του manual", fujitsu_jiv:"Fujitsu J-IV – πίνακας κολεκτέρ του manual", gree_gmv6:"Gree GMV6 – πίνακας κολεκτέρ του manual"};
+var PHDR_SRC = {me_y:"Mitsubishi Electric (installation manual PUHY / κατάλογος City Multi): CMY-Y104-G 4 έξοδοι ως P200, CMY-Y108-G 8 έξοδοι ως P400, CMY-Y1010-G 10 έξοδοι ως P650 (σύνολο εσωτερικών μετά το κολεκτέρ)· μετά από κολεκτέρ δεν γίνεται άλλη διακλάδωση", toshiba_smms:"Toshiba (installation manual / engineering data book, toshiba-aircon.co.uk): 4 έξοδοι RBM-HY1043E κάτω από 14,2 HP, RBM-HY2043E 14,2–25,2· 8 έξοδοι RBM-HY1083E / HY2083E· έως 6 HP ανά έξοδο· όχι ως 1η διακλάδωση με εξωτερικές πάνω από 26 HP", samsung_dvm:"Samsung DVM S2 installation manual: MXJ-HA2512M ως 45,0 kW (4 έξοδοι), MXJ-HA3115M ως 70,3 kW (8), MXJ-HA3819M 70,4–135,2 kW (8)", midea_mini:"Midea Building Tech (hvac.midea.com): DXFQT4-01 κολεκτέρ 4 εξόδων, DXFQT8-01 8 εξόδων – η επιλογή γίνεται από τις εξόδους (όριο απόδοσης δεν δίνεται στα επίσημα στοιχεία που βρήκα)· μετά από κολεκτέρ μόνο εσωτερικές", midea_v6:"Midea Building Tech (hvac.midea.com): DXFQT4-01 4 έξοδοι, DXFQT8-01 8 έξοδοι – επιλογή από τις εξόδους", daikin_hp:"Daikin RXYQ – «How to select the refnet header» (KHRQ22M29H < 290, 64H 290–640, 75H ≥ 640 ή σωλήνα πάνω από το κολεκτέρ ≥ Ø34,9· έως 8 έξοδοι· μονάδα 250 δεν μπαίνει μετά από κολεκτέρ)", lg_multiv:"LG Multi V 5 PDB §7.5.2 Header – επιλογή από τη διατομή αερίου στην είσοδο (ARBL05x ως Ø19,05, ARBL10x ως Ø28,58, ARBL2010 ως Ø34,9) και τις εξόδους (4/7/10)", hitachi_sf:"Hitachi Set Free – πίνακας κολεκτέρ του manual", fujitsu_jiv:"Fujitsu J-IV – πίνακας κολεκτέρ του manual", gree_gmv6:"Gree GMV6 – πίνακας κολεκτέρ του manual"};
 var PHDR = {
  daikin_hp: function(dn, k, sz){ if(k>8) return null; if(sz && parseFloat(sz[1])>=34.9) return "KHRQ22M75H"; return dn<290 ? "KHRQ22M29H" : dn<640 ? "KHRQ22M64H" : "KHRQ22M75H"; },
  lg_multiv: function(dn, k, sz){ var g = sz ? parseFloat(sz[1]) : 0; if(k>10 || !g) return null;
@@ -79,6 +85,9 @@ var PHDR = {
    return g<=34.92 ? "ARBL2010 (10 έξοδοι)" : null; },
  hitachi_sf: function(dn, k){ if(k<=4 && dn<=8) return "E-102SN4 (4 κλάδοι)"; if(k<=8 && dn<=10) return "E-162SN4 (8 κλάδοι)"; return null; },
  fujitsu_jiv: function(dn, k){ if(k>8) return null; return dn<=28 ? (k<=6?"UTR-H0906L":"UTR-H0908L") : (k<=6?"UTR-H1806L":"UTR-H1808L"); },
+ me_y: function(dn, k){ if(k<=4 && dn<=200) return "CMY-Y104-G (4 έξοδοι)"; if(k<=8 && dn<=400) return "CMY-Y108-G (8 έξοδοι)"; if(k<=10 && dn<=650) return "CMY-Y1010-G (10 έξοδοι)"; return null; },
+ toshiba_smms: function(dn, k){ if(k>8 || dn>=25.2) return null; var b = dn>=14.2; return k<=4 ? (b?"RBM-HY2043E":"RBM-HY1043E")+" (4 έξοδοι)" : (b?"RBM-HY2083E":"RBM-HY1083E")+" (8 έξοδοι)"; },
+ samsung_dvm: function(dn, k){ if(k<=4 && dn<=45) return "MXJ-HA2512M (4 έξοδοι)"; if(k<=8 && dn<=70.3) return "MXJ-HA3115M (8 έξοδοι)"; if(k<=8 && dn<=135.2) return "MXJ-HA3819M (8 έξοδοι)"; return null; },
  midea_mini: function(dn, k){ return k<=4 ? "DXFQT4-01 (4 έξοδοι)" : k<=8 ? "DXFQT8-01 (8 έξοδοι)" : null; },
  midea_v6: function(dn, k){ return k<=4 ? "DXFQT4-01 (4 έξοδοι)" : k<=8 ? "DXFQT8-01 (8 έξοδοι)" : null; },
  gree_gmv6: function(dn){ return dn<=40 ? "FQ14/H1" : dn<=68 ? "FQ18/H1" : "FQ18/H2"; }
@@ -283,6 +292,12 @@ function pipeCalc(){
   var lab = function(m){ return pSL(D,m); };
   var main = pPick(D.main, out).slice(1), A = pNum(PS.A), H = pNum(PS.H), h2 = pNum(PS.h2);
   var totL0 = PS.tree.n.reduce(function(a,x){ return a + (x.L ? pNum(x.L) : 0); }, 0), upT = D.upTot && 2*totL0 >= D.upTot; if(upT) main = pPick(D.mainUp, out).slice(1);
+  // μήκος για τον κανόνα «μεγάλωσε την κύρια» (υπολογίζεται πριν από τις διατομές, για να μπει κατευθείαν στον πίνακα)
+  var far0 = 0, A10 = 0; if(PS.tree.star){ var mxL = 0; pKids(0).forEach(function(k){ mxL = Math.max(mxL, pNum(k.L)); }); far0 = pNum(PS.A) + mxL; A10 = pNum(PS.A); }
+  else { (function w(id, d){ var ks = pKids(id); if(id!==0 && !ks.length) far0 = Math.max(far0, d); ks.forEach(function(k){ w(k.id, d + pNum(k.L)); }); })(0, 0); var f0 = pKids(0)[0]; A10 = f0 && f0.t!=="i" ? pNum(f0.L) : far0; }
+  var upL = D.upAt && (D.upMain ? A10 : far0) >= D.upAt, main0 = main.slice();
+  if(upL){ main = pUpMain(D, out, main); }
+  var upME = D.mainUpME && D.mainUpME[out] && far0 >= D.mainUpME[out][0]; if(upME) main[0] = D.mainUpME[out][1];
   var okw = pOutKw(D,out), totKw = D.kw ? tot : null;
   var html = '<div class="small" style="margin:6px 0">Σύνολο εσωτερικών: <b>'+(D.kw ? (PS.unit==="btu"?pBtuTxt(tot)+' ('+pFmt(tot)+' kW)':pFmt(tot)+' kW') : pFmt(tot)+(D.totU?' '+D.totU:D.brand==="Toshiba"||D.brand==="Hitachi"?' HP':D.idx?' (δείκτης)':''))+'</b>'+
      ((D.kw&&(D.outInput||D.outKW))||D.brand==="Toshiba"||D.capSame ? ' · αναλογία '+Math.round(tot/(D.kw?okw:out)*100)+'%' : '')+' · '+n+' μονάδες</div>';
@@ -310,6 +325,7 @@ function pipeCalc(){
           else if(!hk) msg.push('⛔ Κολεκτέρ '+PJL[c.id]+': '+nk+' έξοδοι / σύνολο '+pFmt(dn)+' – δεν υπάρχει κατάλληλο μοντέλο στον πίνακα του manual.');
           if(nk<2) msg.push('⚠️ Το κολεκτέρ '+PJL[c.id]+' έχει '+nk+' έξοδο – πρόσθεσε εσωτερικές.');
           if(PS.sys==="daikin_hp" && pKids(c.id).some(function(k){ return k.t==="i" && +k.m>=250; })) msg.push('⛔ Κολεκτέρ '+PJL[c.id]+': μονάδα κλάσης 250 δεν συνδέεται μετά από refnet header (Daikin) – βάλε joint.');
+          if(PS.sys==="toshiba_smms"){ pKids(c.id).forEach(function(k){ if(down[k.id] > 6) msg.push('⛔ Κολεκτέρ '+PJL[c.id]+': έξοδος με '+pFmt(down[k.id])+' HP – έως 6 HP ανά έξοδο (Toshiba).'); }); if(c.id===firstJ && pOutCap(D,out) > 26) msg.push('⛔ Toshiba: με εξωτερικές πάνω από 26 HP η 1η διακλάδωση δεν γίνεται με κολεκτέρ.'); }
           if(PS.sys==="daikin_hp" && nk>8) msg.push('⛔ Κολεκτέρ '+PJL[c.id]+': έως 8 έξοδοι στο refnet header.');
           var sub = []; (function w(id){ pKids(id).forEach(function(k){ if(k.t!=="i") sub.push(k); w(k.id); }); })(c.id);
           if(sub.length) msg.push('⛔ Μετά από κολεκτέρ ('+PJL[c.id]+') δεν μπαίνει άλλη διακλάδωση ή κολεκτέρ – συνδέεις μόνο εσωτερικές.'); }
@@ -320,7 +336,8 @@ function pipeCalc(){
         if(!isNaN(parseFloat(I.sz[0]))) ovr();
         if(hr){ I.bs = pPick(D.bs1, ix)[1]; I.sz2 = pInd(D,c,ix); bsL.push(I.bs); }
         pBom(I.sz, Lc, D, hr?3:2); if(hr) pKit(I.bs);
-        rows.push([I.let+(I.man?' ✎':'')+' · '+from(p)+' → μονάδα '+no+' ('+pUnitName(c)+')'+(hr?' (3 σωλήνες ως το '+I.bs+', μετά 2)':''), pFmt(ix), pSzJ(I.sz)+(hr?' → '+pSzJ(I.sz2):''), hr?I.bs:'—', Lc]); runs.push([I.sz[0], Lc]);
+        if(I.sz.up && !I.man) msg.push('ℹ️ Τμήμα '+I.let+' ('+pFmt(Lc)+' m > '+I.sz.up+' m): '+(D.indNote||'μεγαλωμένη διατομή κατά το manual')+' – υπολογίστηκε ήδη.');
+        rows.push([I.let+(I.man?' ✎':'')+(I.sz.up?' ↑':'')+' · '+from(p)+' → μονάδα '+no+' ('+pUnitName(c)+')'+(hr?' (3 σωλήνες ως το '+I.bs+', μετά 2)':''), pFmt(ix), pSzJ(I.sz)+(hr?' → '+pSzJ(I.sz2):''), hr?I.bs:'—', Lc]); runs.push([I.sz[0], Lc]);
       } });
     var far = 0, afterMax = 0, minAfter = 1e9, bmax = 0;
     lv.forEach(function(u){ far = Math.max(far, dist[u.id]); if(firstJ!=null){ var a = dist[u.id]-dist[firstJ]; afterMax = Math.max(afterMax, a); minAfter = Math.min(minAfter, a); } if(u.p!==0) bmax = Math.max(bmax, pNum(u.L)); });
@@ -342,8 +359,8 @@ function pipeCalc(){
       if(nx){ if(n > nx[1]) msg.push('⛔ '+n+' εσωτερικές > μέγιστο '+nx[1]+' για αυτή την εξωτερική.'); else if(n > nx[0]) msg.push('⚠️ '+n+' εσωτερικές > προτεινόμενες '+nx[0]+' (μέγιστο '+nx[1]+').'); else ok.push('Εσωτερικές: '+n+' ≤ '+nx[0]+' προτεινόμενες'); }
       if(D.recL && (far > D.recL[0] || total > D.recL[1]) && (rr > 100 || (nx && n > nx[0]))) msg.push('⚠️ Πιο μακρινή > '+D.recL[0]+' m ή σύνολο > '+D.recL[1]+' m: το manual προτείνει αναλογία ≤ 100% και όχι πάνω από τις προτεινόμενες εσωτερικές.'); }
     var A1 = firstJ!=null ? pNum(pN(firstJ).L) : far;
-    if(D.upAt && (D.upMain?A1:far) >= D.upAt){ var mu = D.mainUp ? pPick(D.mainUp,out) : null; msg.push('⚠️ '+D.upNote+(!mu?'':mu.length>2?' Κύρια: υγρό '+mu[1]+' / αέριο '+mu[2]+' mm.':' Υγρό κύριας: '+mu[1]+' mm.')); }
-    if(D.mainUpME && D.mainUpME[out] && far >= D.mainUpME[out][0]) msg.push('⚠️ PUHY-P'+out+': με πιο μακρινή εσωτερική ≥ '+D.mainUpME[out][0]+' m, υγρό κύριας (A) '+D.mainUpME[out][1]+' mm.');
+    if(upL) msg.push(pUpMsg(D, main0, main, D.upMain ? A10 : far0));
+    if(upME) msg.push('ℹ️ PUHY-P'+out+': πιο μακρινή εσωτερική '+pFmt(far0)+' m ≥ '+D.mainUpME[out][0]+' m → υγρό κύριας (A) '+D.mainUpME[out][1]+' mm – υπολογίστηκε ήδη.');
   } else {
     var U = lv.map(function(u){ return {id:u.id, m:u.m, b:u.L, ty:u.ty}; });
     if(D.kind==="hr"){
@@ -364,7 +381,7 @@ function pipeCalc(){
       pChk(msg, ok, far, L.L1, 'Πιο μακρινή εσωτερική από την εξωτερική (πραγματικό)', 'Ισοδύναμο ≤ '+L.L1eq+' m.');
       if(mx > L.after) msg.push('⚠️ BS → μονάδα '+pFmt(mx)+' m > '+L.after+' m. '+D.after90); else ok.push('BS → πιο μακρινή μονάδα: '+pFmt(mx)+' m ≤ '+L.after+' m');
       pChk(msg, ok, total, L.total, 'Συνολικό μήκος σωληνώσεων');
-      if(far >= D.upAt) msg.push('⚠️ '+D.upNote+' Υγρό κύριας: '+pPick(D.mainUp,out)[1]+' mm.');
+      if(upL) msg.push(pUpMsg(D, main0, main, far0));
     } else {
       var ports = 0, big = false, pu = U.map(function(u){ var p = +u.m >= 200 ? 2 : 1; if(+u.m>=200) big=true; var st = ports+1; ports += p; return {p:p, st:st}; });
       var bc = null; D.bc.forEach(function(b){ if(!bc && b[1]>=ports) bc=b; });

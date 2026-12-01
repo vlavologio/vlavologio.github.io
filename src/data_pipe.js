@@ -6,6 +6,7 @@ var PIPE = {
   src:"Daikin installation & operation manual VRV IV+ heat pump 4P546220-1F (2023.01), ενότητες 14.1.2–14.1.3 · Daikin piping restrictions RXYQ-U 3D079540F",
   outs:[8,10,12,14,16,18,20], outLab:function(h){ return h+" HP (RXYQ/RYYQ"+h+"U)"; },
   main:[[8,"9.5","19.1"],[10,"9.5","22.2"],[16,"12.7","28.6"],[22,"15.9","28.6"],[24,"15.9","34.9"],[34,"19.1","34.9"],[54,"19.1","41.3"]],
+  upSz:function(o, m){ var r = [[10,"12.7"],[16,"15.9"],[24,"19.1"],[54,"22.2"]], L = m[0]; for(var i=0;i<r.length;i++) if(o<=r[i][0]){ L = r[i][1]; break; } return [L, {8:"22.2",10:"25.4",16:"31.8"}[o] || m[1]]; },
   mainUp:[[10,"12.7"],[16,"15.9"],[24,"19.1"],[54,"22.2"]], upAt:90, upNote:"Ισοδύναμο μήκος εξωτερικής → πιο μακρινής εσωτερικής ≥ 90 m: μεγάλωσε τις κύριες σωληνώσεις. Υγρό όπως δείχνει ο πίνακας. Αέριο: 8HP → 22,2 · 10HP → 25,4 · 16HP → 31,8 · 26–34HP → 38,1. Αν δεν υπάρχει αυτή η διατομή, κρατάς την κανονική. Στα 12, 14, 24 και 36–54 HP το αέριο δεν μεγαλώνει.",
   branch:{lt:true, rows:[[150,"9.5","15.9"],[200,"9.5","19.1"],[290,"9.5","22.2"],[420,"12.7","28.6"],[640,"15.9","28.6"],[920,"19.1","34.9"],[1e9,"19.1","41.3"]]},
   ind:[[50,"6.4","12.7"],[140,"9.5","15.9"],[200,"9.5","19.1"],[250,"9.5","22.2"]],
@@ -103,6 +104,7 @@ var PIPE = {
   limNote:"Πιο μακρινή εσωτερική ως 200 m πραγματικό / 225 m ισοδύναμο μόνο υπό όρους του manual. Υψομετρική μεταξύ εξωτερικών (πολλαπλές) ≤ 5 m."
  },
  toshiba_smms: {
+  indLong:{at:15, f:function(r,k){ if(k<=1.25) r[1] = "12.7"; return r; }},
   name:"Toshiba SMMS-u αντλία θερμότητας (MMY-MUP, R410A)", brand:"Toshiba", kind:"line", pipes:["Υγρό","Αέριο"],
   src:"Toshiba SMMS-u installation manual (MMY-MUP…HT8P-E), σελ. 63–68",
   outs:[8,10,12,14,16,18,20], outLab:function(h){ return h+" HP (MMY-MUP"+("0"+h*10).slice(-3)+")"; },
@@ -121,6 +123,7 @@ var PIPE = {
   limNote:"Όρια για μονή εξωτερική μονάδα. Μήκη μετά την 1η διακλάδωση είναι ισοδύναμα: πρόσθεσε καμπύλες."
  },
  gree_gmv6: {
+  indLong:{at:15, f:function(r){ if(r[0]==="6.35") r[0] = "9.52"; if(r[1]==="9.52") r[1] = "12.7"; return r; }},
   name:"Gree GMV6 αντλία θερμότητας (GMV-…WM/H-X, R410A)", brand:"Gree", kind:"line", pipes:["Υγρό","Αέριο"], kw:true,
   src:"Gree GMV6 heat pump owner's manual (H) GMV-WM, έκδ. 2021.01 – ενότητες σωληνώσεων (fitting pipe, manifolds, όρια μήκους/υψομετρικής)",
   outs:[224,280,335,400,450,504,560,615], outKW:function(m){ return m/10; }, outLab:function(m){ return "GMV-"+m+"WM/H-X ("+String(m/10).replace(".",",")+" kW)"; },
@@ -139,14 +142,15 @@ var PIPE = {
   limNote:"Υψομετρική μεταξύ εσωτερικών > 15 m: μεγάλωσε το υγρό της κύριας. Ευθύ κομμάτι ≥ 500 mm μετά από κάθε διακλάδωση."
  },
  pana_me2: {
+  upOne:true,
   name:"Panasonic ECOi EX ME2 2 σωλήνων (U-…ME2E8/R8, R410A)", brand:"Panasonic", kind:"line", pipes:["Υγρό","Αέριο"], kw:true,
-  src:"Panasonic ECOi EX ME2 installation manual (Table 2 όρια, Table 4 σωληνώσεις διανομής, Table 13 distribution joints) · Panasonic FSV/ECOi κατάλογος 2024 (διατομές σύνδεσης εξωτερικής, κανόνες μεγαλώματος)",
+  src:"Panasonic ECOi EX ME2 installation manual (Table 2 όρια, Table 4 σωληνώσεις διανομής, Table 13 distribution joints) · διατομές σύνδεσης εσωτερικών: Panasonic installation instructions S-22…160MF3E5AN (panasonic.com) και MF1 Table 1-8 (aircon.cis.panasonic.com) · Panasonic FSV/ECOi κατάλογος 2024 (διατομές σύνδεσης εξωτερικής, κανόνες μεγαλώματος)",
   outs:[8,10,12,14,16,18,20], outKW:function(h){ return {8:22.4,10:28,12:33.5,14:40,16:45,18:50,20:56}[h]; }, outLab:function(h){ return h+" HP (U-"+h+"ME2, "+String({8:22.4,10:28,12:33.5,14:40,16:45,18:50,20:56}[h]).replace(".",",")+" kW)"; },
   main:[[8,"9.52","19.05"],[10,"9.52","22.22"],[14,"12.70","25.40"],[16,"12.70","28.58"],[20,"15.88","28.58"]], upAt:90,
   upNote:"Πιο μακρινή εσωτερική > 90 m ισοδύναμο: κύρια σωλήνα (LM) αέριο και υγρό μία διατομή πάνω. Κύρια > 50 m: αέριο μία διατομή πάνω στο κομμάτι πριν τα 50 m.",
   branch:{rows:[[7.1,"9.52","12.70"],[16.0,"9.52","15.88"],[22.5,"9.52","19.05"],[30.0,"9.52","22.22"],[42.0,"12.70","25.40"],[52.4,"12.70","28.58"],[70.0,"15.88","28.58"],[98.0,"19.05","31.75"],[170.0,"19.05","38.10"],[1e9,"19.05","41.28"]]},
-  ind:null, indTxt:["όπως η σύνδεση","της εσωτερικής"],
-  indNote:"Σωλήνα διακλάδωσης → εσωτερική: στη διατομή σύνδεσης της εσωτερικής. Αν ξεπερνά τα 30 m, υγρό και αέριο μία διατομή πάνω.",
+  ind:[[5.6,"6.35","12.70"],[16,"9.52","15.88"],[22.4,"9.52","19.05"],[1e9,"9.52","22.22"]], indLong:{at:30, f:function(r){ var P=[6.35,9.52,12.7,15.88,19.05,22.22,25.4,28.58]; return r.map(function(v){ var x=parseFloat(v); for(var i=0;i<P.length;i++) if(P[i] > x+0.3) return String(P[i]); return v; }); }},
+  indNote:"Σωλήνα διακλάδωσης → εσωτερική = σύνδεση της εσωτερικής (Panasonic: τύποι 15–56 → 6,35 / 12,7, 60–160 → 9,52 / 15,88, 224 → 9,52 / 19,05, 280 → 9,52 / 22,22). Πάνω από 30 m: υγρό και αέριο μία διατομή πάνω.",
   firstSame:true, joint:{rows:[[22.4,"CZ-P160BK2"],[68.0,"CZ-P680BK2"],[1e9,"CZ-P1350BK2"]]},
   models:[1.5,2.2,2.8,3.6,4.5,5.6,6.0,7.3,9.0,10.6,14.0,16.0,22.4,28.0], idx:null, mLab:function(m){ return String(+m).replace(".",",")+" kW"; },
   idxNote:"Διάλεξε την ονομαστική ψυκτική απόδοση (kW) κάθε εσωτερικής. Οι σωληνώσεις και τα distribution joints επιλέγονται με το σύνολο των εσωτερικών μετά από κάθε διακλάδωση.",
@@ -189,6 +193,8 @@ var PIPE = {
   limNote:"Όρια για 140/160 (πίνακας 3-3.2). Για 80: σύνολο 50 m, πιο μακρινή 35 m (ισοδ. 40), υψομετρική 10/10 m. Για 100/120: σύνολο 65 m, πιο μακρινή 45 m (ισοδ. 50), υψομετρική 20/20 m."
  },
  hitachi_sf: {
+  indLong:{at:15, f:function(r,k){ if(k<=2 && r[0]==="6.35") r[0] = "9.52"; return r; }},
+  upOne:true,
   name:"Hitachi Set Free sigma αντλία θερμότητας (RAS-FSXNSE / FSXNPE, R410A)", brand:"Hitachi", kind:"line", pipes:["Υγρό","Αέριο"],
   src:"Hitachi SET FREE RAS-(8-96)FSXNSE / RAS-(5-72)FSXNPE installation manual, §8.2.1 «Size of pipes» (heat pump 2 pipes) · Hitachi τεχνικός κατάλογος Set Free (όρια μήκους)",
   outs:[5,6,8,10,12,14,16,18,20,22,24], outLab:function(h){ return h+" HP (RAS-"+h+"FSXN…)"; },
@@ -226,6 +232,7 @@ var PIPE = {
   limNote:"Όρια manual: συνολικό 180 m, πιο μακρινή 80 m (ισοδύναμο 100 m), διακλάδωση → εσωτερική 40 m, υψομετρική εσωτερικών 15 m, το πολύ 2 «κύριες» διακλαδώσεις. Προτεινόμενο: πιο μακρινή ≤ 60 m και σύνολο ≤ 120 m – πάνω από αυτά, αναλογία ≤ 100% και όχι πάνω από τις προτεινόμενες εσωτερικές. Αν το ισοδύναμο ως την εσωτερική ξεπερνά τα 100 m, το αέριο ως την 1η διακλάδωση μεγαλώνει μία διατομή. Το πρόσθετο φρέον ≤ 5,5 kg μπορεί να περιορίσει το μήκος."
  },
  hisense_hr: {
+  indLong:{at:15, f:function(r){ if(r[0]==="6.35") r[0] = "9.53"; return r; }},
   name:"Hisense VRF ανάκτηση θερμότητας (AVWT-76FESR … AVWT-510FESZ, R410A)", brand:"Hisense", kind:"hr", pipes:["Υγρό","Χαμ. πίεση (αναρρόφηση)","Υψ. πίεση"],
   chip:"VRF HR 3 σωλήνων (AVWT-…FES)", colLab:["Υγρό","Χαμ. πίεση","Υψ. πίεση"],
   src:"Hisense (Qingdao Hisense Hitachi) installation & maintenance manual P00570Q, AVWT-76FESR…AVWT-510FESZ, R410A – Δήλωση Συμμόρφωσης EN 60335, τροφοδοσία 380–415 V 3N~ 50 Hz · §3.2, §6.4.1, «Branch pipe», «Piping Size», «Piping Work Conditions», «Piping Branch Restriction», §8.3",
@@ -255,6 +262,7 @@ var PIPE = {
   limNote:"Όρια manual: συνολικό υγρό 1000 m (300 m αν ξεπερνάς τις προτεινόμενες εσωτερικές), πιο μακρινή 165 m (ισοδύναμο 190 m), διακλάδωση → εσωτερική 40 m (30 m), switch box → εσωτερική HCH-160D 30 m / HCH-280D 10 m, υψομετρική εσωτερικών 15 m, εσωτερικών στο ίδιο switch box 4 m, μεταξύ switch box 15 m. Ισοδύναμο > 100 m: κύρια γραμμή αερίου/υγρού ως την 1η διακλάδωση μία διατομή πάνω. Συνιστάται διακλάδωση → εσωτερική ≤ 15 m. Συνδυασμός 212 kBtu/h: ο πίνακας 3.1 του manual γράφει 76+154 – κράτησα το 136+76 του πίνακα σωληνώσεων 6.4.2, που αθροίζει σωστά."
  },
  fujitsu_jiv: {
+  indLong:{at:20, f:function(r,k){ if(k<=2.8) r[1] = "12.70"; return r; }},
   name:"Fujitsu Airstage J-IV (AJ*126/144LELAH, R410A)", brand:"Fujitsu", kind:"line", pipes:["Υγρό","Αέριο"], kw:true,
   src:"Fujitsu General installation manual AIRSTAGE outdoor unit AJ*126LELAH / AJ*144LELAH, §4.1 System configuration, §4.2 Pipe selection (πίνακες B, C, D, E)",
   outs:[126,144], outKW:function(m){ return m===126?40:45; }, outLab:function(m){ return "AJ*"+m+"LELAH ("+(m===126?40:45)+" kW)"; },

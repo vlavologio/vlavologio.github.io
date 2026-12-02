@@ -323,8 +323,8 @@ function pipeCalc(){
     var from = function(p){ return p===0 ? 'Εξωτερική' : PJL[p]; }, bL = 0;
     preorder.forEach(function(c){ var p = c.p, Lc = pNum(c.L); total += Lc; var I = info[c.id] = {};
       I.let = p===0 ? "A" : c.t!=="i" ? pLet(++bL, true) : pLet(lv.indexOf(c), false);
-      var ovr = function(){ if(!c.oL && !c.oG) return; I.auto = I.sz.slice(); I.sz = I.sz.slice(); if(c.oL) I.sz[0] = c.oL; if(c.oG) I.sz[1] = c.oG; I.man = true;
-        [0,1].forEach(function(k){ if(parseFloat(I.sz[k]) < parseFloat(I.auto[k]) - 0.2) msg.push('⚠️ Τμήμα '+I.let+': '+(k?'αέριο':'υγρό')+' '+pD(I.sz[k])+' μικρότερο από του manual ('+pD(I.auto[k])+').'); }); };
+      var ovr = function(){ if(!c.oL && !c.oG) return; var upA = I.sz.up; I.auto = I.sz.slice(); I.sz = I.sz.slice(); if(c.oL) I.sz[0] = c.oL; if(c.oG) I.sz[1] = c.oG; I.man = true;
+        [0,1].forEach(function(k){ if(parseFloat(I.sz[k]) < parseFloat(I.auto[k]) - 0.2) msg.push('⚠️ Τμήμα '+I.let+': '+(k?'αέριο':'υγρό')+' '+pD(I.sz[k])+' μικρότερο από του manual ('+pD(I.auto[k])+(upA?' – η σωλήνα είναι '+pFmt(Lc)+' m, πάνω από '+upA+' m, και το manual τη μεγαλώνει':'')+').'); }); };
       if(c.t==="j" || c.t==="h"){ var dn = down[c.id], nk = pKids(c.id).length;
         I.sz = p===0 ? main : pCap(pPick(D.branch, dn).slice(1), main); ovr();
         PKV[c.id] = {j: c.id===firstJ ? (D.firstSame ? pPick(D.joint, dn)[1] : pPick(D.first, out)[1]) : pPick(D.joint, dn)[1], h: PHDR[PS.sys] ? PHDR[PS.sys](dn, nk, I.sz) : null, hk: !!PHDR[PS.sys], nk: nk, dn: dn, sub: pKids(c.id).some(function(k){ return k.t!=="i"; })};

@@ -106,7 +106,7 @@ document.addEventListener("click", function(e){
   if(b.id==="mn_sugg"){ repOpen("", "", {kind:"Λείπει μάρκα / μοντέλο / κωδικός"}); return; }
 });
 // ===== Καλωσόρισμα (μόνο την πρώτη φορά) =====
-(function(){ var w = document.getElementById("welcome"); if(w && !LS.get("vl_welcomed", false) && !LS.get("vl_state", null)) w.hidden = false; })();
+(function(){ var w = document.getElementById("welcome"); if(w && !LS.get("vl_welcomed", false) && true) w.hidden = false; })();
 document.addEventListener("click", function(e){
   var b = e.target.closest("#welok,#welhelp"); if(!b) return;
   LS.set("vl_welcomed", true); var w = document.getElementById("welcome"); if(w) w.hidden = true;
@@ -117,7 +117,7 @@ var OLD_ORIGIN = "https://kalivakos1-arch.github.io";
 function vlMergeLS(ls){
   var n = 0;
   Object.keys(ls||{}).forEach(function(k){
-    if(!/^vl_/.test(k) || /^vl_(replast|repq|migrated)$/.test(k)) return;
+    if(!/^vl_/.test(k) || /^vl_(replast|repq|migrated|state)$/.test(k)) return;
     var v = ls[k], cur = localStorage.getItem(k);
     try{
       if(k==="vl_hist"){ var a = JSON.parse(cur||"[]"), b = JSON.parse(v||"[]"), ids = {}; a.forEach(function(h){ ids[h.id]=1; }); b.forEach(function(h){ if(h && h.id && !ids[h.id]){ a.push(h); n++; } }); localStorage.setItem(k, JSON.stringify(a)); return; }

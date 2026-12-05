@@ -214,7 +214,14 @@ var LS = {
   get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},
   set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 };
-var saved = LS.get("vl_state", null);
+// Επιλογές της στιγμής (μάρκα, κατηγορία, εξάρτημα) κρατιούνται ΜΟΝΟ όσο είναι ανοιχτή η εφαρμογή:
+// όταν την κλείσεις, ξεκινά από την αρχή. Μόνιμα μένουν πελάτες, σημειώσεις, συντηρήσεις, δικές σου αντιστοιχίσεις, θέμα.
+var SS = {
+  get:function(k,d){try{var v=sessionStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},
+  set:function(k,v){try{sessionStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+};
+try{ localStorage.removeItem("vl_state"); }catch(e){}
+var saved = SS.get("vl_state", null);
 if(saved){ S.cat = saved.cat||"split"; S.brand = saved.brand||null; S.oem = saved.oem||null; S.src = saved.src||"in"; S.part = saved.part||null; }
 var myMap = LS.get("vl_mymap", []); // [{brand, prefix, oem, cat}]
 
@@ -232,7 +239,7 @@ function badge(n, cls){ if(n==="Άλλη μάρκα…") return '<span class="bd
   var c=bCol(n); return '<span class="bdg'+(cls?' '+cls:'')+'" style="background:linear-gradient(140deg,'+c+','+c+'cc)">'+esc(bInit(n))+'</span>'; }
 function bSub(b){ return b.oem ? "Χωρίς δικό της εργοστάσιο – βλαβολόγιο "+PLAT[b.own].name : b.own ? "Δικό της εργοστάσιο – βλαβολόγιο "+PLAT[b.own].name : b.fac ? "Δικό της εργοστάσιο – χωρίς δημόσιο βλαβολόγιο" : (b.n==="Άλλη μάρκα…" ? "Άγνωστη μάρκα – διάλεξε εργοστάσιο" : "Χωρίς δικό της εργοστάσιο – θα σε ρωτήσω μοντέλο"); }
 function brandObj(){ for(var i=0;i<BRANDS.length;i++) if(BRANDS[i].n===S.brand) return BRANDS[i]; return null; }
-function persist(){ LS.set("vl_state",{cat:S.cat,brand:S.brand,oem:S.oem,src:S.src,part:S.part}); }
+function persist(){ SS.set("vl_state",{cat:S.cat,brand:S.brand,oem:S.oem,src:S.src,part:S.part}); }
 
 // διαθέσιμες πλατφόρμες για τη μάρκα στην κατηγορία
 function candidatesFor(b,cat){ var o=S.cat; S.cat=cat; var r=candidates(b); S.cat=o; return r; }

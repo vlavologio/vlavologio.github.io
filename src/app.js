@@ -540,6 +540,7 @@ function card(r, showPlat){
     procBox(c, t.plat)+
     partLinks(c[1]+' '+(c[2]||''), c)+
     (typeof noteBox==="function" ? noteBox(t.key, c[0][0], c[1]) : '')+
+    (typeof trButton==="function" ? trButton(t.key, c[0][0], t.plat) : '')+
     (typeof repButton==="function" ? repButton(t.key, c[0][0]) : '')+
     '<div class="rs">'+esc(t.tbl.name)+(typeof VERIF_T!=="undefined" && VERIF_T[t.key] ? '<br>⚠️ '+esc(VERIF_T[t.key]) : '')+'</div>'+
   '</div></div>';

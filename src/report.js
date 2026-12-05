@@ -1,0 +1,111 @@
+// ===================== Τεχνική έκθεση από κάθε κωδικό βλάβης =====================
+// Προσυμπληρώνει μονάδα, βλάβη, ευρήματα και τεχνικό· ο χρήστης γράφει μόνο τα στοιχεία πελάτη.
+// Το συνοδευτικό κείμενο το προτείνει η εφαρμογή και ξαναγράφεται μόνο του μέχρι να το αλλάξεις με το χέρι.
+var TR = null;
+function trButton(key, code, plat){ return '<button class="mini trepbtn" data-trep="'+esc(key)+'|'+esc(plat||"")+'|'+esc(code)+'">'+(typeof mini==="function"?mini('book','epic'):'📄 ')+'<span>Τεχνική έκθεση για τον πελάτη</span></button>'; }
+function trFind(key, code){ var t = T[key]; if(!t) return null; for(var i=0;i<t.codes.length;i++) if(t.codes[i][0].indexOf(code)>=0) return {tbl:t, c:t.codes[i]}; return null; }
+// «Καλωδίωση, πλακέτες» → [Καλωδίωση, Πλακέτα εσωτερικής, Πλακέτα εξωτερικής]
+function trSteps(st){
+  var out = [];
+  st.forEach(function(x){ String(x).replace(/\.$/,"").split(/,\s+|\s+·\s+/).forEach(function(y){
+    y = y.trim(); if(!y || y.length>90) { if(y) out.push(y); return; }
+    if(/^πλακέτ(ες|α)$/i.test(y) || /^πλακέτες\s/i.test(y)){ out.push("Πλακέτα εσωτερικής", "Πλακέτα εξωτερικής"); return; }
+    out.push(y.charAt(0).toUpperCase()+y.slice(1));
+  }); });
+  return out.filter(function(v, i){ return out.indexOf(v)===i; }).slice(0,10);
+}
+function trCatLabel(){ for(var i=0;i<CATS.length;i++) if(CATS[i].id===S.cat) return CATS[i].label.replace(/\s*\(.*\)$/,""); return ""; }
+function trOpen(key, plat, code){
+  var f = trFind(key, code); if(!f) return;
+  var b = brandObj();
+  var st = typeof stepsOf==="function" ? (stepsOf(f.c[2]) || (f.c[2] ? [f.c[2]] : [])) : [];
+  var shown = (f.tbl.ch && typeof chCode==="function") ? chCode(f.tbl, code) : code;
+  TR = {key:key, code:shown, title:f.c[1], steps:trSteps(st),
+        brand:b ? b.n : "", oem:(plat && PLAT[plat] && b && !b.own) ? PLAT[plat].name : "", cat:trCatLabel(), model:S.model||"", ser:(S.fw&&S.fw.ser)||"",
+        pick:[], act:"repl", edited:false, date:new Date()};
+  if(!document.getElementById("histov") || document.getElementById("histov").style.display!=="flex") ovPush();
+  var ov = document.getElementById("histov"); if(!ov){ ov = document.createElement("div"); ov.id = "histov"; document.body.appendChild(ov); }
+  ov.style.display = "flex"; document.body.style.overflow = "hidden";
+  ov.innerHTML = trFormHtml(); trText(true);
+}
+function trFormHtml(){
+  var t = TECH(), r = TR, inp = function(id, l, v, ph, typ){ return '<label>'+esc(l)+'<input id="tr_'+id+'"'+(typ?' type="'+typ+'"':'')+' value="'+esc(v||"")+'" placeholder="'+esc(ph||"")+'"></label>'; };
+  return '<div class="schead"><b>Τεχνική έκθεση</b><button class="mini" id="histclose">✕</button></div>'+
+   '<div class="hform card trf">'+
+    '<div class="trsec"><div class="trh">1 · Στοιχεία πελάτη <span class="small">(τα μόνα που γράφεις)</span></div>'+
+      inp("cust","Ονοματεπώνυμο / επωνυμία","","π.χ. Γ. Παπαδόπουλος")+inp("addr","Διεύθυνση εγκατάστασης","","οδός, αριθμός, περιοχή")+
+      '<div class="row2">'+inp("tel","Τηλέφωνο","","69…","tel")+inp("mail","Email (προαιρετικό)","","","email")+'</div></div>'+
+    '<div class="trsec"><div class="trh">2 · Μηχάνημα <span class="small">(συμπληρωμένα – διόρθωσε αν χρειάζεται)</span></div>'+
+      '<div class="row2">'+inp("brand","Μάρκα",r.brand)+inp("cat","Τύπος",r.cat)+'</div>'+
+      '<div class="row2">'+inp("model","Μοντέλο",r.model,"από το ταμπελάκι")+inp("ser","Σειριακός",r.ser)+'</div></div>'+
+    '<div class="trsec"><div class="trh">3 · Βλάβη</div>'+
+      '<div class="trcode"><span class="code">'+esc(r.code)+'</span><b>'+esc(r.title)+'</b></div>'+
+      (r.steps.length?'<div class="small" style="margin:8px 0 4px">Τι βρήκες χαλασμένο; <span class="small">(πάτα ό,τι ισχύει)</span></div><div class="chips trpick">'+r.steps.map(function(s, i){ return '<button class="chip" data-trpk="'+i+'">'+esc(s)+'</button>'; }).join("")+'</div>':'')+
+      '<label>Άλλο εξάρτημα / εύρημα<input id="tr_other" placeholder="π.χ. πυκνωτής ανεμιστήρα 2,5 µF"></label>'+'<label>Τι χρειάζεται<select id="tr_act">'+[["repl","Αντικατάσταση εξαρτήματος"],["repair","Επισκευή / αποκατάσταση"],["check","Περαιτέρω διερεύνηση"],["done","Η βλάβη αποκαταστάθηκε σήμερα"]].map(function(o){ return '<option value="'+o[0]+'"'+(r.act===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join("")+'</select></label></div>'+
+    '<div class="trsec"><div class="trh">4 · Συνοδευτικό κείμενο <span class="small">(προτεινόμενο – μπορείς να το αλλάξεις)</span></div>'+
+      '<textarea id="tr_txt" rows="9"></textarea><button class="mini" id="tr_regen" type="button">↺ Ξαναγράψε το προτεινόμενο</button></div>'+
+    '<div class="trsec"><div class="trh">5 · Τεχνικός</div>'+
+      '<div class="row2">'+inp("tname","Ονοματεπώνυμο",t.name)+inp("tcomp","Επωνυμία",t.company)+'</div>'+
+      '<div class="row2">'+inp("tphone","Τηλέφωνο",t.phone,"","tel")+inp("tcert","Πιστοποίηση F‑gas",t.cert)+'</div>'+
+      '<div class="small">Αποθηκεύονται για την επόμενη φορά.</div></div>'+
+    '<div class="scbtns" style="margin-top:10px"><button class="mini prim" id="tr_print">🖨️ Εκτύπωση / PDF</button><button class="mini" id="tr_share">📤 Αποστολή</button></div>'+
+    '<div class="scbtns" style="margin-top:6px"><button class="mini" id="tr_save">💾 Αποθήκευση στους πελάτες</button></div>'+
+   '</div>';
+}
+function trVal(id){ var e = document.getElementById("tr_"+id); return e ? String(e.value).trim() : ""; }
+function trDate(){ return TR.date.toLocaleDateString("el-GR"); }
+function trSuggest(){
+  var r = TR, unit = "κλιματιστική μονάδα"+(trVal("brand")?" "+trVal("brand"):"")+(trVal("cat")?" ("+trVal("cat")+")":"")+(trVal("model")?", μοντέλο "+trVal("model"):"");
+  var found = r.pick.map(function(i){ return r.steps[i]; }).concat(trVal("other")?[trVal("other")]:[]).filter(Boolean), fl = found.join(", ").toLowerCase();
+  var act = trVal("act") || r.act, L = [];
+  L.push("Κατά την επίσκεψή μας στις "+trDate()+" ελέγξαμε την "+unit+(trVal("ser")?" (σειριακός "+trVal("ser")+")":"")+".");
+  L.push("Η μονάδα εμφάνιζε τον κωδικό βλάβης "+r.code+", που σύμφωνα με τον πίνακα αυτοδιάγνωσης του κατασκευαστή σημαίνει «"+r.title+"».");
+  if(act==="done") L.push(found.length ? "Εντοπίστηκε πρόβλημα σε: "+fl+". Η βλάβη αποκαταστάθηκε και η μονάδα δοκιμάστηκε σε λειτουργία ψύξης/θέρμανσης χωρίς να επανεμφανιστεί ο κωδικός." : "Η βλάβη αποκαταστάθηκε και η μονάδα δοκιμάστηκε σε λειτουργία χωρίς να επανεμφανιστεί ο κωδικός.");
+  else if(act==="check") L.push("Ελέγχθηκαν"+(r.steps.length?" τα σημεία που προβλέπει ο κατασκευαστής ("+r.steps.slice(0,4).join(", ").toLowerCase()+")":" τα βασικά σημεία")+". Για τον ακριβή εντοπισμό της αιτίας απαιτείται περαιτέρω διερεύνηση, η οποία θα πραγματοποιηθεί σε νέα επίσκεψη.");
+  else if(act==="repair") L.push("Από τον έλεγχο διαπιστώθηκε πρόβλημα σε: "+(fl||"—")+". Απαιτείται επισκευή / αποκατάσταση ώστε η μονάδα να λειτουργήσει κανονικά.");
+  else L.push("Από τους ελέγχους διαπιστώθηκε ότι "+(found.length>1?"τα εξής εξαρτήματα είναι ελαττωματικά: ":"είναι ελαττωματικό το εξάρτημα: ")+(fl||"—")+". Απαιτείται αντικατάσταση"+(found.length>1?" τους":"")+" με γνήσιο ανταλλακτικό του κατασκευαστή.");
+  if(act!=="done") L.push("Μέχρι την ολοκλήρωση της επισκευής συνιστάται να μη χρησιμοποιείται η μονάδα, για να αποφευχθεί περαιτέρω ζημιά. Η προσφορά για ανταλλακτικά και εργασία θα σας αποσταλεί ξεχωριστά.");
+  L.push("Παραμένουμε στη διάθεσή σας για οποιαδήποτε διευκρίνιση.");
+  return L.join("\n\n");
+}
+function trText(force){ var e = document.getElementById("tr_txt"); if(!e) return; if(force || !TR.edited){ e.value = trSuggest(); TR.edited = false; } }
+function trSaveTech(){ var t = TECH(); t.name = trVal("tname"); t.company = trVal("tcomp"); t.phone = trVal("tphone"); t.cert = trVal("tcert"); LS.set("vl_tech", t); }
+function trReportHtml(){
+  var row = function(l, v){ return v ? '<tr><th>'+esc(l)+'</th><td>'+esc(v)+'</td></tr>' : ''; }, t = TECH();
+  return '<div class="rp-h"><div><b style="font-size:19px">'+esc(trVal("tcomp")||t.company||"Τεχνική έκθεση")+'</b>'+(trVal("tname")?'<br>'+esc(trVal("tname")):'')+(trVal("tphone")?'<br>'+esc(trVal("tphone")):'')+(trVal("tcert")?'<br>Πιστ. F‑gas: '+esc(trVal("tcert")):'')+'</div>'+
+    '<div style="text-align:right"><b style="font-size:17px">ΤΕΧΝΙΚΗ ΕΚΘΕΣΗ</b><br>'+esc(trDate())+'</div></div>'+
+    '<table class="rp-t">'+row("Πελάτης", trVal("cust"))+row("Διεύθυνση", trVal("addr"))+row("Τηλέφωνο", trVal("tel"))+row("Email", trVal("mail"))+
+      row("Μονάδα", [trVal("brand"), trVal("cat"), trVal("model")].filter(Boolean).join(" · "))+row("Σειριακός", trVal("ser"))+
+      row("Κωδικός βλάβης", TR.code+" – "+TR.title)+row("Ευρήματα", TR.pick.map(function(i){ return TR.steps[i]; }).concat(trVal("other")?[trVal("other")]:[]).join(", "))+'</table>'+
+    '<div class="rp-txt">'+esc(trVal("txt")).replace(/\n/g,"<br>")+'</div>'+
+    '<div class="rp-s"><div>Ο τεχνικός<br><div class="rp-l"></div>'+esc(trVal("tname"))+'</div><div>Ο πελάτης<br><div class="rp-l"></div>'+esc(trVal("cust"))+'</div></div>';
+}
+function trPlain(){
+  var L = ["ΤΕΧΝΙΚΗ ΕΚΘΕΣΗ – "+trDate()];
+  if(trVal("cust")) L.push("Πελάτης: "+trVal("cust")); if(trVal("addr")) L.push("Διεύθυνση: "+trVal("addr"));
+  L.push("Μονάδα: "+[trVal("brand"), trVal("cat"), trVal("model")].filter(Boolean).join(" · ")); if(trVal("ser")) L.push("Σειριακός: "+trVal("ser"));
+  L.push("Κωδικός βλάβης: "+TR.code+" – "+TR.title, "", trVal("txt"), "");
+  L.push([trVal("tname"), trVal("tcomp"), trVal("tphone"), trVal("tcert")?("πιστ. F‑gas "+trVal("tcert")):""].filter(Boolean).join(" · "));
+  return L.join("\n");
+}
+document.addEventListener("click", function(e){
+  var el = e.target.closest("[data-trep],[data-trpk],#tr_regen,#tr_print,#tr_share,#tr_save"); if(!el) return;
+  if(el.hasAttribute("data-trep")){ var a = el.getAttribute("data-trep").split("|"); trOpen(a[0], a[1], a.slice(2).join("|")); return; }
+  if(!TR) return;
+  if(el.hasAttribute("data-trpk")){ var i = +el.getAttribute("data-trpk"), k = TR.pick.indexOf(i); if(k>=0) TR.pick.splice(k,1); else TR.pick.push(i); el.classList.toggle("on", k<0); trText(); return; }
+  if(el.id==="tr_regen"){ trText(true); return; }
+  trSaveTech();
+  if(el.id==="tr_print"){ var w = document.getElementById("printarea"); if(!w){ w = document.createElement("div"); w.id = "printarea"; document.body.appendChild(w); } w.innerHTML = trReportHtml();
+    document.documentElement.classList.add("printing"); setTimeout(function(){ try{ window.print(); }catch(x){} setTimeout(function(){ document.documentElement.classList.remove("printing"); }, 500); }, 50); return; }
+  if(el.id==="tr_share"){ shareText(trPlain(), "Τεχνική έκθεση"); return; }
+  if(el.id==="tr_save"){
+    var h = {id:"h"+Date.now().toString(36), ts:Date.now(), cust:[trVal("cust"), trVal("addr")].filter(Boolean).join(" – "), tel:trVal("tel"), brand:trVal("brand"), oem:TR.oem, model:trVal("model"), ser:trVal("ser"), code:TR.code,
+      fix:TR.pick.map(function(i){ return TR.steps[i]; }).concat(trVal("other")?[trVal("other")]:[]).join(", "), note:trVal("txt")};
+    HIST.push(h); histSave(); el.textContent = "✅ Αποθηκεύτηκε στους πελάτες"; el.disabled = true; return; }
+});
+document.addEventListener("input", function(e){
+  var t = e.target; if(!TR || !t.id || t.id.indexOf("tr_")!==0) return;
+  if(t.id==="tr_txt"){ TR.edited = true; return; }
+  if(/^tr_(brand|cat|model|ser|other)$/.test(t.id)) trText();
+});
+document.addEventListener("change", function(e){ if(TR && e.target.id==="tr_act"){ TR.act = e.target.value; trText(); } });

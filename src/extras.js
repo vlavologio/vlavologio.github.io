@@ -137,14 +137,24 @@ document.addEventListener("click", function(e){
 // ===================== Υπαγόρευση με φωνή =====================
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function micBtn(target){ return SR ? '<button class="mini mic" data-mic="'+target+'" aria-label="Υπαγόρευση">🎤</button>' : ''; }
+// iPhone: σε εφαρμογή από την αρχική οθόνη η υπαγόρευση του browser συχνά «κολλάει» (δεν τελειώνει ποτέ).
+// Εκεί ανοίγουμε το πεδίο με το πληκτρολόγιο και δείχνουμε το μικρόφωνο του πληκτρολογίου, που δουλεύει πάντα.
+var MIC_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+function micTip(b, txt){ var o = b.parentNode.querySelector(".mictip"); if(!o){ o = document.createElement("div"); o.className = "small mictip"; b.parentNode.insertBefore(o, b.nextSibling); } o.textContent = txt; clearTimeout(o._t); o._t = setTimeout(function(){ if(o.parentNode) o.parentNode.removeChild(o); }, 7000); }
+function micReset(b){ if(b._wd) clearTimeout(b._wd); if(b._r){ var r = b._r; b._r = null; r.onresult = r.onend = r.onerror = null; try{ r.abort(); }catch(x){} } b.classList.remove("rec"); }
 document.addEventListener("click", function(e){
   var b = e.target.closest("[data-mic]"); if(!b || !SR) return; e.preventDefault();
   var t = document.getElementById(b.getAttribute("data-mic")); if(!t) return;
-  if(b._r){ try{ b._r.stop(); }catch(x){} return; }
-  var r = new SR(); r.lang = "el-GR"; r.interimResults = false; r.maxAlternatives = 1; b._r = r; b.classList.add("rec");
-  r.onresult = function(ev){ var s = ev.results[0][0].transcript; if(t.id==="q") s = s.replace(/\s+/g,"").toUpperCase().replace(/^(ΚΩΔΙΚΟΣ|ΒΛΑΒΗ)/,""); t.value = (t.tagName==="TEXTAREA" && t.value ? t.value+" " : "") + s; t.dispatchEvent(new Event("input", {bubbles:true})); };
-  r.onend = r.onerror = function(){ b._r = null; b.classList.remove("rec"); };
-  try{ r.start(); }catch(x){ b._r = null; b.classList.remove("rec"); }
+  if(b._r){ micReset(b); return; }                     // δεύτερο πάτημα = σταμάτα αμέσως
+  if(MIC_IOS){ try{ t.focus(); }catch(x){} micTip(b, "Πάτα το 🎤 κάτω δεξιά στο πληκτρολόγιο και μίλα – γράφει μόνο του."); return; }
+  var r; try{ r = new SR(); }catch(x){ micTip(b, "Η υπαγόρευση δεν υποστηρίζεται εδώ – χρησιμοποίησε το μικρόφωνο του πληκτρολογίου."); return; }
+  r.lang = "el-GR"; r.interimResults = false; r.maxAlternatives = 1; b._r = r; b.classList.add("rec");
+  var got = false;
+  r.onresult = function(ev){ got = true; var s = ev.results[0][0].transcript; if(t.id==="q") s = s.replace(/\s+/g,"").toUpperCase().replace(/^(ΚΩΔΙΚΟΣ|ΒΛΑΒΗ)/,""); t.value = (t.tagName==="TEXTAREA" && t.value ? t.value+" " : "") + s; t.dispatchEvent(new Event("input", {bubbles:true})); };
+  r.onerror = function(ev){ var er = ev && ev.error; micReset(b); micTip(b, er==="not-allowed"||er==="service-not-allowed" ? "Δεν δόθηκε άδεια μικροφώνου. Χρησιμοποίησε το μικρόφωνο του πληκτρολογίου." : er==="no-speech" ? "Δεν άκουσα τίποτα – ξαναπάτα και μίλα." : "Η υπαγόρευση σταμάτησε – δοκίμασε το μικρόφωνο του πληκτρολογίου."); };
+  r.onend = function(){ micReset(b); };
+  b._wd = setTimeout(function(){ if(b._r){ micReset(b); if(!got) micTip(b, "Δεν πήρα απάντηση από το μικρόφωνο – χρησιμοποίησε το μικρόφωνο του πληκτρολογίου."); } }, 15000);   // ποτέ «κολλημένο» πάνω από 15″
+  try{ r.start(); }catch(x){ micReset(b); micTip(b, "Η υπαγόρευση δεν ξεκίνησε – χρησιμοποίησε το μικρόφωνο του πληκτρολογίου."); }
 });
 function micInject(){ if(!SR) return; ["hf_fix","hf_note","reptxt"].forEach(function(id){ var t = document.getElementById(id); if(t && !t.parentNode.querySelector('[data-mic="'+id+'"]')){ var d = document.createElement("div"); d.innerHTML = micBtn(id); t.parentNode.insertBefore(d.firstChild, t.nextSibling); } }); }
 document.addEventListener("click", function(){ setTimeout(micInject, 120); });

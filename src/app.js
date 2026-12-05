@@ -298,7 +298,9 @@ function search(q){
   var ex = {}; res.forEach(function(x){ if(x.t.tbl.exclusive) ex[x.t.plat]=1; });
   res = res.filter(function(x){ return !ex[x.t.plat] || x.t.tbl.exclusive; });
   if(res.length) return {res:res, mode:"exact"};
-  if(n.length>2){ var n2=n.slice(0,2); res = pass(function(k){return k===n2;}); if(res.length) return {res:res, mode:"detail", base:n2}; }
+  // αναγωγή σε βασικό κωδικό ΜΟΝΟ όταν ο χρήστης έγραψε διαχωριστικό (E1-02, U4 01) ή μακρύ κωδικό – όχι E16 → E1
+  var sepQ = /[\s\-\.\/_:]/.test(String(q).trim());
+  if(n.length>2 && (sepQ || n.length>=5)){ var n2=n.slice(0,2); res = pass(function(k){return k===n2;}); if(res.length) return {res:res, mode:"detail", base:n2}; }
   res = pass(function(k){return k.indexOf(n)===0;});
   return {res:res, mode: res.length?"prefix":"none"};
 }

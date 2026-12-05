@@ -1,7 +1,7 @@
 // ===== Οπτικός άτλαντας: κάρτες εξαρτημάτων (δικά μας σχέδια SVG, τιμές από τα δεδομένα του βλαβολογίου) =====
 // Κάθε κάρτα: κεφαλίδα · σχέδιο με αριθμημένα σημεία · οθόνες πολυμέτρου · ✓/✗ · δέντρο ΝΑΙ/ΟΧΙ.
-var ATL_NO = {sensor:1, ipm:2, comp:3, fan:4, eev:5, fourway:6};
-var ATL_IC = {sensor:"🌡️", ipm:"🔌", comp:"⚙️", fan:"🌀", eev:"🔧", fourway:"🔀"};
+var ATL_NO = {sensor:1, ipm:2, comp:3, fan:4, eev:5, fourway:6, cap:7, pswitch:8};
+var ATL_IC = {sensor:"🌡️", ipm:"🔌", comp:"⚙️", fan:"🌀", eev:"🔧", fourway:"🔀", cap:"🔋", pswitch:"📈"};
 function atlHdr(t, s, id){ return '<div class="athd"><div class="atic" aria-hidden="true">'+(ATL_IC[id]||'')+'</div><div><div class="att">'+esc(t)+'</div><div class="ats">'+esc(s)+'</div></div></div><div class="atbar"></div>'; }
 function atlMeter(v, lab, st){ return '<div class="atm '+(st||'')+'"><div class="atlcd"><span>'+esc(v)+'</span></div><div class="atml">'+lab+'</div></div>'; }
 function atlOkBad(items){ return '<div class="atob">'+items.map(function(x){ return '<div class="'+(x[0]?'ok':'bad')+'"><b>'+(x[0]?'✓':'✗')+'</b><span>'+x[1]+'</span></div>'; }).join("")+'</div>'; }
@@ -133,5 +133,35 @@ function atlFour(){
 }
 
 function atlasCard(id){
-  try{ return id==="sensor" ? atlSensor() : id==="ipm" ? atlIpm() : id==="comp" ? atlComp() : id==="fan" ? atlFan() : id==="eev" ? atlEev() : id==="fourway" ? atlFour() : ''; }catch(e){ return ''; }
+  try{ return id==="sensor" ? atlSensor() : id==="ipm" ? atlIpm() : id==="comp" ? atlComp() : id==="fan" ? atlFan() : id==="eev" ? atlEev() : id==="fourway" ? atlFour() : id==="cap" ? atlCap() : id==="pswitch" ? atlPsw() : ''; }catch(e){ return ''; }
+}
+
+// ---- 7. Πυκνωτής λειτουργίας ----
+function atlCap(){
+  var svg = '<svg viewBox="0 0 230 150" class="atsvg" role="img" aria-label="Διπλός πυκνωτής με ακροδέκτες C, HERM, FAN">'+
+    '<rect x="30" y="40" width="80" height="100" rx="10" class="atcap"/><ellipse cx="70" cy="40" rx="40" ry="12" class="atcaptop"/>'+
+    [['HERM',46],['C',70],['FAN',94]].map(function(t){ return '<rect x="'+(t[1]-6)+'" y="22" width="12" height="14" rx="2" class="atsink"/>'; }).join("")+
+    '<text x="70" y="96" text-anchor="middle" class="atchipt">µF</text>'+
+    '<path d="M46 22 C46 4 150 4 160 30" class="atwire" fill="none"/><text x="164" y="34" class="atlab">HERM/text>'+
+    '<path d="M70 22 C80 10 150 50 160 60" class="atwirek" fill="none"/><text x="164" y="64" class="atlab">C (κοινό)</text>'+
+    '<path d="M94 22 C110 20 150 86 160 92" class="atwire" fill="none"/><text x="164" y="96" class="atlab">FAN/text></svg>';
+  return atlWrap('cap', atlHdr('Πυκνωτής λειτουργίας', 'Ανεμιστήρας 1–5 µF · συμπιεστής on/off 20–60 µF · HERM = συμπιεστής, FAN = ανεμιστήρας', 'cap')+
+    '<div class="atgrid"><div class="atfig">'+svg+'</div><div class="atside">'+atlMeter('2.5 µF', 'π.χ. – ετικέτα 2,5 µF ±5%', 'ok')+atlMeter('2.2 µF', 'π.χ. – >10% κάτω = άλλαξέ τον', 'bad')+atlMeter('0 V', 'πριν τον πιάσεις: ξεφορτωμένος', 'warn')+'</div></div>'+
+    atlOkBad([[1,'Μέσα στο ±10% της ετικέτας'],[0,'Φουσκωμένος, με υγρό ή μαυρισμένος → αλλαγή χωρίς μέτρηση']])+
+    atlTree([['Ρεύμα κλειστό και πυκνωτής ξεφορτωμένος <small>(μονωμένο κατσαβίδι ή αντίσταση στους ακροδέκτες)</small>;','Σταμάτα – κίνδυνος ηλεκτροπληξίας',true],['Βγήκαν τα καλώδια και το πολύμετρο είναι στα µF;','Η μέτρηση με καλώδια πάνω δεν είναι σωστή',false],['Σε διπλό: C–HERM και C–FAN κοντά στην ετικέτα;','Πυκνωτής (αλλάζει ολόκληρος)',true]],'✓ Ο πυκνωτής είναι καλός – ψάξε μοτέρ ή ρελέ.')+
+    '<div class="atfoot">Ο καινούργιος πρέπει να έχει ίδια µF και ίδια ή μεγαλύτερη τάση (π.χ. 450 V).</div>');
+}
+
+// ---- 8. Πιεσοστάτης / αισθητήρας πίεσης ----
+function atlPsw(){
+  var svg = '<svg viewBox="0 0 230 150" class="atsvg" role="img" aria-label="Πιεσοστάτης 2 καλωδίων και αισθητήρας πίεσης 3 καλωδίων">'+
+    '<rect x="14" y="20" width="56" height="40" rx="8" class="atcoilb"/><rect x="34" y="60" width="16" height="16" class="atvalve"/><text x="42" y="45" text-anchor="middle" class="atchipt">HP/LP</text>'+
+    '<path d="M70 32 C90 32 90 26 104 26" class="atwire" fill="none"/><path d="M70 48 C90 48 90 50 104 50" class="atwire" fill="none"/><text x="108" y="30" class="atlab">2 καλώδια</text><text x="108" y="54" class="atlab">ON/OFF</text>'+
+    '<rect x="14" y="88" width="56" height="44" rx="22" class="atcoilb"/><rect x="34" y="132" width="16" height="12" class="atvalve"/><text x="42" y="115" text-anchor="middle" class="atchipt">P</text>'+
+    [['#d33','5 V',94],['#222','GND',114],['#e7c21c','σήμα 0,5–4,5 V',134]].map(function(w){ return '<path d="M70 110 C90 110 90 '+w[2]+' 104 '+w[2]+'" stroke="'+w[0]+'" class="atwirec" fill="none"/><text x="108" y="'+(w[2]+4)+'" class="atlab">'+w[1]+'</text>'; }).join("")+'</svg>';
+  return atlWrap('pswitch', atlHdr('Πιεσοστάτης & αισθητήρας', 'Διακόπτης κανονικά κλειστός · μεταδότης 5 V με σήμα', 'pswitch')+
+    '<div class="atgrid"><div class="atfig">'+svg+'</div><div class="atside">'+atlMeter('0.0 Ω', 'πιεσοστάτης σε κανονική πίεση · ρεύμα κλειστό', 'ok')+atlMeter('OL', 'έχει πέσει ή είναι χαλασμένος', 'bad')+atlMeter('5.0 V', 'αισθητήρας: τροφοδοσία · <b>με ρεύμα</b>', 'warn')+atlMeter('2.1 V', 'π.χ. – σήμα, ανεβαίνει με την πίεση', 'ok')+'</div></div>'+
+    atlOkBad([[1,'Το σήμα ακολουθεί το μανόμετρο'],[0,'Σήμα σταθερό 0 V ή 5 V = αισθητήρας ή καλώδιο']])+
+    atlTree([['Με μανόμετρο: είναι η πίεση κανονική;','Πρόβλημα κυκλώματος (φρέον, πάγος, κλειστός κρουνός, βρόμικο στοιχείο) – όχι ο πιεσοστάτης',false],['Πιεσοστάτης: 0 Ω με κανονική πίεση; <small>(HP: δοκίμασε πρώτα το κουμπί reset)</small>','Πιεσοστάτης',true],['Αισθητήρας: 5 V και σήμα που αλλάζει;','Αισθητήρας ή πλακέτα (αν λείπουν τα 5 V)',true]],'✓ Εξαρτήματα καλά – δες την είσοδο στην πλακέτα.')+
+    '<div class="atfoot">Τάσεις σήματος: Fujitsu 0,5–4,5 V· Mitsubishi Electric 63HS 0,5–3,5 V. Τα χρώματα καλωδίων διαφέρουν – δες το wiring diagram.</div>');
 }

@@ -22,7 +22,7 @@ function trOpen(key, plat, code){
   var shown = (f.tbl.ch && typeof chCode==="function") ? chCode(f.tbl, code) : code;
   TR = {key:key, code:shown, title:f.c[1], steps:trSteps(st),
         brand:b ? b.n : "", oem:(plat && PLAT[plat] && b && !b.own) ? PLAT[plat].name : "", cat:trCatLabel(), model:S.model||"", ser:(S.fw&&S.fw.ser)||"",
-        pick:[], act:"repl", edited:false, date:new Date()};
+        pick:[], act:"repair", edited:false, date:new Date()};
   if(!document.getElementById("histov") || document.getElementById("histov").style.display!=="flex") ovPush();
   var ov = document.getElementById("histov"); if(!ov){ ov = document.createElement("div"); ov.id = "histov"; document.body.appendChild(ov); }
   ov.style.display = "flex"; document.body.style.overflow = "hidden";
@@ -41,7 +41,7 @@ function trFormHtml(){
     '<div class="trsec"><div class="trh">3 · Βλάβη</div>'+
       '<div class="trcode"><span class="code">'+esc(r.code)+'</span><b>'+esc(r.title)+'</b></div>'+
       (r.steps.length?'<div class="small" style="margin:8px 0 4px">Τι βρήκες χαλασμένο; <span class="small">(πάτα ό,τι ισχύει)</span></div><div class="chips trpick">'+r.steps.map(function(s, i){ return '<button class="chip" data-trpk="'+i+'">'+esc(s)+'</button>'; }).join("")+'</div>':'')+
-      '<label>Άλλο εξάρτημα / εύρημα<input id="tr_other" placeholder="π.χ. πυκνωτής ανεμιστήρα 2,5 µF"></label>'+'<div class="small" style="margin:10px 0 4px">Τι χρειάζεται;</div><div class="tract">'+[["repl","Αντικατάσταση"],["repair","Επισκευή"],["check","Χρειάζεται διερεύνηση"],["done","Φτιάχτηκε σήμερα"]].map(function(o, i){ return '<button class="chip'+(i<2?' big':'')+(r.act===o[0]?' on':'')+'" data-tract="'+o[0]+'">'+o[1]+'</button>'; }).join("")+'</div></div>'+
+      '<label>Άλλο εξάρτημα / εύρημα<input id="tr_other" placeholder="π.χ. πυκνωτής ανεμιστήρα 2,5 µF"></label>'+'<div class="small" style="margin:10px 0 4px">Τι χρειάζεται;</div><div class="tract">'+[["repair","Επισκευή εξαρτήματος"],["repl","Αντικατάσταση εξαρτήματος"],["unit","Αντικατάσταση μονάδας (εσωτερική & εξωτερική)"],["check","Χρειάζεται διερεύνηση"],["done","Φτιάχτηκε σήμερα"]].map(function(o, i){ return '<button class="chip'+(i<2?' big':i===2?' big wide':'')+(r.act===o[0]?' on':'')+'" data-tract="'+o[0]+'">'+o[1]+'</button>'; }).join("")+'</div></div>'+
     '<div class="trsec"><div class="trh">4 · Συνοδευτικό κείμενο <span class="small">(προτεινόμενο – μπορείς να το αλλάξεις)</span></div>'+
       '<textarea id="tr_txt" rows="9"></textarea><button class="mini" id="tr_regen" type="button">↺ Ξαναγράψε το προτεινόμενο</button></div>'+
     '<div class="trsec"><div class="trh">5 · Τεχνικός</div>'+
@@ -62,9 +62,12 @@ function trSuggest(){
   L.push("Η μονάδα εμφάνιζε τον κωδικό βλάβης "+r.code+", που σύμφωνα με τον πίνακα αυτοδιάγνωσης του κατασκευαστή σημαίνει «"+r.title+"».");
   if(act==="done") L.push(found.length ? "Εντοπίστηκε πρόβλημα σε: "+fl+". Η βλάβη αποκαταστάθηκε και η μονάδα δοκιμάστηκε σε λειτουργία ψύξης/θέρμανσης χωρίς να επανεμφανιστεί ο κωδικός." : "Η βλάβη αποκαταστάθηκε και η μονάδα δοκιμάστηκε σε λειτουργία χωρίς να επανεμφανιστεί ο κωδικός.");
   else if(act==="check") L.push("Ελέγχθηκαν"+(r.steps.length?" τα σημεία που προβλέπει ο κατασκευαστής ("+r.steps.slice(0,4).join(", ").toLowerCase()+")":" τα βασικά σημεία")+". Για τον ακριβή εντοπισμό της αιτίας απαιτείται περαιτέρω διερεύνηση, η οποία θα πραγματοποιηθεί σε νέα επίσκεψη.");
+  else if(act==="unit"){ L.push((found.length?"Από τους ελέγχους διαπιστώθηκε βλάβη σε: "+fl+". ":"")+"Η επισκευή της μονάδας δεν είναι εφικτή ή δεν συμφέρει οικονομικά (π.χ. μη διαθεσιμότητα ανταλλακτικού ή κόστος επισκευής δυσανάλογο με την αξία και την ηλικία της μονάδας).");
+    L.push("Προτείνεται η αντικατάσταση ολόκληρης της κλιματιστικής μονάδας (εσωτερική και εξωτερική) με νέα, αντίστοιχης ή μεγαλύτερης απόδοσης. Μια νέα μονάδα έχει συνήθως καλύτερη ενεργειακή απόδοση και συνοδεύεται από εγγύηση κατασκευαστή, ενώ το ψυκτικό της παλιάς μονάδας θα ανακτηθεί σύμφωνα με τον Κανονισμό (ΕΕ) 2024/573 για τα F‑gas."); }
   else if(act==="repair") L.push("Από τους ελέγχους διαπιστώθηκε βλάβη σε: "+(fl||"—")+". "+(/πλακέτ/i.test(fl)?"Η πλακέτα μπορεί να επισκευαστεί σε εξειδικευμένο εργαστήριο ηλεκτρονικών, ως οικονομικότερη λύση από την αντικατάσταση. Μετά την επισκευή θα επανατοποθετηθεί και θα γίνει δοκιμή λειτουργίας.":"Απαιτείται επισκευή / αποκατάσταση ώστε η μονάδα να λειτουργήσει κανονικά."));
   else L.push("Από τους ελέγχους διαπιστώθηκε ότι "+(found.length>1?"τα εξής εξαρτήματα είναι ελαττωματικά: ":"είναι ελαττωματικό το εξάρτημα: ")+(fl||"—")+". Απαιτείται αντικατάσταση"+(found.length>1?" τους":"")+" με γνήσιο ανταλλακτικό του κατασκευαστή.");
-  if(act!=="done") L.push("Μέχρι την ολοκλήρωση της επισκευής συνιστάται να μη χρησιμοποιείται η μονάδα, για να αποφευχθεί περαιτέρω ζημιά. Η προσφορά για ανταλλακτικά και εργασία θα σας αποσταλεί ξεχωριστά.");
+  if(act==="unit") L.push("Μέχρι την αντικατάσταση συνιστάται να μη χρησιμοποιείται η μονάδα. Η προσφορά για τη νέα μονάδα και την εγκατάσταση θα σας αποσταλεί ξεχωριστά.");
+  else if(act!=="done") L.push("Μέχρι την ολοκλήρωση της επισκευής συνιστάται να μη χρησιμοποιείται η μονάδα, για να αποφευχθεί περαιτέρω ζημιά. Η προσφορά για ανταλλακτικά και εργασία θα σας αποσταλεί ξεχωριστά.");
   L.push("Παραμένουμε στη διάθεσή σας για οποιαδήποτε διευκρίνιση.");
   return L.join("\n\n");
 }

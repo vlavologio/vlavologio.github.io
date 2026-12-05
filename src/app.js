@@ -1218,12 +1218,16 @@ function renderParts(){
     if(MEAS[S.part]) measUpdate();
     return;
   }
+  var TOOL_SUB = {pipe:["Σωληνόγραμμα VRF","διατομές, κιτ, φρέον – κατά manual"], duct:["Κανάλια καναλάτου","διάμετροι, στόμια, θόρυβος dB(A)"], pres:["Πιέσεις φρέον","υπερθέρμανση / υπόψυξη"], pt:["Πίνακας P/T","στοιχεία ψυκτικών"], charge:["Επιπλέον φρέον","για μακριές σωληνώσεις"], fgas:["F-gas","πόσο συχνά έλεγχος διαρροής"], air:["Αέρας","ΔT & σημείο δρόσου"], conv:["Μετατροπές","bar/psi · °C/°F · BTU/kW"], inst:["Σωλήνες & καλώδια","ανά μοντέλο"]};
   var pcb = function(p){ return '<button class="pc'+(S.part===p.id?' on':'')+'" data-pc="'+p.id+'">'+p.icon+' '+esc(p.name)+'</button>'; };
   var isTool = function(p){ return typeof TOOL_IDS!=="undefined" && TOOL_IDS.indexOf(p.id)>=0; };
   var cp0 = partById(S.part); if(cp0) S.pmode = isTool(cp0) ? "tools" : "kb";
   var h = "";
   if(S.pmode==="tools"){
-    h += '<div class="kbh">🧰 Εργαλεία & υπολογισμοί</div><div class="pchips" id="toolsgrp">'+PARTS.filter(isTool).sort(function(a,b){ return TOOL_IDS.indexOf(a.id)-TOOL_IDS.indexOf(b.id); }).map(pcb).join("")+'</div>';
+    var tl = PARTS.filter(isTool).sort(function(a,b){ return TOOL_IDS.indexOf(a.id)-TOOL_IDS.indexOf(b.id); });
+    if(!cp0) h += '<div class="thead"><div class="tkick">Για τεχνικούς σέρβις</div><div class="ttitle">Εργαλεία & υπολογισμοί</div><div class="tsub">Από τα επίσημα manuals – σωστά νούμερα, όχι στο περίπου.</div></div><div class="tgrid" id="toolsgrp">'+tl.map(function(p){ var nm = String(p.name), m = nm.match(/^(.*?)(?:\s*[(–-]\s*(.*?)\)?)?$/), t1 = (TOOL_SUB[p.id]||[])[0] || (m?m[1]:nm), t2 = (TOOL_SUB[p.id]||[])[1] || (m&&m[2]?m[2]:'');
+      return '<button class="ttile" data-pc="'+p.id+'"><span class="tico">'+p.icon+'</span><span class="tt1">'+esc(t1)+'</span>'+(t2?'<span class="tt2">'+esc(t2)+'</span>':'')+'</button>'; }).join("")+'</div>';
+    else h += '<div class="pchips" id="toolsgrp">'+tl.map(pcb).join("")+'</div>';
   } else {
   h += '<div class="kbh">📚 Τράπεζα γνώσεων</div><div class="small" style="margin:-4px 2px 10px">Οδηγοί πολυμέτρου, μετρήσεις εξαρτημάτων, πιέσεις. Για να ελέγξεις μια βλάβη, ξεκίνα από τον κωδικό – θα σε φέρει εδώ μόνο με ό,τι χρειάζεσαι.</div><div class="pbox"><label class="lbl">Μοντέλο κλιματιστικού (ταμπελάκι)</label>'+
     '<input id="pmodel" placeholder="π.χ. GWH12AGB-K6DNA1A" autocapitalize="characters" spellcheck="false" value="'+esc(S.model||"")+'">'+
@@ -1232,7 +1236,7 @@ function renderParts(){
     h += '<div class="lbl">Ποιο εξάρτημα θες να ελέγξεις;</div><div class="pchips">'+PARTS.filter(function(p){ return !isTool(p); }).map(pcb).join("")+'</div>';
   }
   var P = partById(S.part);
-  if(!P){ h += S.pmode==="tools" ? '<div class="empty">Διάλεξε εργαλείο.</div>' : '<div class="empty">Διάλεξε εξάρτημα. Θα δεις χρώματα καλωδίων, βήματα με το πολύμετρο και τιμές από τα manuals.</div>'; }
+  if(!P){ h += S.pmode==="tools" ? '' : '<div class="empty">Διάλεξε εξάρτημα. Θα δεις χρώματα καλωδίων, βήματα με το πολύμετρο και τιμές από τα manuals.</div>'; }
   else {
     h += '<div id="ptop"></div>';
     if(!isTool(P)) h += '<div class="pwarn">⚡ Πριν ακουμπήσεις: κλείσε ρεύμα, περίμενε 5–10′ να αδειάσουν οι πυκνωτές της πλακέτας (μέτρα DC < 5V). Μετρήσεις «με ρεύμα» μόνο με μονωμένους ακροδέκτες.</div>';

@@ -494,6 +494,39 @@ header::after{background:linear-gradient(90deg,var(--lo),var(--mid) 50%,var(--hi
 .ppkrow{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:6px;margin:4px 0}
 .ppkrow>b{font-size:14px;color:var(--acc)}
 .ppkrow .ppkch{margin:0}
+
+/* ---- ύφος «σχέδιο τεχνικού»: σκούρο μπλε με κάνναβο, κεχριμπαρί τόνος ---- */
+.hero{--bp:#0B1A2E;border:0;color:#EAF2FB;background:
+ linear-gradient(rgba(140,190,255,.07) 1px,transparent 1px) 0 0/24px 24px,
+ linear-gradient(90deg,rgba(140,190,255,.07) 1px,transparent 1px) 0 0/24px 24px,
+ radial-gradient(110% 80% at 100% 0%,rgba(255,170,50,.26),transparent 55%),
+ radial-gradient(90% 70% at 0% 100%,rgba(56,150,255,.22),transparent 60%),
+ linear-gradient(160deg,#10284A,#0A1628 72%);box-shadow:0 14px 30px -16px rgba(6,18,40,.7)}
+.hero .hg{color:#fff;font-size:29px;letter-spacing:-.8px}
+.hero .hd{color:#9FB6D0}
+.hero .tbar{height:4px;width:72px;background:linear-gradient(90deg,#FFC24D,#FF7A1A);animation:none}
+.hero .hstats span{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#C9D7E6}
+.hero .hstats b{color:#FFC24D}
+.hero .hacts button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);color:#F2F7FC;backdrop-filter:blur(2px);transition:transform .12s,background .12s}
+.hero .hacts button:active{transform:scale(.97);background:rgba(255,255,255,.1)}
+.hero .hacts .hi,.hero .hacts button:nth-child(n) .hi{background:linear-gradient(160deg,rgba(255,194,77,.25),rgba(255,122,26,.12));box-shadow:inset 0 0 0 1px rgba(255,194,77,.35)}
+.hero .htip{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.18);color:#C9D7E6}
+.hero .htip b{color:#FFC24D}
+.thead{position:relative;overflow:hidden;border-radius:22px;padding:18px 16px 16px;margin:0 0 12px;color:#EAF2FB;background:
+ linear-gradient(rgba(140,190,255,.07) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(140,190,255,.07) 1px,transparent 1px) 0 0/24px 24px,
+ radial-gradient(110% 90% at 100% 0%,rgba(255,170,50,.24),transparent 55%),linear-gradient(160deg,#10284A,#0A1628 72%);box-shadow:0 14px 30px -16px rgba(6,18,40,.7)}
+.tkick{display:inline-block;font-size:12px;font-weight:700;color:#FFC24D;padding:3px 9px;border-radius:20px;background:rgba(255,194,77,.12);box-shadow:inset 0 0 0 1px rgba(255,194,77,.3);margin-bottom:8px}
+.ttitle{font-size:27px;font-weight:800;letter-spacing:-.7px;line-height:1.1}
+.tsub{color:#9FB6D0;font-size:13.5px;margin-top:5px}
+.tgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.ttile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:112px;padding:13px 12px 12px;border-radius:18px;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh);color:var(--text);font:inherit;text-align:left;overflow:hidden;transition:transform .12s,border-color .12s}
+.ttile::after{content:"";position:absolute;right:-18px;top:-18px;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,rgba(255,170,50,.18),transparent 70%)}
+.ttile:active{transform:scale(.97)}.ttile:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.ttile .tico{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:linear-gradient(160deg,#13305A,#0B1C34);box-shadow:inset 0 0 0 1px rgba(255,194,77,.35);margin-bottom:4px}
+.ttile .tt1{font-weight:800;font-size:15px;line-height:1.2}
+.ttile .tt2{font-size:12.5px;color:var(--muted);line-height:1.3}
+.ttile:first-child,.ttile:nth-child(2){min-height:124px}
+@media (prefers-reduced-motion:reduce){.ttile,.hero .hacts button{transition:none}}
 </style>
 <meta name="description" content="Κωδικοί βλαβών, λυχνίες, μετρήσεις και εργαλεία για τεχνικούς κλιματισμού – στα ελληνικά, από τα επίσημα service manuals. Δουλεύει και χωρίς internet.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Βλαβολόγιο Κλιματισμού">

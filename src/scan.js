@@ -896,7 +896,7 @@ document.addEventListener("click", function(e){
   if(el.id==="htab_f" || el.id==="htab_f2"){ histOpen("fgas"); return; }
   if(el.id==="fgcsv"){ fgCsv(); return; }
   if(el.id==="techedit"){ techForm(); return; }
-  if(el.id==="techsave"){ var t = TECH(); ["first","last","company","phone","cert","labour","vat"].forEach(function(k){ var x = document.getElementById("tf_"+k); if(x) t[k] = x.value.trim(); }); t.name = [t.last, t.first].filter(Boolean).join(" ") || t.name || ""; LS.set("vl_tech", t); histOpen("list"); return; }
+  if(el.id==="techsave"){ var t = TECH(); ["first","last","company","phone","cert","labour","vat"].forEach(function(k){ var x = document.getElementById("tf_"+k); if(x) t[k] = x.value.trim(); }); if(typeof upGr==="function"){ t.first = upGr(t.first); t.last = upGr(t.last); t.company = upGr(t.company); } t.name = [t.last, t.first].filter(Boolean).join(" ") || t.name || ""; LS.set("vl_tech", t); histOpen("list"); return; }
   if(el.id==="sigclr"){ var c = document.getElementById("sigpad"); if(c){ var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,c.width,c.height); } SIG.dirty = false; SIG.orig = ""; return; }
 });
 

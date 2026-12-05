@@ -72,7 +72,7 @@ function trSuggest(){
   return L.join("\n\n");
 }
 function trText(force){ var e = document.getElementById("tr_txt"); if(!e) return; if(force || !TR.edited){ e.value = trSuggest(); TR.edited = false; } }
-function trSaveTech(){ var t = TECH(); if(trVal("tname")!==techNameOf(t)){ var p = trVal("tname").split(/\s+/); t.last = p[0]||""; t.first = p.slice(1).join(" "); } t.name = trVal("tname"); t.company = trVal("tcomp"); t.phone = trVal("tphone"); t.cert = trVal("tcert"); LS.set("vl_tech", t); }
+function trSaveTech(){ var t = TECH(); if(trVal("tname")!==techNameOf(t)){ var p = trVal("tname").split(/\s+/); t.last = upGr(p[0]||""); t.first = upGr(p.slice(1).join(" ")); } t.name = upGr(trVal("tname")); t.company = upGr(trVal("tcomp")); t.phone = trVal("tphone"); t.cert = trVal("tcert"); LS.set("vl_tech", t); }
 function trReportHtml(){
   var row = function(l, v){ return v ? '<tr><th>'+esc(l)+'</th><td>'+esc(v)+'</td></tr>' : ''; }, t = TECH();
   return '<div class="rp-h"><div><b style="font-size:19px">'+esc(trVal("tcomp")||t.company||"Τεχνική έκθεση")+'</b>'+(trVal("tname")?'<br>'+esc(trVal("tname")):'')+(trVal("tphone")?'<br>'+esc(trVal("tphone")):'')+(trVal("tcert")?'<br>Πιστ. F‑gas: '+esc(trVal("tcert")):'')+'</div>'+
@@ -115,15 +115,19 @@ document.addEventListener("input", function(e){
 
 // ===================== Στοιχεία τεχνικού: ζητούνται μία φορά στο ξεκίνημα =====================
 // Όνομα, επώνυμο, αριθμός πιστοποίησης F-gas (αν υπάρχει). Μένουν ΜΟΝΟ σε αυτό το κινητό.
+// Γράφονται πάντα με ΚΕΦΑΛΑΙΑ χωρίς τόνους (π.χ. «ΚΑΛΥΒΑΣ ΠΕΤΡΟΣ»).
+function upGr(v){ return String(v||"").normalize("NFD").replace(/\u0301/g,"").normalize("NFC").toUpperCase(); }
+document.addEventListener("input", function(e){ var t = e.target; if(!t || !t.id || !/^(ta_(first|last|company)|tf_(first|last|company)|tr_(tname|tcomp))$/.test(t.id)) return;
+  var u = upGr(t.value); if(u!==t.value){ var p = t.selectionStart; t.value = u; try{ t.setSelectionRange(p, p); }catch(x){} } });
 function techNameOf(t){ t = t||{}; return [t.last, t.first].filter(Boolean).join(" ") || t.name || ""; }
 function techAskShow(){
   var t = TECH(); if((t.last && t.first) || SS.get("vl_techlater", false) || (navigator.webdriver && !window.__techAskTest)) return;
   if(document.getElementById("techask")) return;
   var d = document.createElement("div"); d.id = "techask"; d.className = "taov";
-  var f = function(k, l, ph, v, req){ return '<label>'+esc(l)+(req?'':' <span class="small">(αν έχεις)</span>')+'<input id="ta_'+k+'" value="'+esc(v||"")+'" placeholder="'+esc(ph)+'" autocapitalize="words"></label>'; };
+  var f = function(k, l, ph, v, req){ return '<label>'+esc(l)+(req?'':' <span class="small">(αν έχεις)</span>')+'<input id="ta_'+k+'" value="'+esc(v||"")+'" placeholder="'+esc(ph)+'" autocapitalize="characters"></label>'; };
   var nm = String(t.name||"").trim().split(/\s+/);
   d.innerHTML = '<div class="tabox card" role="dialog" aria-modal="true" aria-labelledby="tah"><div class="tahd">'+(typeof mini==="function"?mini('protect'):'')+'<div><b id="tah">Στοιχεία τεχνικού</b><div class="small">Μπαίνουν αυτόματα στις τεχνικές εκθέσεις, στις αναφορές και στο βιβλίο F‑gas.</div></div></div>'+
-    f("first","Όνομα","π.χ. Γιώργος", t.first||(nm.length>1?nm.slice(1).join(" "):""), true)+f("last","Επώνυμο","π.χ. Παπαδόπουλος", t.last||(nm.length?nm[0]:""), true)+
+    f("first","Όνομα","π.χ. ΓΙΩΡΓΟΣ", t.first||(nm.length>1?nm.slice(1).join(" "):""), true)+f("last","Επώνυμο","π.χ. ΠΑΠΑΔΟΠΟΥΛΟΣ", t.last||(nm.length?nm[0]:""), true)+
     f("cert","Αρ. αναφοράς πιστοποιητικού F‑gas","π.χ. 9/0000", t.cert, false)+
     f("company","Επωνυμία εταιρείας","", t.company, false)+f("phone","Τηλέφωνο","", t.phone, false)+
     '<div class="small" id="ta_msg"></div><div class="scbtns"><button class="mini prim" id="ta_ok">Αποθήκευση</button><button class="mini" id="ta_later">Αργότερα</button></div>'+
@@ -136,7 +140,7 @@ document.addEventListener("click", function(e){
   if(b.id==="ta_later"){ SS.set("vl_techlater", true); if(d) d.remove(); return; }
   var v = function(k){ var x = document.getElementById("ta_"+k); return x ? x.value.trim() : ""; };
   if(!v("first") || !v("last")){ var m = document.getElementById("ta_msg"); if(m) m.textContent = "Γράψε όνομα και επώνυμο."; return; }
-  var t = TECH(); t.first = v("first"); t.last = v("last"); t.name = techNameOf(t); t.cert = v("cert"); t.company = v("company"); t.phone = v("phone");
+  var t = TECH(); t.first = upGr(v("first")); t.last = upGr(v("last")); t.name = techNameOf(t); t.cert = v("cert"); t.company = upGr(v("company")); t.phone = v("phone");
   LS.set("vl_tech", t); if(d) d.remove();
 });
 setTimeout(techAskShow, 700);

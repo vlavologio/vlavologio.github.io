@@ -624,6 +624,29 @@ header::after{background:linear-gradient(90deg,var(--brn) 0 82%,var(--brr) 82%)!
 details.sym>summary .mpic.epic,details.mmg>summary .mpic.epic{width:26px;height:26px}
 .hacts .hi .mpic{width:28px;height:28px}
 .hacts .hi{background:rgba(255,255,255,.92)!important}
+
+/* σύγχρονο φόντο: απαλές «λάμψεις» στα χρώματα του λογοτύπου + διακριτικό πλέγμα κουκκίδων */
+body{background:
+  radial-gradient(900px 520px at -10% -8%, color-mix(in srgb,var(--brn) 34%,transparent), transparent 62%),
+  radial-gradient(700px 420px at 112% 4%, color-mix(in srgb,var(--brr) 16%,transparent), transparent 60%),
+  radial-gradient(800px 600px at 50% 115%, color-mix(in srgb,var(--brn) 22%,transparent), transparent 65%),
+  radial-gradient(circle at 1px 1px, color-mix(in srgb,var(--text) 9%,transparent) 1px, transparent 1.6px) 0 0/22px 22px,
+  var(--bg);
+  background-attachment:fixed}
+:root[data-theme=light] body{background-color:#EEF2F6}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) body{background-color:#EEF2F6}}
+/* πάνω μπάρα «γυάλινη» */
+header{backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px)}
+/* κάρτες ελαφρώς ημιδιαφανείς ώστε να φαίνεται το φόντο */
+.res,.atcard,.ttile{box-shadow:0 1px 0 color-mix(in srgb,var(--text) 4%,transparent),0 10px 28px -14px color-mix(in srgb,var(--brn) 45%,transparent)}
+/* hero μικρό όταν έχεις ήδη διαλέξει μάρκα */
+.hero.hcompact{padding:12px 12px 10px}
+.hero.hcompact .hg{font-size:20px;margin:0}
+.hero.hcompact .hd,.hero.hcompact .tbar,.hero.hcompact .htip,.hero.hcompact .hstats{display:none}
+.hero.hcompact .hacts{margin-top:8px;gap:8px}
+.hero.hcompact .hacts button{padding:8px 4px;font-size:12px;min-height:0}
+.hero.hcompact .hacts .hi{width:34px;height:34px}
+.hero.hcompact .hacts .hi .mpic{width:24px;height:24px}
 </style>
 <meta name="description" content="Κωδικοί βλαβών, λυχνίες, μετρήσεις και εργαλεία για τεχνικούς κλιματισμού – στα ελληνικά, από τα επίσημα service manuals. Δουλεύει και χωρίς internet.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Βλαβολόγιο Κλιματισμού">

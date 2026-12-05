@@ -193,7 +193,8 @@ function heroHtml(){
 }
 function heroRender(){
   var el = document.getElementById("hero"); if(!el) return;
-  var cl = document.documentElement.classList, show = !cl.contains("mode-tools") && !cl.contains("mode-kb") && !(typeof brandObj==="function" && brandObj()) && !(S.q && S.q.trim());
+  var cl = document.documentElement.classList, show = !cl.contains("mode-tools") && !cl.contains("mode-kb") && !(S.q && S.q.trim());
+  el.classList.toggle("hcompact", !!(typeof brandObj==="function" && brandObj()));
   if(!show){ if(!el.hidden) el.hidden = true; return; }
   var k = new Date().toDateString()+"|"+((typeof HIST!=="undefined"&&HIST)?HIST.length:0);
   if(el.hidden || el.dataset.k!==k){ el.innerHTML = heroHtml(); el.dataset.k = k; }

@@ -48,7 +48,10 @@ function trFormHtml(){
       '<div class="row2">'+inp("tname","Ονοματεπώνυμο",techNameOf(t))+inp("tcomp","Επωνυμία",t.company)+'</div>'+
       '<div class="row2">'+inp("tphone","Τηλέφωνο",t.phone,"","tel")+inp("tcert","Πιστοποίηση F‑gas",t.cert)+'</div>'+
       '<div class="small">Αποθηκεύονται για την επόμενη φορά.</div></div>'+
-    '<div class="scbtns" style="margin-top:10px"><button class="mini prim" id="tr_print">🖨️ Εκτύπωση / PDF</button><button class="mini" id="tr_share">📤 Αποστολή</button></div>'+
+    '<div class="trh" style="margin-top:12px">6 · Αποστολή στον πελάτη</div>'+
+    '<div class="trsend"><button class="trs trs-wa" data-trsend="wa">WhatsApp</button><button class="trs trs-vb" data-trsend="vb">Viber</button><button class="trs trs-em" data-trsend="em">Email</button></div>'+
+    '<div class="small" id="tr_sendmsg">Στέλνεται ως PDF. Στο κινητό ανοίγει η λίστα εφαρμογών – διάλεξε αυτή που πάτησες.</div>'+
+    '<div class="scbtns" style="margin-top:8px"><button class="mini prim" id="tr_pdf">📄 Άνοιγμα PDF</button><button class="mini" id="tr_print">🖨️ Εκτύπωση</button></div>'+
     '<div class="scbtns" style="margin-top:6px"><button class="mini" id="tr_save">💾 Αποθήκευση στους πελάτες</button></div>'+
    '</div>';
 }
@@ -92,7 +95,7 @@ function trPlain(){
   return L.join("\n");
 }
 document.addEventListener("click", function(e){
-  var el = e.target.closest("[data-trep],[data-trpk],[data-tract],#tr_regen,#tr_print,#tr_share,#tr_save"); if(!el) return;
+  var el = e.target.closest("[data-trep],[data-trpk],[data-tract],#tr_regen,#tr_print,#tr_pdf,[data-trsend],#tr_save"); if(!el) return;
   if(el.hasAttribute("data-trep")){ var a = el.getAttribute("data-trep").split("|"); trOpen(a[0], a[1], a.slice(2).join("|")); return; }
   if(!TR) return;
   if(el.hasAttribute("data-trpk")){ var i = +el.getAttribute("data-trpk"), k = TR.pick.indexOf(i); if(k>=0) TR.pick.splice(k,1); else TR.pick.push(i); el.classList.toggle("on", k<0); trText(); return; }
@@ -101,7 +104,8 @@ document.addEventListener("click", function(e){
   trSaveTech();
   if(el.id==="tr_print"){ var w = document.getElementById("printarea"); if(!w){ w = document.createElement("div"); w.id = "printarea"; document.body.appendChild(w); } w.innerHTML = trReportHtml();
     document.documentElement.classList.add("printing"); setTimeout(function(){ try{ window.print(); }catch(x){} setTimeout(function(){ document.documentElement.classList.remove("printing"); }, 500); }, 50); return; }
-  if(el.id==="tr_share"){ shareText(trPlain(), "Τεχνική έκθεση"); return; }
+  if(el.id==="tr_pdf"){ trPdfOpen(); return; }
+  if(el.hasAttribute("data-trsend")){ trSend(el.getAttribute("data-trsend")); return; }
   if(el.id==="tr_save"){
     var h = {id:"h"+Date.now().toString(36), ts:Date.now(), cust:[trVal("cust"), trVal("addr")].filter(Boolean).join(" – "), tel:trVal("tel"), brand:trVal("brand"), oem:TR.oem, model:trVal("model"), ser:trVal("ser"), code:TR.code,
       fix:TR.pick.map(function(i){ return TR.steps[i]; }).concat(trVal("other")?[trVal("other")]:[]).join(", "), note:trVal("txt")};
@@ -144,3 +148,100 @@ document.addEventListener("click", function(e){
   LS.set("vl_tech", t); if(d) d.remove();
 });
 setTimeout(techAskShow, 700);
+
+
+// ===================== PDF της τεχνικής έκθεσης (φτιάχνεται μέσα στο κινητό, χωρίς ίντερνετ) =====================
+// Κάθε σελίδα ζωγραφίζεται σε καμβά A4 (150 dpi) και μπαίνει ως εικόνα JPEG σε αρχείο PDF.
+function trPdfPages(){
+  var W = 1240, H = 1754, M = 95, pages = [], c, x, y, t = TECH();
+  var F = "Helvetica, Arial, 'Segoe UI', sans-serif";
+  function page(){ c = document.createElement("canvas"); c.width = W; c.height = H; x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,W,H); x.textBaseline = "top"; pages.push(c); y = M; }
+  function font(sz, w){ x.font = (w||"400")+" "+sz+"px "+F; }
+  function wrap(txt, maxW){ var out = []; String(txt||"").split("\n").forEach(function(par){ var words = par.split(/\s+/), line = ""; if(!par.trim()){ out.push(""); return; } words.forEach(function(w){ var tst = line ? line+" "+w : w; if(x.measureText(tst).width > maxW && line){ out.push(line); line = w; } else line = tst; }); out.push(line); }); return out; }
+  function need(h){ if(y + h > H - M - 40){ footer(); page(); } }
+  function footer(){ font(20); x.fillStyle = "#8C949C"; x.fillText("Τεχνική έκθεση · "+trDate()+" · σελ. "+pages.length, M, H - M + 10); }
+  page();
+  // κεφαλίδα
+  var comp = trVal("tcomp") || t.company || "", tn = trVal("tname"), tp = trVal("tphone"), tc = trVal("tcert");
+  font(38, "700"); x.fillStyle = "#1E3A6E"; x.fillText(comp || tn || "Τεχνική έκθεση", M, y);
+  font(24); x.fillStyle = "#333"; var hy = y + 52;
+  [comp && tn ? tn : "", tp ? "Τηλ. "+tp : "", tc ? "Πιστ. F‑gas: "+tc : ""].filter(Boolean).forEach(function(l){ x.fillText(l, M, hy); hy += 32; });
+  font(34, "700"); x.fillStyle = "#1E3A6E"; x.textAlign = "right"; x.fillText("ΤΕΧΝΙΚΗ ΕΚΘΕΣΗ", W - M, y); font(24); x.fillStyle = "#333"; x.fillText(trDate(), W - M, y + 48); x.textAlign = "left";
+  y = Math.max(hy, y + 90) + 14;
+  x.fillStyle = "#1E3A6E"; x.fillRect(M, y, (W-2*M)*0.78, 8); x.fillStyle = "#E5372C"; x.fillRect(M + (W-2*M)*0.78, y, (W-2*M)*0.22, 8); y += 36;
+  // πίνακας στοιχείων
+  var rows = [["Πελάτης", trVal("cust")], ["Διεύθυνση", trVal("addr")], ["Τηλέφωνο", trVal("tel")], ["Email", trVal("mail")],
+    ["Μονάδα", [trVal("brand"), trVal("cat"), trVal("model")].filter(Boolean).join(" · ")], ["Σειριακός", trVal("ser")],
+    ["Κωδικός βλάβης", TR.code+" – "+TR.title], ["Ευρήματα", TR.pick.map(function(i){ return TR.steps[i]; }).concat(trVal("other")?[trVal("other")]:[]).join(", ")]].filter(function(r){ return r[1]; });
+  var LW = 270, VW = W - 2*M - LW - 20;
+  rows.forEach(function(r, i){
+    font(26); var lines = wrap(r[1], VW), h = Math.max(1, lines.length) * 36 + 20; need(h);
+    if(i % 2 === 0){ x.fillStyle = "#F1F4F8"; x.fillRect(M, y, W-2*M, h); }
+    font(24, "700"); x.fillStyle = "#1E3A6E"; x.fillText(r[0], M + 14, y + 12);
+    font(26); x.fillStyle = "#111"; lines.forEach(function(l, k){ x.fillText(l, M + LW + 20, y + 10 + k*36); });
+    y += h;
+  });
+  y += 34;
+  // κείμενο
+  font(28); x.fillStyle = "#111";
+  wrap(trVal("txt"), W - 2*M).forEach(function(l){ need(42); x.fillText(l, M, y); y += l ? 42 : 24; });
+  // υπογραφές
+  need(220); y += 70; var cw = (W - 2*M - 80)/2;
+  [["Ο τεχνικός", tn], ["Ο πελάτης", trVal("cust")]].forEach(function(sg, i){ var sx = M + i*(cw + 80); font(24); x.fillStyle = "#333"; x.fillText(sg[0], sx, y); x.strokeStyle = "#555"; x.lineWidth = 2; x.beginPath(); x.moveTo(sx, y + 110); x.lineTo(sx + cw, y + 110); x.stroke(); font(24); x.fillText(sg[1]||"", sx, y + 122); });
+  footer();
+  return pages;
+}
+function trPdfBlob(){
+  var pages = trPdfPages(), enc = new TextEncoder(), parts = [], off = 0, offs = [];
+  function add(d){ var b = typeof d === "string" ? enc.encode(d) : d; parts.push(b); off += b.length; }
+  function b64(u){ var bin = atob(u.split(",")[1]), a = new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) a[i] = bin.charCodeAt(i); return a; }
+  var n = pages.length, kids = [];
+  for(var i=0;i<n;i++) kids.push((3 + i*3)+" 0 R");
+  add("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  offs[1] = off; add("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  offs[2] = off; add("2 0 obj\n<< /Type /Pages /Kids ["+kids.join(" ")+"] /Count "+n+" >>\nendobj\n");
+  pages.forEach(function(cv, i){
+    var pid = 3 + i*3, cid = pid + 1, iid = pid + 2, img = b64(cv.toDataURL("image/jpeg", 0.9));
+    var cs = "q 595.28 0 0 841.89 0 0 cm /Im"+i+" Do Q";
+    offs[pid] = off; add(pid+" 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im"+i+" "+iid+" 0 R >> >> /Contents "+cid+" 0 R >>\nendobj\n");
+    offs[cid] = off; add(cid+" 0 obj\n<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream\nendobj\n");
+    offs[iid] = off; add(iid+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+cv.width+" /Height "+cv.height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+img.length+" >>\nstream\n"); add(img); add("\nendstream\nendobj\n");
+  });
+  var total = 3 + n*3, xref = off, xr = "xref\n0 "+total+"\n0000000000 65535 f \n";
+  for(var k=1;k<total;k++) xr += ("0000000000"+offs[k]).slice(-10)+" 00000 n \n";
+  add(xr+"trailer\n<< /Size "+total+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF");
+  return new Blob(parts, {type:"application/pdf"});
+}
+var TR_LAT = {α:"a",β:"v",γ:"g",δ:"d",ε:"e",ζ:"z",η:"i",θ:"th",ι:"i",κ:"k",λ:"l",μ:"m",ν:"n",ξ:"x",ο:"o",π:"p",ρ:"r",σ:"s",ς:"s",τ:"t",υ:"y",φ:"f",χ:"ch",ψ:"ps",ω:"o"};
+function trLatin(s){ return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[α-ω]/g, function(ch){ return TR_LAT[ch]||""; }); }
+function trPdfName(){ var c = trLatin(trVal("cust")||"pelatis").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,30) || "pelatis"; var d = TR.date; return "Texniki_ekthesi_"+c+"_"+d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)+".pdf"; }
+function trMsg(t){ var m = document.getElementById("tr_sendmsg"); if(m){ m.textContent = t; m.classList.add("on"); } }
+function trPdfOpen(){
+  trSaveTech(); var b = trPdfBlob(), u = URL.createObjectURL(b), a = document.createElement("a");
+  a.href = u; a.download = trPdfName(); a.target = "_blank"; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(u); }, 60000);
+}
+function trPhoneIntl(p){ var d = String(p||"").replace(/\D/g,""); if(/^00/.test(d)) d = d.slice(2); if(/^(69|2)\d{8}$/.test(d)) d = "30"+d; return d; }
+function trSend(how){
+  trSaveTech();
+  var name = trPdfName(), blob = trPdfBlob(), file = null, txt = trPlain(), subj = "Τεχνική έκθεση – "+trDate();
+  try{ file = new File([blob], name, {type:"application/pdf"}); }catch(e){}
+  var appName = {wa:"WhatsApp", vb:"Viber", em:"Email (Mail/Gmail)"}[how];
+  // Κινητό: στέλνουμε το ίδιο το PDF – ανοίγει η λίστα εφαρμογών του κινητού
+  if(file && navigator.canShare && navigator.canShare({files:[file]})){
+    trMsg("Στη λίστα που άνοιξε πάτα «"+appName+"».");
+    navigator.share({files:[file], title:subj, text:"Τεχνική έκθεση"+(trVal("cust")?" – "+trVal("cust"):"")}).then(function(){ trMsg("✅ Στάλθηκε."); }, function(err){ if(err && err.name==="AbortError") trMsg("Η αποστολή ακυρώθηκε."); else trLinkSend(how, txt, subj, true); });
+    return;
+  }
+  trLinkSend(how, txt, subj, false);
+}
+// Υπολογιστής / χωρίς κοινοποίηση αρχείου: κατεβαίνει το PDF και ανοίγει η εφαρμογή με το κείμενο
+function trLinkSend(how, txt, subj, already){
+  if(!already) trPdfOpen();
+  var tel = trPhoneIntl(trVal("tel")), em = trVal("mail"), url;
+  if(how==="wa") url = "https://wa.me/"+(tel||"")+"?text="+encodeURIComponent(txt);
+  else if(how==="vb") url = "viber://forward?text="+encodeURIComponent(txt);
+  else url = "mailto:"+encodeURIComponent(em)+"?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(txt+"\n\n(Επισυνάπτεται η τεχνική έκθεση σε PDF.)");
+  trMsg("Το PDF κατέβηκε («"+trPdfName()+"»). Επισύναψέ το στο μήνυμα που άνοιξε.");
+  window.open(url, "_blank");
+}

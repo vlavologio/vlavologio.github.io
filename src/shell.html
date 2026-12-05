@@ -587,6 +587,17 @@ header::after{background:linear-gradient(90deg,var(--brn) 0 82%,var(--brr) 82%)!
 .ttile:active,.hacts button:active{transform:scale(.97)}
 .bt,.brandtile{transition:transform .12s}
 @media (prefers-reduced-motion:reduce){.bt,.brandtile{transition:none}}
+
+/* κάρτα αποτελέσματος – ίδιο στυλ με τις κάρτες άτλαντα */
+.res{padding:0;overflow:hidden;border-radius:20px;border:1px solid var(--line);border-left:1px solid var(--line)}
+.res .rhd{position:relative;padding:14px 14px 12px;background:var(--card2)}
+.res .rhd::before{content:"";position:absolute;left:0;top:14px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--kc,var(--brn))}
+.res .rh{margin-bottom:6px}
+.res .code{font-size:21px;padding:3px 11px;border-radius:9px}
+.res .rt{font-size:19px;font-weight:800;letter-spacing:-.3px;line-height:1.2;margin:0}
+.res .rbody{padding:12px 14px 12px}
+.res .rbody>.rs{margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+
 </style>
 <meta name="description" content="Κωδικοί βλαβών, λυχνίες, μετρήσεις και εργαλεία για τεχνικούς κλιματισμού – στα ελληνικά, από τα επίσημα service manuals. Δουλεύει και χωρίς internet.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Βλαβολόγιο Κλιματισμού">

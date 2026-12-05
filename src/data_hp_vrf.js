@@ -157,6 +157,7 @@ T.panasonic_aquarea = {
 };
 
 T.lg_therma = {
+  ch: true,  // η LG δείχνει τους κωδικούς ως CHxx
   name: "LG Therma V (μονομπλόκ/split)",
   exclusive: true,
   src: "LG Therma V installation & service manuals",
@@ -571,6 +572,7 @@ T.hr_me = {
   ]
 };
 T.hr_lg = {
+  ch: true,  // η LG δείχνει τους κωδικούς ως CHxx
   name: "LG Multi V Heat Recovery – HR unit",
   src: "LG Multi V5 service manual (heat recovery unit)",
   note: "Στο HR ισχύουν όλοι οι κωδικοί LG. Μετά από auto-pipe detection περίμενε 5′ και έλεγξε τη συνδεδεμένη ισχύ ανά θύρα.",

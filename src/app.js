@@ -516,7 +516,7 @@ var BNOTE = {
 function card(r, showPlat){
   var c = r.c, t = r.t, kd = kindOf(c[1]);
   return '<div class="res"'+(kd?' style="--kc:'+kd[1]+'"':'')+'>'+
-    '<div class="rh"><span class="codes">'+(t.tbl.lamps ? ledSym(c[0][0], t.tbl.lamps) : t.tbl.pat ? '<span class="code pat">'+esc(patSym(c[0][0], t.tbl.pat.labels))+'</span>' : c[0].map(function(k){return '<span class="code">'+esc(k)+'</span>';}).join(""))+'</span>'+
+    '<div class="rh"><span class="codes">'+(t.tbl.lamps ? ledSym(c[0][0], t.tbl.lamps) : t.tbl.pat ? '<span class="code pat">'+esc(patSym(c[0][0], t.tbl.pat.labels))+'</span>' : c[0].map(function(k){return '<span class="code">'+esc(chCode(t.tbl,k))+'</span>';}).join(""))+'</span>'+
     (showPlat?'<span class="plat">'+esc(PLAT[t.plat].name)+'</span>':(kd?'<span class="kind">'+esc(kd[0])+'</span>':''))+'</div>'+
     '<div class="rt">'+esc(c[1])+'</div>'+(/όχι βλάβη|δεν είναι βλάβη|κανονική λειτουργία|^κανονικ|κανονικό στο κρύο/i.test(c[1]+' '+(c[2]||'').slice(0,40)) ? '<div class="pver good">✅ Συνήθως <b>δεν είναι βλάβη εξαρτήματος</b> (κανονική λειτουργία, ειδοποίηση ή προσωρινή προστασία) – διάβασε την περιγραφή πριν αλλάξεις κάτι.</div>' : '')+(function(){ var vn = typeof verifNote==="function" ? verifNote(t.key, c[0]) : ""; return vn ? '<div class="vn">⚠️ <b>Μη επιβεβαιωμένο για Ελλάδα/Ευρώπη.</b> '+esc(vn)+'</div>' : ''; })()+(/_outled$|_multi_out$|_multiled$/.test(t.key) ? '' : behBox(t.plat, c[0]))+
     (c[4]?'<div class="rl">↔ '+esc(c[4])+'</div>':'')+
@@ -600,6 +600,10 @@ function renderCtx(){
   $("ctx").innerHTML = b ? badge(b.n,"sm")+'<span><b>'+esc(b.n)+'</b>'+(c?' · '+esc(c.label):'')+(S.oem && S.oem!=="__all" && !b.own && PLAT[S.oem]?' · '+esc(PLAT[S.oem].name):'')+'</span>' : '<span>Διάλεξε πρώτα μάρκα ↑</span>';
 }
 function renderResults(){
+  try{ var bq0 = brandObj(), lg0 = !!(bq0 && bq0.own==="lg"), qe = $("q"); var qp = $("qpre"), qv = String(qe.value).trim(); qp.hidden = !(lg0 && /^\d+$/.test(qv));
+    if(!qp.hidden){ var cx = (renderResults._c || (renderResults._c = document.createElement("canvas"))).getContext("2d"), cs = getComputedStyle(qe); cx.font = cs.fontWeight+" "+cs.fontSize+" "+cs.fontFamily;
+      var tw = cx.measureText(qv).width + qv.length*parseFloat(cs.letterSpacing||0), pw = cx.measureText("CH").width + 2*parseFloat(cs.letterSpacing||0);
+      qp.style.left = Math.max(8, qe.offsetLeft + qe.offsetWidth/2 - tw/2 - pw - 2)+"px"; } qe.placeholder = lg0 ? "Κωδικός (π.χ. CH05 ή 5) ή λέξη" : "Κωδικός βλάβης ή λέξη"; }catch(x){}
   var out = $("results"); var b = brandObj();
   if(S.src==="parts"){ renderParts(); return; }
   if(S.src==="sym"){ renderSym(); return; }
@@ -657,7 +661,7 @@ function renderResults(){
   tabs.forEach(function(t){ if(seen[t.key]) return; seen[t.key]=1;
     nh += '<details class="note allc"'+(!q && ntab===1?' open':'')+'><summary>'+esc(t.tbl.name)+' ('+t.tbl.codes.length+' κωδικοί)</summary>'+
       '<p>'+esc(t.tbl.note)+'</p>'+(OUTNOTE[t.key]?'<p>📟 '+esc(OUTNOTE[t.key])+'</p>':'')+'<p class="small">Πηγή: '+esc(t.tbl.src)+'</p>'+(t.tbl.chk?'<p class="small chk">✔ Έλεγχος: '+esc(t.tbl.chk)+'</p>':'')+
-      '<div class="all">'+t.tbl.codes.map(function(c){return '<div class="ar" data-q="'+esc(c[0][0])+'"><span class="code">'+esc(c[0].join(" / "))+'</span> '+esc(c[1])+'</div>';}).join("")+'</div></details>';
+      '<div class="all">'+t.tbl.codes.map(function(c){return '<div class="ar" data-q="'+esc(c[0][0])+'"><span class="code">'+esc(c[0].map(function(k){ return chCode(t.tbl,k); }).join(" / "))+'</span> '+esc(c[1])+'</div>';}).join("")+'</div></details>';
   });
   $("notes").innerHTML = nh;
 }
@@ -1173,10 +1177,12 @@ function modelDiag(part){
   MODELDIAG.forEach(function(e){ if(!r && e.part===part && k && e.re.test(k)) r = e; });
   return r;
 }
+// LG: ο κωδικός φαίνεται όπως στην οθόνη της μονάδας (CH05, CH60, CH230)
+function chCode(tb, k){ k = String(k); return tb && tb.ch && /^\d+$/.test(k) ? "CH"+(k.length < 2 ? "0"+k : k) : k; }
 function focusHead(){
   var f = S.focus, b = brandObj(), P = partById(S.part);
   var pl = partPlats(), plat = pl.length===1 ? PLAT[pl[0]].name : "";
-  return '<div class="focus"><div class="fz1">🎯 Κωδικός <span class="code">'+esc(f.code)+'</span> – '+esc(f.title)+'</div>'+
+  return '<div class="focus"><div class="fz1">🎯 Κωδικός <span class="code">'+esc(chCode({ch: !!(b && b.own==="lg")}, f.code))+'</span> – '+esc(f.title)+'</div>'+
     '<div class="small">'+(b?esc(b.n):'')+(S.model?' · '+esc(mkey(S.model)):'')+(plat && b && !b.own?' · εργοστάσιο '+esc(plat):'')+'</div>'+
     '<div class="fzb"><button class="mini" id="fzback">← Πίσω στον κωδικό</button><button class="mini" id="fzall">Όλα τα εξαρτήματα</button></div></div>';
 }

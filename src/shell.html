@@ -576,6 +576,17 @@ header::after{background:linear-gradient(90deg,var(--lo),var(--mid) 50%,var(--hi
 .hero::before,.thead::before{content:"";position:absolute;right:-30px;top:-30px;width:150px;height:150px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-50%20-50%20100%20100%22%20fill%3D%22none%22%20stroke%3D%22%23C9D3DE%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%3E%3Cg%20transform%3D%22rotate%280%29%22%3E%3Cpath%20d%3D%22M0%20-14V-46M0%20-30l-9%20-9M0%20-30l9%20-9M0%20-40l-6%20-6M0%20-40l6%20-6%22/%3E%3C/g%3E%3Cg%20transform%3D%22rotate%2845%29%22%3E%3Cpath%20d%3D%22M0%20-14V-46M0%20-30l-9%20-9M0%20-30l9%20-9M0%20-40l-6%20-6M0%20-40l6%20-6%22/%3E%3C/g%3E%3Cg%20transform%3D%22rotate%2890%29%22%3E%3Cpath%20d%3D%22M0%20-14V-46M0%20-30l-9%20-9M0%20-30l9%20-9M0%20-40l-6%20-6M0%20-40l6%20-6%22/%3E%3C/g%3E%3Cg%20transform%3D%22rotate%28135%29%22%3E%3Cpath%20d%3D%22M0%20-14V-46M0%20-30l-9%20-9M0%20-30l9%20-9M0%20-40l-6%20-6M0%20-40l6%20-6%22/%3E%3C/g%3E%3Cg%20transform%3D%22rotate%28180%29%22%3E%3Cpath%20d%3D%22M0%20-14V-46M0%20-30l-9%20-9M0%20-30l9%20-9M0%20-40l-6%20-6M0%20-40l6%20-6%22/%3E%3C/g%3E%3Cg%20transform%3D%22rotate%28225%29%22%3E%3Cpath%20d%3D%22M0%20-14V-46M0%20-30l-9%20-9M0%20-30l9%20-9M0%20-40l-6%20-6M0%20-40l6%20-6%22/%3E%3C/g%3E%3Cg%20transform%3D%22rotate%28270%29%22%3E%3Cpath%20d%3D%22M0%20-14V-46M0%20-30l-9%20-9M0%20-30l9%20-9M0%20-40l-6%20-6M0%20-40l6%20-6%22/%3E%3C/g%3E%3Cg%20transform%3D%22rotate%28315%29%22%3E%3Cpath%20d%3D%22M0%20-14V-46M0%20-30l-9%20-9M0%20-30l9%20-9M0%20-40l-6%20-6M0%20-40l6%20-6%22/%3E%3C/g%3E%3Ccircle%20r%3D%2213%22/%3E%3Cpath%20d%3D%22M-5%20-3a6.5%206.5%200%201%200%2010%200M0%20-8v6%22%20stroke%3D%22%23E5372C%22%20stroke-width%3D%223.5%22/%3E%3C/svg%3E") center/contain no-repeat;opacity:.09;pointer-events:none}
 .hero>*,.thead>*{position:relative}
 .atic{color:var(--brn)}
+#qpre{position:absolute;left:18px;top:50%;transform:translateY(-50%);font:800 26px ui-monospace,"SF Mono",Menlo,monospace;color:var(--dispx,#7FE7FF);opacity:.5;letter-spacing:1px;pointer-events:none;z-index:1}#qpre[hidden]{display:none}
+
+/* ---- ταυτότητα: γραμμές και τίτλοι στα χρώματα του λογότυπου ---- */
+header::after{background:linear-gradient(90deg,var(--brn) 0 82%,var(--brr) 82%)!important}
+#bnav button.on::after{background:linear-gradient(90deg,var(--brn) 0 70%,var(--brr) 70%)!important}
+.kbh,.lbl.sec{position:relative}
+.res{border-radius:20px}
+.res .code{box-shadow:inset 0 0 0 1px rgba(127,231,255,.15)}
+.ttile:active,.hacts button:active{transform:scale(.97)}
+.bt,.brandtile{transition:transform .12s}
+@media (prefers-reduced-motion:reduce){.bt,.brandtile{transition:none}}
 </style>
 <meta name="description" content="Κωδικοί βλαβών, λυχνίες, μετρήσεις και εργαλεία για τεχνικούς κλιματισμού – στα ελληνικά, από τα επίσημα service manuals. Δουλεύει και χωρίς internet.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Βλαβολόγιο Κλιματισμού">
@@ -628,7 +639,7 @@ header::after{background:linear-gradient(90deg,var(--lo),var(--mid) 50%,var(--hi
   <div class="search"><div class="ctx" id="ctx"></div>
     <div class="srcbox" id="srcbox"><button data-s="in"><i><svg class="ic"><use href="#i-code"/></svg></i>Κωδικός</button><button data-s="led"><i><svg class="ic"><use href="#i-led"/></svg></i>Λυχνίες εσωτ.</button><button data-s="out"><i><svg class="ic"><use href="#i-board"/></svg></i>Πλακέτα εξωτ.</button><button data-s="sym"><i><svg class="ic"><use href="#i-steth"/></svg></i>Συμπτώματα</button><button data-s="parts"><i><svg class="ic"><use href="#i-book"/></svg></i>Γνώσεις</button></div>
     <div class="sbox">
-      <input id="q" placeholder="Κωδικός βλάβης ή λέξη" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="search">
+      <span id="qpre" aria-hidden="true" hidden>CH</span><input id="q" placeholder="Κωδικός βλάβης ή λέξη" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="search">
       <button id="clr" aria-label="Καθαρισμός">✕</button>
     </div>
     <div class="recent" id="recent"></div>

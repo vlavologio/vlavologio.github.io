@@ -699,6 +699,7 @@ T.panasonic_split = {
 };
 
 T.lg_all = {
+  ch: true,  // η LG δείχνει τους κωδικούς ως CHxx
   name: "LG – Split, Multi & Multi V (εσωτερικοί/εξωτερικοί)",
   src: "LG service manuals (Single A, Multi V5) & LG support · Αισθητήρες διαρροής R32: LG – Multi V indoor installation manual MFL65003116 (R32 Leak Detection System) · LG service manual (πίνακας outdoor: 71) · LG support (lg.com): CH07 – διαφορετικές λειτουργίες σε μονάδες 2-σε-1 · LG support (lg.com): CH66/CH90–CH93 εγκατάσταση/test run, CH32/33/36/38/F4 ψυκτικό/συμπιεστής",
   note: "Ο κωδικός εμφανίζεται ως CHxx (π.χ. CH05) ή απλός αριθμός. Στην πλακέτα inverter της εξωτερικής: το κόκκινο LED αναβοσβήνει τις δεκάδες και το πράσινο τις μονάδες (π.χ. 21 = κόκκινο 2 φορές, πράσινο 1)· όταν αναβοσβήνουν μαζί, μετράνε εκατοντάδες. Σε Multi V το τρίτο ψηφίο δείχνει τη μονάδα: 211 = σφάλμα 21 στη master, 212 = slave1, 213 = slave2. Αισθητήρια: χώρου ~10 kΩ, σωλήνων ~5 kΩ @25°C (ανάλογα σειρά). Επικοινωνία: έλεγξε τάση στις κλέμες 3–4.",

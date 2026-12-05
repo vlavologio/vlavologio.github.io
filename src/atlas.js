@@ -2,7 +2,7 @@
 // Κάθε κάρτα: κεφαλίδα · σχέδιο με αριθμημένα σημεία · οθόνες πολυμέτρου · ✓/✗ · δέντρο ΝΑΙ/ΟΧΙ.
 var ATL_NO = {sensor:1, ipm:2, comp:3, fan:4, eev:5, fourway:6, cap:7, pswitch:8, pres:9};
 var ATL_IC = {sensor:"🌡️", ipm:"🔌", comp:"⚙️", fan:"🌀", eev:"🔧", fourway:"🔀", cap:"🔋", pswitch:"📈", pres:"📏"};
-function atlHdr(t, s, id){ return '<div class="athd"><div class="atic" aria-hidden="true">'+(ATL_IC[id]||'')+'</div><div><div class="att">'+esc(t)+'</div><div class="ats">'+esc(s)+'</div></div></div><div class="atbar"></div>'; }
+function atlHdr(t, s, id){ return '<div class="athd"><div class="atic" aria-hidden="true">'+(mini(id)||ATL_IC[id]||'')+'</div><div><div class="att">'+esc(t)+'</div><div class="ats">'+esc(s)+'</div></div></div><div class="atbar"></div>'; }
 function atlMeter(v, lab, st){ return '<div class="atm '+(st||'')+'"><div class="atlcd"><span>'+esc(v)+'</span></div><div class="atml">'+lab+'</div></div>'; }
 function atlOkBad(items){ return '<div class="atob">'+items.map(function(x){ return '<div class="'+(x[0]?'ok':'bad')+'"><b>'+(x[0]?'✓':'✗')+'</b><span>'+x[1]+'</span></div>'; }).join("")+'</div>'; }
 // δέντρο: [[ερώτηση, αποτέλεσμα στο ΟΧΙ, κακό(true)/καλό], ..., τελικό στο ΝΑΙ]
@@ -133,7 +133,7 @@ function atlFour(){
 }
 
 function atlasCard(id){
-  try{ return id==="sensor" ? atlSensor() : id==="ipm" ? atlIpm() : id==="comp" ? atlComp() : id==="fan" ? atlFan() : id==="eev" ? atlEev() : id==="fourway" ? atlFour() : id==="cap" ? atlCap() : id==="pswitch" ? atlPsw() : id==="pres" ? atlPres() : ''; }catch(e){ return ''; }
+  try{ return id==="sensor" ? atlSensor() : id==="ipm" ? atlIpm() : id==="comp" ? atlComp() : id==="fan" ? atlFan() : id==="eev" ? atlEev() : id==="fourway" ? atlFour() : id==="cap" ? atlCap() : id==="pswitch" ? atlPsw() : id==="pres" ? atlPres() : atlPlain(id); }catch(e){ return ''; }
 }
 
 // ---- 7. Πυκνωτής λειτουργίας ----
@@ -190,4 +190,12 @@ function atlPres(){
 function atlPresUpd(te, sh, tc, sc, st){
   function set(id, v, cls){ var e = $(id); if(!e) return; e.textContent = isNaN(v) ? '—' : (Math.round(v*10)/10).toFixed(1)+(id==='atp_tev'?' °C':' K'); var m = e.closest('.atm'); if(m) m.className = 'atm '+(isNaN(v)?'ok':cls); }
   try{ set('atp_tev', te, st.te); set('atp_shv', sh, st.sh); set('atp_scv', sc, st.sc); }catch(e){}
+}
+
+// Σελίδες χωρίς δική τους κάρτα: μικρή κεφαλίδα με εικόνα
+function atlPlain(id){
+  if(!MINI_P[id]) return '';
+  var P = typeof partById==="function" ? partById(id) : null; if(!P) return '';
+  var nm = String(P.name), m = nm.match(/^(.*?)\s*[(:]\s*(.*?)\)?$/);
+  return '<section class="atcard atplain" id="atl_'+id+'">'+atlHdr(m?m[1]:nm, m?m[2]:'', id)+'</section>';
 }

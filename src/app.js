@@ -524,7 +524,7 @@ function card(r, showPlat){
   return '<div class="res"'+(kd?' style="--kc:'+kd[1]+'"':'')+'><div class="rhd">'+
     '<div class="rh"><span class="codes">'+(t.tbl.lamps ? ledSym(c[0][0], t.tbl.lamps) : t.tbl.pat ? '<span class="code pat">'+esc(patSym(c[0][0], t.tbl.pat.labels))+'</span>' : c[0].map(function(k){return '<span class="code">'+esc(chCode(t.tbl,k))+'</span>';}).join(""))+'</span>'+
     (showPlat?'<span class="plat">'+esc(PLAT[t.plat].name)+'</span>':(kd?'<span class="kind">'+esc(kd[0])+'</span>':''))+'</div>'+
-    '<div class="rt">'+esc(c[1])+'</div></div><div class="atbar"></div><div class="rbody">'+(/όχι βλάβη|δεν είναι βλάβη|κανονική λειτουργία|^κανονικ|κανονικό στο κρύο/i.test(c[1]+' '+(c[2]||'').slice(0,40)) ? '<div class="pver good">✅ Συνήθως <b>δεν είναι βλάβη εξαρτήματος</b> (κανονική λειτουργία, ειδοποίηση ή προσωρινή προστασία) – διάβασε την περιγραφή πριν αλλάξεις κάτι.</div>' : '')+(function(){ var vn = typeof verifNote==="function" ? verifNote(t.key, c[0]) : ""; return vn ? '<div class="vn">⚠️ <b>Μη επιβεβαιωμένο για Ελλάδα/Ευρώπη.</b> '+esc(vn)+'</div>' : ''; })()+(/_outled$|_multi_out$|_multiled$/.test(t.key) ? '' : behBox(t.plat, c[0]))+
+    '<div class="rtw">'+(kd?mini(MINI_K[kd[0]],'rmi'):'')+'<div class="rt">'+esc(c[1])+'</div></div></div><div class="atbar"></div><div class="rbody">'+(/όχι βλάβη|δεν είναι βλάβη|κανονική λειτουργία|^κανονικ|κανονικό στο κρύο/i.test(c[1]+' '+(c[2]||'').slice(0,40)) ? '<div class="pver good">✅ Συνήθως <b>δεν είναι βλάβη εξαρτήματος</b> (κανονική λειτουργία, ειδοποίηση ή προσωρινή προστασία) – διάβασε την περιγραφή πριν αλλάξεις κάτι.</div>' : '')+(function(){ var vn = typeof verifNote==="function" ? verifNote(t.key, c[0]) : ""; return vn ? '<div class="vn">⚠️ <b>Μη επιβεβαιωμένο για Ελλάδα/Ευρώπη.</b> '+esc(vn)+'</div>' : ''; })()+(/_outled$|_multi_out$|_multiled$/.test(t.key) ? '' : behBox(t.plat, c[0]))+
     (c[4]?'<div class="rl">↔ '+esc(c[4])+'</div>':'')+
     (function(){ var bo2=brandObj(), bn=bo2&&BNOTE[bo2.n]; var x=bn&&bn[t.plat]&&bn[t.plat][c[0][0]]; return x ? '<div class="vn">🏷️ <b>'+esc(bo2.n)+':</b> '+esc(x)+'</div>' : ''; })()+
     (c[2]?(function(){ var st=stepsOf(c[2]); return st ? '<div class="rd"><b>🔧 Τι ελέγχεις – με τη σειρά:</b><ol class="steps">'+st.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol></div>' : '<div class="rd"><b>🔧 Τι ελέγχεις:</b> '+esc(c[2])+'</div>'; })():'')+
@@ -1232,14 +1232,14 @@ function renderParts(){
     return;
   }
   var TOOL_SUB = {pipe:["Σωληνόγραμμα VRF","διατομές, κιτ, φρέον – κατά manual"], duct:["Κανάλια καναλάτου","διάμετροι, στόμια, θόρυβος dB(A)"], pres:["Πιέσεις φρέον","υπερθέρμανση / υπόψυξη"], pt:["Πίνακας P/T","στοιχεία ψυκτικών"], charge:["Επιπλέον φρέον","για μακριές σωληνώσεις"], fgas:["F-gas","πόσο συχνά έλεγχος διαρροής"], air:["Αέρας","ΔT & σημείο δρόσου"], conv:["Μετατροπές","bar/psi · °C/°F · BTU/kW"], inst:["Σωλήνες & καλώδια","ανά μοντέλο"]};
-  var pcb = function(p){ return '<button class="pc'+(S.part===p.id?' on':'')+'" data-pc="'+p.id+'">'+p.icon+' '+esc(p.name)+'</button>'; };
+  var pcb = function(p){ return '<button class="pc'+(S.part===p.id?' on':'')+'" data-pc="'+p.id+'">'+(mini(p.id,'pcm')||p.icon)+' '+esc(p.name)+'</button>'; };
   var isTool = function(p){ return typeof TOOL_IDS!=="undefined" && TOOL_IDS.indexOf(p.id)>=0; };
   var cp0 = partById(S.part); if(cp0) S.pmode = isTool(cp0) ? "tools" : "kb";
   var h = "";
   if(S.pmode==="tools"){
     var tl = PARTS.filter(isTool).sort(function(a,b){ return TOOL_IDS.indexOf(a.id)-TOOL_IDS.indexOf(b.id); });
     if(!cp0) h += '<div class="thead"><div class="tkick">Για τεχνικούς σέρβις</div><div class="ttitle">Εργαλεία & υπολογισμοί</div><div class="tsub">Από τα επίσημα manuals – σωστά νούμερα, όχι στο περίπου.</div></div><div class="tgrid" id="toolsgrp">'+tl.map(function(p){ var nm = String(p.name), m = nm.match(/^(.*?)(?:\s*[(–-]\s*(.*?)\)?)?$/), t1 = (TOOL_SUB[p.id]||[])[0] || (m?m[1]:nm), t2 = (TOOL_SUB[p.id]||[])[1] || (m&&m[2]?m[2]:'');
-      return '<button class="ttile" data-pc="'+p.id+'"><span class="tico">'+p.icon+'</span><span class="tt1">'+esc(t1)+'</span>'+(t2?'<span class="tt2">'+esc(t2)+'</span>':'')+'</button>'; }).join("")+'</div>';
+      return '<button class="ttile" data-pc="'+p.id+'"><span class="tico">'+(mini(p.id)||p.icon)+'</span><span class="tt1">'+esc(t1)+'</span>'+(t2?'<span class="tt2">'+esc(t2)+'</span>':'')+'</button>'; }).join("")+'</div>';
     else h += '<div class="pchips" id="toolsgrp">'+tl.map(pcb).join("")+'</div>';
   } else {
   h += '<div class="kbh">📚 Τράπεζα γνώσεων</div><div class="small" style="margin:-4px 2px 10px">Οδηγοί πολυμέτρου, μετρήσεις εξαρτημάτων, πιέσεις. Για να ελέγξεις μια βλάβη, ξεκίνα από τον κωδικό – θα σε φέρει εδώ μόνο με ό,τι χρειάζεσαι.</div><div class="pbox"><label class="lbl">Μοντέλο κλιματιστικού (ταμπελάκι)</label>'+

@@ -30,3 +30,32 @@ var MINI_P = {
 // είδος βλάβης → εικόνα
 var MINI_K = {"Επικοινωνία":"comm","Αισθητήριο":"sensor","Ψυκτικό / πίεση":"pswitch","Ανεμιστήρας":"fan","Ηλεκτρικό / inverter":"elec","Πλακέτα":"board","Νερό / αποχέτευση":"water","Προστασία":"protect"};
 function mini(id, cls){ var p = MINI_P[id]; return p ? '<svg class="mpic'+(cls?' '+cls:'')+'" viewBox="0 0 48 48" aria-hidden="true" focusable="false">'+p+'</svg>' : ''; }
+// επιπλέον εικόνες για συμπτώματα και αρχική
+(function(){
+  var X = {
+    snow: '<path d="M24 5v38M7.5 14.5l33 19M7.5 33.5l33-19" class="mrs2"/><path d="M19 8l5 4 5-4M19 40l5-4 5 4" class="mrs2"/>',
+    outoff: '<rect x="6" y="12" width="36" height="26" rx="4" class="mf"/><circle cx="19" cy="25" r="8" class="mg"/><path d="M33 18v14" class="ms"/><path d="M9 41L41 9" class="mrs"/>',
+    ice: '<path d="M24 4l17 10v20L24 44 7 34V14Z" class="mice"/><path d="M24 4v40M7 14l34 20M41 14L7 34" class="mw"/>',
+    plug: '<rect x="14" y="14" width="20" height="16" rx="4" class="mn"/><path d="M19 14V5M29 14V5" class="mcu"/><path d="M24 30v6c0 5-6 5-6 9" class="mrs"/>',
+    cycle: '<path d="M38 20A15 15 0 0 0 11 15M10 28a15 15 0 0 0 27 5" class="mrs2"/><path d="M11 6v9h9M37 42v-9h-9" class="mrs"/>',
+    smell: '<path d="M14 42c-4-6 4-10 0-16s4-10 0-16M24 42c-4-6 4-10 0-16s4-10 0-16M34 42c-4-6 4-10 0-16s4-10 0-16" class="mgs"/>',
+    noise: '<path d="M6 18h8l10-9v30l-10-9H6Z" class="mn"/><path d="M30 17a9 9 0 0 1 0 14M35 12a16 16 0 0 1 0 24" class="mrs"/>',
+    stop: '<circle cx="24" cy="24" r="18" class="mr"/><path d="M14 24h20" class="mw2"/>',
+    remotec: '<rect x="15" y="4" width="18" height="40" rx="6" class="mn"/><rect x="19" y="9" width="10" height="8" rx="1.5" class="mlcd"/><circle cx="24" cy="26" r="3" class="mr"/>',
+    brain: '<rect x="8" y="10" width="32" height="28" rx="4" class="mgreen"/><rect x="17" y="17" width="14" height="14" rx="2" class="mn"/><path d="M17 21h-5M17 27h-5M31 21h5M31 27h5M21 17v-5M27 17v-5M21 31v5M27 31v5" class="mw"/>',
+    dial: '<circle cx="24" cy="24" r="17" class="mf"/><circle cx="24" cy="24" r="9" class="mn"/><path d="M24 24l5-5" class="mw2"/><path d="M24 4v4M44 24h-4M4 24h4" class="ms"/>',
+    book: '<path d="M6 10c7-3 13-2 18 2v28c-5-4-11-5-18-2Z" class="mbl"/><path d="M42 10c-7-3-13-2-18 2v28c5-4 11-5 18-2Z" class="mbl2"/>',
+    camera: '<rect x="5" y="14" width="38" height="26" rx="5" class="mn"/><rect x="16" y="9" width="14" height="7" rx="2" class="mn"/><circle cx="24" cy="27" r="8" class="mlcd"/><circle cx="24" cy="27" r="4" class="mn"/><circle cx="37" cy="20" r="2" class="mr"/>',
+    plus: '<rect x="6" y="6" width="36" height="36" rx="10" class="mgreenf"/><path d="M24 15v18M15 24h18" class="mw2"/>',
+    bell: '<path d="M12 34V22a12 12 0 0 1 24 0v12l4 4H8Z" class="mamber"/><circle cx="24" cy="41" r="4" class="mr"/><rect x="22" y="5" width="4" height="5" rx="2" class="mamber"/>',
+    thermo: '<rect x="20" y="5" width="8" height="27" rx="4" class="mf"/><circle cx="24" cy="36" r="7" class="mr"/><rect x="22.5" y="14" width="3" height="20" rx="1.5" class="mrr"/>'
+  };
+  for(var k in X) MINI_P[k] = X[k];
+})();
+var EMO_PIC = {"❄️":"snow","❄":"snow","🔇":"outoff","⚡":"elec","💧":"water","🧊":"ice","🔌":"plug","🔁":"cycle","👃":"smell","🌡️":"thermo","🌡":"thermo","🔊":"noise","⛔":"stop","🌀":"fan","🎛️":"remotec","🧠":"brain","📖":"book","📘":"book","🧭":"pipe","📷":"camera","➕":"plus","🔔":"bell"};
+// «❄️ Κείμενο» → εικόνα + κείμενο (escaped)
+function epic(txt, cls){
+  var s = String(txt), m = s.match(/^(\S+)\s+([\s\S]*)$/);
+  if(m && EMO_PIC[m[1]]) return mini(EMO_PIC[m[1]], 'epic'+(cls?' '+cls:''))+'<span>'+esc(m[2])+'</span>';
+  return esc(s);
+}

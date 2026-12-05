@@ -355,7 +355,7 @@ document.addEventListener("change", function(e){
 S.dt = null; // {t:key, path:[nodeIds]}
 function dtreeHtml(){
   if(typeof DTREE==="undefined") return "";
-  if(!S.dt) return '<div class="dtw"><div class="lbl" style="margin-top:0">🧭 Οδηγός βήμα-βήμα (χωρίς κωδικό)</div><div class="chips">'+Object.keys(DTREE).map(function(k){ return '<button class="chip" data-dtstart="'+k+'">'+esc(DTREE[k].t)+'</button>'; }).join("")+'</div></div>';
+  if(!S.dt) return '<div class="dtw"><div class="lbl" style="margin-top:0">🧭 Οδηγός βήμα-βήμα (χωρίς κωδικό)</div><div class="chips">'+Object.keys(DTREE).map(function(k){ return '<button class="chip pchip" data-dtstart="'+k+'">'+epic(DTREE[k].t)+'</button>'; }).join("")+'</div></div>';
   var tr = DTREE[S.dt.t], id = S.dt.path[S.dt.path.length-1], nd = tr.n[id];
   if(nd.go){ S.dt = {t:nd.go, path:[DTREE[nd.go].start]}; return dtreeHtml(); }
   var h = '<div class="dtw"><div class="dthead"><b>'+esc(tr.t)+'</b><span class="small">βήμα '+S.dt.path.length+'</span></div>';

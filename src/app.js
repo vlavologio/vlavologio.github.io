@@ -1052,7 +1052,7 @@ document.addEventListener("change", function(e){ if(e.target.classList && e.targ
 
 // ===== Συμπτώματα & οδηγός πολύμετρου =====
 function mmGuide(open){
-  return '<details class="mmg"'+(open?' open':'')+'><summary>📘 Πρώτη φορά με πολύμετρο; Διάβασε εδώ (1 λεπτό)</summary>'+MMGUIDE.map(function(g){ return '<div class="psec"><div class="pst">'+esc(g[0])+'</div><div class="psb">'+esc(g[1])+'</div></div>'; }).join("")+'</details>';
+  return '<details class="mmg"'+(open?' open':'')+'><summary>'+epic('📘 Πρώτη φορά με πολύμετρο; Διάβασε εδώ (1 λεπτό)')+'</summary>'+MMGUIDE.map(function(g){ return '<div class="psec"><div class="pst">'+esc(g[0])+'</div><div class="psb">'+esc(g[1])+'</div></div>'; }).join("")+'</details>';
 }
 function renderSym(){
   $("notes").innerHTML = "";
@@ -1067,7 +1067,7 @@ function renderSym(){
   h += dtreeHtml();
   h += '<div class="small info">🩺 Το μηχάνημα έχει πρόβλημα αλλά δεν βγάζει κωδικό; Διάλεξε τι βλέπεις. Οι αιτίες είναι με σειρά πιθανότητας – ξεκίνα από πάνω.</div>';
   h += SYMPTOMS.map(function(s,i){
-    return '<details class="sym"'+(S.sym===i?' open':'')+' data-sym="'+i+'"><summary>'+esc(s[0])+'</summary><ol class="steps">'+
+    return '<details class="sym"'+(S.sym===i?' open':'')+' data-sym="'+i+'"><summary>'+epic(s[0])+'</summary><ol class="steps">'+
       s[1].map(function(c){ var p=c[2]?partById(c[2]):null; return '<li><b>'+esc(c[0])+'</b><div>'+esc(c[1])+'</div>'+(p?'<button class="plk" data-gopart="'+p.id+'">'+p.icon+' Πώς μετράω: '+esc(p.name)+'</button>':'')+'</li>'; }).join("")+
       '</ol></details>';
   }).join("");

@@ -188,7 +188,7 @@ function heroHtml(){
   var tip = HERO_TIPS[Math.floor(d.getTime()/864e5) % HERO_TIPS.length];
   var st = hist.length ? '<div class="hstats"><span><b>'+fixed+'</b> βλάβες λύθηκαν</span><span><b>'+Object.keys(cust).length+'</b> πελάτες</span>'+(due?'<span style="border-color:var(--hot)"><b>'+due+'</b> συντηρήσεις</span>':'')+'</div>' : '';
   return '<p class="hg">'+g+' 👋</p><div class="hd">'+esc(ds.charAt(0).toUpperCase()+ds.slice(1))+' · τι έχουμε σήμερα;</div><div class="tbar"></div>'+st+
-    '<div class="hacts"><button data-hx="plate"><span class="hi">📷</span>Ταμπέλα</button><button data-hx="pipe"><span class="hi">🧭</span>Σωλήνες VRF</button><button data-hx="visit"><span class="hi">➕</span>Νέα επίσκεψη</button><button data-hx="maint"><span class="hi">🔔</span>Συντηρήσεις'+(due?'<span class="bd">'+due+'</span>':'')+'</button></div>'+
+    '<div class="hacts"><button data-hx="plate"><span class="hi">'+mini('camera')+'</span>Ταμπέλα</button><button data-hx="pipe"><span class="hi">'+mini('pipe')+'</span>Σωλήνες VRF</button><button data-hx="visit"><span class="hi">'+mini('plus')+'</span>Νέα επίσκεψη</button><button data-hx="maint"><span class="hi">'+mini('bell')+'</span>Συντηρήσεις'+(due?'<span class="bd">'+due+'</span>':'')+'</button></div>'+
     '<div class="htip"><span>'+tip[0]+'</span><span><b>Ήξερες ότι…</b> '+tip[1]+'</span></div>';
 }
 function heroRender(){

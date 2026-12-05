@@ -527,6 +527,48 @@ header::after{background:linear-gradient(90deg,var(--lo),var(--mid) 50%,var(--hi
 .ttile .tt2{font-size:12.5px;color:var(--muted);line-height:1.3}
 .ttile:first-child,.ttile:nth-child(2){min-height:124px}
 @media (prefers-reduced-motion:reduce){.ttile,.hero .hacts button{transition:none}}
+
+/* ---- Οπτικός άτλαντας ---- */
+.atcard{margin:12px 0;border-radius:20px;overflow:hidden;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh)}
+.athd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:14px 14px 12px;color:#fff;background:linear-gradient(rgba(140,190,255,.08) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(90deg,rgba(140,190,255,.08) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(160deg,#10284A,#0A1628 75%)}
+.att{font-size:22px;font-weight:800;letter-spacing:-.3px;line-height:1.1;text-transform:uppercase}
+.ats{font-size:13px;color:#AFC3DA;margin-top:4px;line-height:1.3}
+.attag{flex:none;background:linear-gradient(160deg,#FF9A2E,#F26A12);color:#fff;font-weight:800;font-size:11.5px;padding:5px 9px;border-radius:8px;letter-spacing:.3px}
+.atgrid{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;padding:12px 12px 0;align-items:start}
+.atfig{padding:12px 12px 0}.atgrid .atfig{padding:0}
+.atsvg{width:100%;height:auto;display:block;background:var(--card2);border-radius:14px}
+.atside{display:flex;flex-direction:column;gap:8px}
+.atrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px 0}
+.atm{border-radius:12px;background:var(--card2);border:1px solid var(--line);padding:6px;text-align:center}
+.atlcd{background:#0E1F17;border-radius:8px;padding:6px 4px;box-shadow:inset 0 2px 6px rgba(0,0,0,.5)}
+.atlcd span{font-variant-numeric:tabular-nums;font-weight:800;font-size:19px;letter-spacing:.5px;color:#7CF0A6;text-shadow:0 0 8px rgba(124,240,166,.45)}
+.atm.bad .atlcd span{color:#FF7B85;text-shadow:0 0 8px rgba(255,123,133,.45)}.atm.warn .atlcd span{color:#FFC24D;text-shadow:0 0 8px rgba(255,194,77,.45)}
+.atml{font-size:11.5px;line-height:1.25;color:var(--text2);margin-top:5px}
+.attbl{display:grid;grid-template-columns:repeat(4,1fr);margin:10px 12px 0;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.attbl div{display:flex;flex-direction:column;align-items:center;padding:6px 2px}.attbl b{background:#10284A;color:#fff;width:100%;text-align:center;padding:4px 0;font-size:13px}.attbl span{font-weight:800;font-size:14px;padding-top:4px}
+.atleg{columns:2;gap:14px;margin:10px 14px 0;padding-left:20px;font-size:12.5px;color:var(--text2)}.atleg li{margin:2px 0}
+.atsubh{margin:12px 12px 0;font-weight:800;font-size:14px}
+.atob{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 12px 0}
+.atob div{display:flex;gap:7px;align-items:flex-start;padding:8px;border-radius:12px;font-size:12.5px;line-height:1.3}.atob b{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px}
+.atob .ok{background:var(--okbg)}.atob .ok b{background:#22A867}.atob .bad{background:var(--badbg)}.atob .bad b{background:#E5484D}
+.attree{margin:12px 12px 0;display:flex;flex-direction:column;align-items:stretch}
+.atq{display:grid;grid-template-columns:1.25fr 1fr;gap:8px;align-items:center}
+.atqq{background:var(--card2);border:1.5px solid #2D5B92;border-radius:12px;padding:8px 10px;font-size:13px;font-weight:700;line-height:1.3}.atqq small{font-weight:500;color:var(--muted)}
+.atno{display:flex;align-items:center;gap:6px;font-size:12.5px}.atno i{font-style:normal;font-weight:800;font-size:11px;background:#10284A;color:#fff;border-radius:6px;padding:2px 6px;flex:none}
+.atno span{padding:7px 9px;border-radius:10px;font-weight:700;line-height:1.25}.atno .bad{background:var(--badbg);color:var(--bad,#C62F3A)}.atno .ok{background:var(--okbg);color:var(--ok,#1E8A57)}.atno .warn{background:var(--hotbg,rgba(255,178,63,.14));color:#B25E00}.atchipt.dk{fill:#111}
+.atyes{font-size:11px;font-weight:800;color:var(--muted);padding:3px 0 3px 14px}
+.atfin{background:var(--okbg);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:700}
+.atfoot{margin:12px 0 0;padding:10px 14px 12px;font-size:12.5px;color:var(--text2);background:var(--card2);border-top:1px solid var(--line)}
+.atpcb{fill:#17694A;stroke:#0F4D35;stroke-width:2}.atpcbh{fill:#0F4D35}.atfuse{fill:#E9EEF2;stroke:#9AA8B3}.atwire2{stroke:#9AA8B3;stroke-width:2}
+.atchip{fill:#1B1F24;stroke:#000}.atchipt{fill:#fff;font-size:11px;font-weight:800}.atcoil{fill:#B8692E;stroke:#7A3F14;stroke-width:3}
+.atcap{fill:#2C5FA8;stroke:#1C3F73;stroke-width:2}.atcapx{stroke:#C9D6E8;stroke-width:2}.atsink{fill:#BFC7CF;stroke:#8C969F}.atfin{stroke:#8C969F;stroke-width:3}.atleg2{stroke:#C9CFD5;stroke-width:2}
+.atu{fill:#D9363E}.atv{fill:#E9ECEF;stroke:#999}.atv+text,.atv~text{fill:#111}.atw{fill:#2B6FD6}.atconn{fill:#F3F1E8;stroke:#B9B39A}
+.atpin circle{fill:#F26A12;stroke:#fff;stroke-width:2}.atpin text{fill:#fff;font-size:12px;font-weight:800}
+.atax{stroke:var(--muted);stroke-width:1.5}.atxt{fill:var(--muted);font-size:11px;font-weight:700}.atcurve{stroke:#2F7FE0;stroke-width:3}.atdot{fill:#F26A12;stroke:#fff;stroke-width:2}.atlab{fill:var(--text);font-size:10.5px;font-weight:700}
+.atrail{stroke:#F26A12;stroke-width:3}.atpn{fill:#F26A12;font-size:14px;font-weight:800}.atwire{stroke:var(--text2);stroke-width:2}.atwirek{stroke:#F26A12;stroke-width:3}.atdio{fill:var(--text2)}
+.atcomp{fill:#2A3540;stroke:#0E1418;stroke-width:3}.atcompi{fill:#3A4753}.atres{stroke:#FFC24D;stroke-width:3;stroke-dasharray:5 4}.atblade{stroke:#8FA2B1;stroke-width:9;stroke-linecap:round}
+.atwirec{stroke-width:4}.atcoilb{fill:#2A3540;stroke:#0E1418;stroke-width:2}.atvalve{fill:#C88A4A;stroke:#8A5A28;stroke-width:2}
+@media (max-width:380px){.atgrid{grid-template-columns:1fr}.atside{flex-direction:row}.atside .atm{flex:1}.atob{grid-template-columns:1fr}}
 </style>
 <meta name="description" content="Κωδικοί βλαβών, λυχνίες, μετρήσεις και εργαλεία για τεχνικούς κλιματισμού – στα ελληνικά, από τα επίσημα service manuals. Δουλεύει και χωρίς internet.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Βλαβολόγιο Κλιματισμού">

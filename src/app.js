@@ -708,7 +708,7 @@ function sensList(){
   return {L:L, src:src};
 }
 function calcSens(){
-  var box = $("pcalc"); if(!box) return;
+  var box = $("pcalc"); if(!box) return; if(typeof atlSensUpd==="function") atlSensUpd();
   var sl = sensList(), i = +($("psel").value||0), it = sl.L[i] || sl.L[0];
   var T = parseFloat(String($("ptemp").value).replace(",",".")), M = parseFloat(String($("pmeas").value).replace(",","."));
   if(isNaN(T)){ box.innerHTML='<div class="small">Γράψε θερμοκρασία.</div>'; return; }
@@ -1240,6 +1240,7 @@ function renderParts(){
   else {
     h += '<div id="ptop"></div>';
     if(!isTool(P)) h += '<div class="pwarn">⚡ Πριν ακουμπήσεις: κλείσε ρεύμα, περίμενε 5–10′ να αδειάσουν οι πυκνωτές της πλακέτας (μέτρα DC < 5V). Μετρήσεις «με ρεύμα» μόνο με μονωμένους ακροδέκτες.</div>';
+    if(typeof atlasCard==="function") h += atlasCard(P.id);
     if(P.id==="fan"||P.id==="comp"||P.id==="cap") h += invNote();
     var cmp = P.id==="pipe" || P.id==="duct"; if(!cmp) h += ruleBox(P.id);
     if(P.id==="fan") h += '<div id="fanw">'+fanWizard()+'</div>';

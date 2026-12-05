@@ -1,0 +1,136 @@
+// ===== Οπτικός άτλαντας: κάρτες εξαρτημάτων (δικά μας σχέδια SVG, τιμές από τα δεδομένα του βλαβολογίου) =====
+// Κάθε κάρτα: κεφαλίδα · σχέδιο με αριθμημένα σημεία · οθόνες πολυμέτρου · ✓/✗ · δέντρο ΝΑΙ/ΟΧΙ.
+var ATL_NO = {sensor:1, ipm:2, comp:3, fan:4, eev:5, fourway:6};
+function atlHdr(t, s, id){ return '<div class="athd"><div><div class="att">'+esc(t)+'</div><div class="ats">'+esc(s)+'</div></div><span class="attag">ΚΑΡΤΑ '+(ATL_NO[id]||'')+'</span></div>'; }
+function atlMeter(v, lab, st){ return '<div class="atm '+(st||'')+'"><div class="atlcd"><span>'+esc(v)+'</span></div><div class="atml">'+lab+'</div></div>'; }
+function atlOkBad(items){ return '<div class="atob">'+items.map(function(x){ return '<div class="'+(x[0]?'ok':'bad')+'"><b>'+(x[0]?'✓':'✗')+'</b><span>'+x[1]+'</span></div>'; }).join("")+'</div>'; }
+// δέντρο: [[ερώτηση, αποτέλεσμα στο ΟΧΙ, κακό(true)/καλό], ..., τελικό στο ΝΑΙ]
+function atlTree(rows, fin){ return '<div class="attree">'+rows.map(function(r){ return '<div class="atq"><div class="atqq">'+r[0]+'</div><div class="atno"><i>ΟΧΙ</i><span class="'+(r[2]?'bad':'warn')+'">'+r[1]+'</span></div></div><div class="atyes">ΝΑΙ ↓</div>'; }).join("")+'<div class="atfin">'+fin+'</div></div>'; }
+function atlLeg(items){ return '<ol class="atleg">'+items.map(function(x){ return '<li>'+x+'</li>'; }).join("")+'</ol>'; }
+function atlPin(x, y, n){ return '<g class="atpin"><circle cx="'+x+'" cy="'+y+'" r="11"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle">'+n+'</text></g>'; }
+function atlWrap(id, inner){ return '<section class="atcard" id="atl_'+id+'" aria-label="Οπτική κάρτα">'+inner+'</section>'; }
+
+// ---- 1. Αισθητήριο NTC: καμπύλη της μάρκας που διάλεξες ----
+function atlSensor(){
+  var sl = sensList(), i = 0; try{ var e = $("psel"); if(e) i = +e.value || 0; }catch(x){}
+  var it = sl.L[i] || sl.L[0]; if(!it) return '';
+  var Ts = [-10, 0, 25, 50], R = Ts.map(function(t){ return rAt(it.s, t); }), mx = R[0];
+  var W = 300, H = 150, X = function(t){ return 34 + (t+15)*(W-50)/75; }, Y = function(r){ return 16 + (1 - r/mx)*(H-40); };
+  var pts = []; for(var t = -12; t <= 58; t += 2) pts.push(X(t).toFixed(1)+','+Y(rAt(it.s, t)).toFixed(1));
+  var svg = '<svg viewBox="0 0 '+W+' '+H+'" class="atsvg" role="img" aria-label="Καμπύλη αντίστασης αισθητηρίου">'+
+    '<line x1="34" y1="'+(H-24)+'" x2="'+(W-8)+'" y2="'+(H-24)+'" class="atax"/><line x1="34" y1="10" x2="34" y2="'+(H-24)+'" class="atax"/>'+
+    '<text x="8" y="16" class="atxt">kΩ</text><text x="'+(W-22)+'" y="'+(H-8)+'" class="atxt">°C</text>'+
+    '<polyline points="'+pts.join(" ")+'" class="atcurve" fill="none"/>'+
+    Ts.map(function(t, k){ var x = X(t), y = Y(R[k]); var end = x > W-110; return '<circle cx="'+x+'" cy="'+y+'" r="5" class="atdot"/><text x="'+(end?x-8:x+8)+'" y="'+(y-8)+'"'+(end?' text-anchor="end"':'')+' class="atlab">'+t+'°C · '+fmtk(R[k])+' kΩ</text>'; }).join("")+'</svg>';
+  var r25 = rAt(it.s, 25);
+  return atlWrap('sensor', atlHdr('Αισθητήριο NTC', it.lab+(it.s.ok?' · από πίνακα manual':' · τυπική καμπύλη'), 'sensor')+
+    '<div class="atgrid"><div class="atfig">'+svg+'</div><div class="atside">'+
+      atlMeter(fmtk(r25)+' kΩ', 'στους 25°C (±'+it.s.tol+'%)', 'ok')+atlMeter('OL', 'κομμένο καλώδιο', 'bad')+atlMeter('0.0 Ω', 'βραχυκύκλωμα', 'bad')+'</div></div>'+
+    '<div class="attbl">'+Ts.map(function(t, k){ return '<div><b>'+t+'°C</b><span>'+fmtk(R[k])+' kΩ</span></div>'; }).join("")+'</div>'+
+    atlTree([['Ταιριάζει η αντίσταση με τον πίνακα; <small>(ρεύμα κλειστό, φίσα έξω)</small>','Αλλαγή αισθητηρίου',false],
+             ['Κουνώντας το καλώδιο μένει σταθερή;','Κομμένο καλώδιο / φίσα',false],
+             ['Έχει τάση η φίσα της πλακέτας; <small>(με ρεύμα, ανάμεσα σε 0 και 5 V)</small>','Πλακέτα',true]],
+            '✓ Αισθητήριο και πλακέτα εντάξει → ξαναδές τον κωδικό: μπορεί να δείχνει πραγματική θερμοκρασία εκτός ορίων (π.χ. βρώμικο στοιχείο, λίγο φρέον).')+
+    '<div class="atfoot">Κανόνας: πρώτα το φθηνό εξάρτημα, μετά η πλακέτα. Μέτρα και τη θερμοκρασία δίπλα στο αισθητήριο.</div>');
+}
+function atlSensUpd(){ var el = document.getElementById("atl_sensor"); if(el){ var d = document.createElement("div"); d.innerHTML = atlSensor(); if(d.firstChild) el.replaceWith(d.firstChild); } }
+
+// ---- 2. Πλακέτα inverter: χάρτης σημείων + IPM ----
+function atlIpm(){
+  var b = '<svg viewBox="0 0 320 210" class="atsvg" role="img" aria-label="Σχέδιο πλακέτας inverter με αριθμημένα σημεία">'+
+    '<rect x="8" y="8" width="304" height="194" rx="10" class="atpcb"/>'+
+    // ασφάλεια
+    '<rect x="22" y="26" width="34" height="12" rx="6" class="atfuse"/><line x1="26" y1="32" x2="52" y2="32" class="atwire2"/>'+
+    // γέφυρα
+    '<rect x="70" y="20" width="34" height="34" rx="3" class="atchip"/><text x="87" y="41" text-anchor="middle" class="atchipt">~ +</text>'+
+    // πηνίο PFC
+    '<circle cx="40" cy="90" r="22" class="atcoil"/><circle cx="40" cy="90" r="9" class="atpcbh"/>'+
+    // πυκνωτές
+    '<circle cx="132" cy="40" r="20" class="atcap"/><path d="M122 40h20M132 30v20" class="atcapx"/><circle cx="178" cy="40" r="20" class="atcap"/><path d="M168 40h20M178 30v20" class="atcapx"/>'+
+    // IPM + ψύκτρα
+    '<rect x="206" y="18" width="94" height="112" rx="4" class="atsink"/>'+[0,1,2,3,4,5,6].map(function(k){ return '<line x1="'+(214+k*12)+'" y1="22" x2="'+(214+k*12)+'" y2="126" class="atfin"/>'; }).join("")+
+    '<rect x="110" y="80" width="80" height="44" rx="4" class="atchip"/><text x="150" y="107" text-anchor="middle" class="atchipt">IPM</text>'+
+    [0,1,2,3,4,5,6,7,8].map(function(k){ return '<line x1="'+(116+k*8.5)+'" y1="124" x2="'+(116+k*8.5)+'" y2="132" class="atleg2"/>'; }).join("")+
+    // U V W
+    '<rect x="214" y="150" width="16" height="20" rx="2" class="atu"/><rect x="238" y="150" width="16" height="20" rx="2" class="atv"/><rect x="262" y="150" width="16" height="20" rx="2" class="atw"/>'+
+    '<text x="222" y="185" text-anchor="middle" class="atxt">U</text><text x="246" y="185" text-anchor="middle" class="atxt">V</text><text x="270" y="185" text-anchor="middle" class="atxt">W</text>'+
+    // φίσες
+    '<rect x="24" y="160" width="40" height="14" rx="2" class="atconn"/><rect x="78" y="160" width="52" height="14" rx="2" class="atconn"/><rect x="144" y="160" width="28" height="14" rx="2" class="atconn"/>'+
+    atlPin(39,15,1)+atlPin(87,64,2)+atlPin(66,74,3)+atlPin(155,68,4)+atlPin(170,142,5)+atlPin(296,142,6)+atlPin(246,198,7)+atlPin(104,186,8)+'</svg>';
+  var leg = atlLeg(['Ασφάλεια','Γέφυρα ανόρθωσης (~ ~ + −)','Πηνίο PFC','Πυκνωτές DC (P / N)','IPM','Ψύκτρα','Έξοδος U · V · W → συμπιεστής','Φίσες: ανεμιστήρας, αισθητήρια, επικοινωνία']);
+  var ipm = '<svg viewBox="0 0 220 170" class="atsvg" role="img" aria-label="Σχηματικό IPM: P, N και U V W">'+
+    '<line x1="30" y1="24" x2="190" y2="24" class="atrail"/><line x1="30" y1="146" x2="190" y2="146" class="atrail"/>'+
+    '<text x="12" y="28" class="atpn">P</text><text x="12" y="150" class="atpn">N</text>'+
+    ['U','V','W'].map(function(L, k){ var x = 60 + k*55; return '<line x1="'+x+'" y1="24" x2="'+x+'" y2="146" class="atwire"/>'+
+      '<path d="M'+(x-7)+' 62 l7 -12 l7 12 z" class="atdio"/><line x1="'+(x-8)+'" y1="49" x2="'+(x+8)+'" y2="49" class="atwire"/>'+
+      '<path d="M'+(x-7)+' 120 l7 -12 l7 12 z" class="atdio"/><line x1="'+(x-8)+'" y1="107" x2="'+(x+8)+'" y2="107" class="atwire"/>'+
+      '<line x1="'+x+'" y1="85" x2="'+(x+20)+'" y2="85" class="atwire"/><rect x="'+(x+20)+'" y="76" width="20" height="18" rx="4" class="at'+L.toLowerCase()+'"/><text x="'+(x+30)+'" y="89" text-anchor="middle" class="atchipt">'+L+'</text>'; }).join("")+'</svg>';
+  return atlWrap('ipm', atlHdr('Πλακέτα inverter', 'Χάρτης σημείων μέτρησης · IPM σε 5 λεπτά', 'ipm')+
+    '<div class="atfig">'+b+'</div>'+leg+
+    '<div class="atrow">'+atlMeter('~325 V', '④ P–N σε αναμονή (230 V AC) · <b>με ρεύμα</b>', 'warn')+atlMeter('< 5 V', '④ πριν ακουμπήσεις · <b>χωρίς ρεύμα</b>', 'ok')+'</div>'+
+    '<div class="atsubh">IPM: δοκιμή διόδου ▶| · ρεύμα κλειστό, U·V·W έξω</div>'+
+    '<div class="atgrid"><div class="atfig">'+ipm+'</div><div class="atside">'+atlMeter('0.45', 'π.χ. (0,3–0,7) – μαύρο P → κόκκινο U, V, W', 'ok')+atlMeter('0.45', 'κόκκινο N → μαύρο U, V, W', 'ok')+atlMeter('OL', 'ανάποδα', 'ok')+'</div></div>'+
+    atlOkBad([[1,'Ίδια τιμή 0,3–0,7 V σε U, V, W'],[0,'0,00 V σε έστω ένα σημείο = καμένο'],[1,'OL στα ανάποδα'],[0,'OL και στις δύο φορές = κομμένο']])+
+    atlTree([['Ο διακόπτης κρατάει όταν δίνεις ρεύμα;','Γέφυρα / IPM βραχυκυκλωμένα ή συμπιεστής στο σασί',true],
+             ['Έχει ~325 V στα P–N;','Ασφάλεια, γέφυρα, PFC',true],
+             ['Το IPM δίνει ίδιες τιμές σε U, V, W;','Καμένο IPM → πρώτα μέτρα τον συμπιεστή, μετά άλλαξε πλακέτα',true]],
+            '✓ Πλακέτα ισχύος εντάξει → συμπιεστής (κάρτα 3) ή κωδικός της μάρκας.')+
+    '<div class="atfoot">⚠️ Οι πυκνωτές κρατούν πάνω από 300 V μετά το σβήσιμο. Τάση μόνο με κροκοδειλάκια, όλα τα άλλα χωρίς ρεύμα.</div>');
+}
+
+// ---- 3. Συμπιεστής inverter: U-V-W ----
+function atlComp(){
+  var svg = '<svg viewBox="0 0 220 180" class="atsvg" role="img" aria-label="Ακροδέκτες συμπιεστή U V W">'+
+    '<ellipse cx="110" cy="96" rx="78" ry="72" class="atcomp"/><ellipse cx="110" cy="96" rx="56" ry="50" class="atcompi"/>'+
+    '<line x1="110" y1="56" x2="74" y2="122" class="atres"/><line x1="110" y1="56" x2="146" y2="122" class="atres"/><line x1="74" y1="122" x2="146" y2="122" class="atres"/>'+
+    '<circle cx="110" cy="56" r="13" class="atu"/><circle cx="74" cy="122" r="13" class="atv"/><circle cx="146" cy="122" r="13" class="atw"/>'+
+    '<text x="110" y="60" text-anchor="middle" class="atchipt">U</text><text x="74" y="126" text-anchor="middle" class="atchipt dk">V</text><text x="146" y="126" text-anchor="middle" class="atchipt">W</text>'+
+    '<text x="76" y="86" class="atlab">Ω</text><text x="136" y="86" class="atlab">Ω</text><text x="106" y="140" class="atlab">Ω</text>'+
+    '<line x1="186" y1="150" x2="206" y2="170" class="atwire"/><text x="176" y="176" class="atlab">σασί</text></svg>';
+  return atlWrap('comp', atlHdr('Συμπιεστής inverter', 'Περιελίξεις U · V · W και γείωση · ρεύμα κλειστό', 'comp')+
+    '<div class="atgrid"><div class="atfig">'+svg+'</div><div class="atside">'+atlMeter('1.2 Ω', 'π.χ. – U-V = V-W = W-U (διαφορά < 5–10%)', 'ok')+atlMeter('OL', 'κάθε ακροδέκτης → σασί', 'ok')+atlMeter('> 2 MΩ', 'με megger 500 V', 'ok')+'</div></div>'+
+    atlOkBad([[1,'Τρεις ίδιες τιμές (οικιακά ~0,5–3 Ω, ακριβής στο manual)'],[0,'Μία τιμή διαφορετική ή OL = κομμένη περιέλιξη'],[1,'OL προς σασί'],[0,'Τιμή προς σασί = διαρροή → αλλαγή συμπιεστή']])+
+    atlTree([['Είναι ίσες οι τρεις περιελίξεις;','Συμπιεστής (περιέλιξη)',true],['Προς σασί δίνει OL;','Συμπιεστής (διαρροή) – μην βάλεις καινούργια πλακέτα πριν',true],['Το IPM είναι εντάξει; (κάρτα 2)','Πλακέτα inverter',true]],
+            '✓ Ηλεκτρικά εντάξει → μηχανικά κολλημένος ή θέμα φρέον / πιέσεων.')+
+    '<div class="atfoot">Ένωσε πρώτα τις ακίδες του πολυμέτρου και αφαίρεσε την τιμή τους (π.χ. 0,2 Ω). Ποτέ απευθείας 230 V σε συμπιεστή inverter.</div>');
+}
+
+// ---- 4. Ανεμιστήρας DC 5 καλωδίων ----
+function atlFan(){
+  var W = [['#d33','Vdc','280–380 V DC'],['#222','GND','0 V (αναφορά)'],['#f2f2f2','Vcc','15 V DC'],['#e7c21c','Vsp','0–6,5 V (εντολή στροφών)'],['#2b6fd6','FG','παλμοί (στροφές)']];
+  var svg = '<svg viewBox="0 0 230 160" class="atsvg" role="img" aria-label="Φίσα ανεμιστήρα DC 5 καλωδίων">'+
+    '<circle cx="62" cy="80" r="52" class="atcomp"/><circle cx="62" cy="80" r="14" class="atcompi"/>'+[0,1,2,3,4].map(function(k){ var a = k*72*Math.PI/180; return '<path d="M62 80 L'+(62+44*Math.cos(a)).toFixed(1)+' '+(80+44*Math.sin(a)).toFixed(1)+'" class="atblade"/>'; }).join("")+
+    W.map(function(w, k){ var y = 32 + k*24; return '<path d="M110 80 C140 80 140 '+y+' 168 '+y+'" stroke="'+w[0]+'" class="atwirec" fill="none"/><text x="174" y="'+(y+4)+'" class="atlab">'+w[1]+'</text>'; }).join("")+'</svg>';
+  return atlWrap('fan', atlHdr('Ανεμιστήρας DC', '5 καλώδια με ενσωματωμένο driver · μαύρος ακροδέκτης στο GND', 'fan')+
+    '<div class="atgrid"><div class="atfig">'+svg+'</div><div class="atside">'+W.filter(function(w){ return w[1]!=="GND"; }).map(function(w){ return atlMeter(w[2].split(' ')[0]+(w[1]==="FG"?'':' V'), w[1]+' – '+w[2], w[1]==="Vdc"?'warn':'ok'); }).join("")+'</div></div>'+
+    atlTree([['Γυρίζει ελεύθερα με το χέρι; <small>(ρεύμα κλειστό)</small>','Ρουλεμάν / φτερωτή',false],['Έρχονται Vdc και 15 V;','Πλακέτα (τροφοδοσία μοτέρ)',true],['Ανεβαίνει η Vsp όταν ζητά στροφές;','Πλακέτα (εντολή)',true]],
+            'Vsp υπάρχει αλλά δεν γυρίζει → μοτέρ (driver μέσα στο μοτέρ).')+
+    '<div class="atfoot">Τα χρώματα είναι τα συνηθισμένα (Fujitsu manual, Welling, Nidec, Broad-Ocean) – επιβεβαίωσε στο wiring diagram της μονάδας.</div>');
+}
+
+// ---- 5. Πηνίο εκτονωτικής EEV ----
+function atlEev(){
+  var svg = '<svg viewBox="0 0 230 150" class="atsvg" role="img" aria-label="Πηνίο εκτονωτικής: κοινό και 4 φάσεις">'+
+    '<rect x="20" y="30" width="80" height="90" rx="12" class="atcoilb"/><rect x="48" y="10" width="24" height="24" rx="4" class="atsink"/><text x="60" y="80" text-anchor="middle" class="atchipt">EEV</text>'+
+    ['κοινό','A','B','C','D'].map(function(n, k){ var y = 30 + k*22; return '<path d="M100 '+(60+k*8)+' C130 '+(60+k*8)+' 130 '+y+' 156 '+y+'" class="'+(k?'atwire':'atwirek')+'" fill="none"/><text x="162" y="'+(y+4)+'" class="atlab">'+n+'</text>'; }).join("")+'</svg>';
+  return atlWrap('eev', atlHdr('Εκτονωτική EEV', 'Βηματικό μοτέρ 12 V · ρεύμα κλειστό, φίσα έξω', 'eev')+
+    '<div class="atgrid"><div class="atfig">'+svg+'</div><div class="atside">'+atlMeter('46 Ω', 'π.χ. – κοινό → κάθε φάση (~42–50 Ω)', 'ok')+atlMeter('92 Ω', 'π.χ. – φάση → φάση (~διπλάσια)', 'ok')+atlMeter('OL', 'κάθε καλώδιο → σώμα', 'ok')+'</div></div>'+
+    atlOkBad([[1,'Ίδια τιμή σε όλες τις φάσεις'],[0,'OL σε μία φάση = κομμένο πηνίο']])+
+    atlTree([['Είναι σωστές οι αντιστάσεις;','Πηνίο',false],['Ακούγεται «τικ-τικ» όταν δίνεις ρεύμα;','Πλακέτα',true],['Αλλάζει η θερμοκρασία των σωλήνων;','Βαλβίδα κολλημένη μηχανικά',true]],'✓ Η εκτονωτική δουλεύει.')+
+    '<div class="atfoot">Το κοινό είναι το καλώδιο που δίνει την ίδια τιμή προς όλα τα άλλα. Κάποια πηνία έχουν ~150 Ω (π.χ. Fujitsu σειρά J).</div>');
+}
+
+// ---- 6. Πηνίο 4οδης ----
+function atlFour(){
+  var svg = '<svg viewBox="0 0 230 130" class="atsvg" role="img" aria-label="Πηνίο τετράοδης βαλβίδας">'+
+    '<rect x="14" y="44" width="110" height="38" rx="19" class="atvalve"/><rect x="50" y="20" width="44" height="40" rx="6" class="atcoilb"/>'+
+    '<path d="M94 32 C130 32 140 50 170 50" class="atwire" fill="none"/><path d="M94 46 C130 46 140 74 170 74" class="atwire" fill="none"/><text x="176" y="54" class="atlab">L</text><text x="176" y="78" class="atlab">N</text></svg>';
+  return atlWrap('fourway', atlHdr('Τετράοδη βαλβίδα', 'Πηνίο 230 V AC · παίρνει ρεύμα στη θέρμανση στις περισσότερες μάρκες', 'fourway')+
+    '<div class="atgrid"><div class="atfig">'+svg+'</div><div class="atside">'+atlMeter('1.4 kΩ', 'π.χ. – πηνίο (~1–2,5 kΩ)', 'ok')+atlMeter('230 V', 'σε θέρμανση · <b>με ρεύμα</b>', 'warn')+atlMeter('OL', 'κάθε καλώδιο → σασί', 'ok')+'</div></div>'+
+    atlTree([['Έχει σωστή αντίσταση το πηνίο;','Πηνίο',false],['Έρχονται 230 V σε θέρμανση;','Πλακέτα / ρελέ',true],['Τραβάει μαγνητικά (κατσαβίδι) και αλλάζουν οι σωλήνες;','Βαλβίδα κολλημένη',true]],'✓ Η τετράοδη δουλεύει.')+
+    '<div class="atfoot">Τιμές manual: Toshiba RAS 1435 ±144 Ω · ME MUZ-LN 1,17–2,00 kΩ.</div>');
+}
+
+function atlasCard(id){
+  try{ return id==="sensor" ? atlSensor() : id==="ipm" ? atlIpm() : id==="comp" ? atlComp() : id==="fan" ? atlFan() : id==="eev" ? atlEev() : id==="fourway" ? atlFour() : ''; }catch(e){ return ''; }
+}

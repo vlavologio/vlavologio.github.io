@@ -888,7 +888,7 @@ function techForm(){
   var t = TECH(), ov = document.getElementById("histov"), f = function(k,l,ph){ return '<label>'+esc(l)+'<input id="tf_'+k+'" value="'+esc(t[k]||"")+'" placeholder="'+esc(ph||"")+'"></label>'; };
   ov.innerHTML = '<div class="schead"><b>👤 Στοιχεία τεχνικού</b><button class="mini" id="histclose">✕</button></div><div class="hform card">'+
     '<div class="small">Μπαίνουν στην κεφαλίδα της αναφοράς και στο βιβλίο F‑gas. Μένουν μόνο σε αυτό το κινητό.</div>'+
-    f("company","Επωνυμία","π.χ. Καλύβας Κλιματισμός")+f("name","Ονοματεπώνυμο","")+f("phone","Τηλέφωνο","")+f("cert","Αριθμός πιστοποίησης F‑gas","")+f("labour","Χρέωση εργασίας (€, χωρίς ΦΠΑ) – για το δελτίο","π.χ. 40")+f("vat","ΦΠΑ % (προεπιλογή)","24")+
+    f("first","Όνομα","")+f("last","Επώνυμο","")+f("cert","Αρ. αναφοράς πιστοποιητικού F‑gas","π.χ. 9/0000")+f("company","Επωνυμία","")+f("phone","Τηλέφωνο","")+f("labour","Χρέωση εργασίας (€, χωρίς ΦΠΑ) – για το δελτίο","π.χ. 40")+f("vat","ΦΠΑ % (προεπιλογή)","24")+
     '<div class="scbtns" style="margin-top:10px"><button class="mini" id="techsave">💾 Αποθήκευση</button><button class="mini" id="histlist">Άκυρο</button></div></div>';
 }
 document.addEventListener("click", function(e){
@@ -896,7 +896,7 @@ document.addEventListener("click", function(e){
   if(el.id==="htab_f" || el.id==="htab_f2"){ histOpen("fgas"); return; }
   if(el.id==="fgcsv"){ fgCsv(); return; }
   if(el.id==="techedit"){ techForm(); return; }
-  if(el.id==="techsave"){ var t = {}; ["company","name","phone","cert","labour","vat"].forEach(function(k){ var x = document.getElementById("tf_"+k); t[k] = x ? x.value.trim() : ""; }); LS.set("vl_tech", t); histOpen("list"); return; }
+  if(el.id==="techsave"){ var t = TECH(); ["first","last","company","phone","cert","labour","vat"].forEach(function(k){ var x = document.getElementById("tf_"+k); if(x) t[k] = x.value.trim(); }); t.name = [t.last, t.first].filter(Boolean).join(" ") || t.name || ""; LS.set("vl_tech", t); histOpen("list"); return; }
   if(el.id==="sigclr"){ var c = document.getElementById("sigpad"); if(c){ var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,c.width,c.height); } SIG.dirty = false; SIG.orig = ""; return; }
 });
 

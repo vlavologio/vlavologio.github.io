@@ -1,11 +1,12 @@
 // ===== Οπτικός άτλαντας: κάρτες εξαρτημάτων (δικά μας σχέδια SVG, τιμές από τα δεδομένα του βλαβολογίου) =====
 // Κάθε κάρτα: κεφαλίδα · σχέδιο με αριθμημένα σημεία · οθόνες πολυμέτρου · ✓/✗ · δέντρο ΝΑΙ/ΟΧΙ.
 var ATL_NO = {sensor:1, ipm:2, comp:3, fan:4, eev:5, fourway:6};
-function atlHdr(t, s, id){ return '<div class="athd"><div><div class="att">'+esc(t)+'</div><div class="ats">'+esc(s)+'</div></div><span class="attag">ΚΑΡΤΑ '+(ATL_NO[id]||'')+'</span></div>'; }
+var ATL_IC = {sensor:"🌡️", ipm:"🔌", comp:"⚙️", fan:"🌀", eev:"🔧", fourway:"🔀"};
+function atlHdr(t, s, id){ return '<div class="athd"><div class="atic" aria-hidden="true">'+(ATL_IC[id]||'')+'</div><div><div class="att">'+esc(t)+'</div><div class="ats">'+esc(s)+'</div></div></div><div class="atbar"></div>'; }
 function atlMeter(v, lab, st){ return '<div class="atm '+(st||'')+'"><div class="atlcd"><span>'+esc(v)+'</span></div><div class="atml">'+lab+'</div></div>'; }
 function atlOkBad(items){ return '<div class="atob">'+items.map(function(x){ return '<div class="'+(x[0]?'ok':'bad')+'"><b>'+(x[0]?'✓':'✗')+'</b><span>'+x[1]+'</span></div>'; }).join("")+'</div>'; }
 // δέντρο: [[ερώτηση, αποτέλεσμα στο ΟΧΙ, κακό(true)/καλό], ..., τελικό στο ΝΑΙ]
-function atlTree(rows, fin){ return '<div class="attree">'+rows.map(function(r){ return '<div class="atq"><div class="atqq">'+r[0]+'</div><div class="atno"><i>ΟΧΙ</i><span class="'+(r[2]?'bad':'warn')+'">'+r[1]+'</span></div></div><div class="atyes">ΝΑΙ ↓</div>'; }).join("")+'<div class="atfin">'+fin+'</div></div>'; }
+function atlTree(rows, fin){ return '<div class="atsteps"><div class="atsth">Με ποια σειρά ελέγχεις</div>'+rows.map(function(r, k){ return '<div class="atst"><div class="atsn">'+(k+1)+'</div><div class="atsb"><div class="atsq">'+r[0]+'</div><div class="atsr '+(r[2]?'bad':'warn')+'">αν όχι → <b>'+r[1]+'</b></div></div></div>'; }).join("")+'<div class="atst fin"><div class="atsn">✓</div><div class="atsb"><div class="atsq">'+fin.replace(/^✓\s*/,'')+'</div></div></div></div>'; }
 function atlLeg(items){ return '<ol class="atleg">'+items.map(function(x){ return '<li>'+x+'</li>'; }).join("")+'</ol>'; }
 function atlPin(x, y, n){ return '<g class="atpin"><circle cx="'+x+'" cy="'+y+'" r="11"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle">'+n+'</text></g>'; }
 function atlWrap(id, inner){ return '<section class="atcard" id="atl_'+id+'" aria-label="Οπτική κάρτα">'+inner+'</section>'; }
@@ -21,7 +22,7 @@ function atlSensor(){
     '<line x1="34" y1="'+(H-24)+'" x2="'+(W-8)+'" y2="'+(H-24)+'" class="atax"/><line x1="34" y1="10" x2="34" y2="'+(H-24)+'" class="atax"/>'+
     '<text x="8" y="16" class="atxt">kΩ</text><text x="'+(W-22)+'" y="'+(H-8)+'" class="atxt">°C</text>'+
     '<polyline points="'+pts.join(" ")+'" class="atcurve" fill="none"/>'+
-    Ts.map(function(t, k){ var x = X(t), y = Y(R[k]); var end = x > W-110; return '<circle cx="'+x+'" cy="'+y+'" r="5" class="atdot"/><text x="'+(end?x-8:x+8)+'" y="'+(y-8)+'"'+(end?' text-anchor="end"':'')+' class="atlab">'+t+'°C · '+fmtk(R[k])+' kΩ</text>'; }).join("")+'</svg>';
+    Ts.map(function(t, k){ var x = X(t), y = Y(R[k]); var end = x > W-110, ly = k===3 ? y-22 : k===2 ? y-10 : y-8; return '<circle cx="'+x+'" cy="'+y+'" r="5" class="atdot"/><text x="'+(end?x-8:x+8)+'" y="'+ly+'"'+(end?' text-anchor="end"':'')+' class="atlab">'+t+'°C · '+fmtk(R[k])+' kΩ</text>'; }).join("")+'</svg>';
   var r25 = rAt(it.s, 25);
   return atlWrap('sensor', atlHdr('Αισθητήριο NTC', it.lab+(it.s.ok?' · από πίνακα manual':' · τυπική καμπύλη'), 'sensor')+
     '<div class="atgrid"><div class="atfig">'+svg+'</div><div class="atside">'+

@@ -1163,6 +1163,7 @@ function presCalc(){
     else if(tc>cHi) d.push(['bad','Πολύ υψηλή πίεση σε θέρμανση: βρώμικα φίλτρα/στοιχείο εσωτερικής ή ανεμιστήρας εσωτερικής, υπερπλήρωση.']);
     else d.push(['good','✅ Η πίεση θέρμανσης είναι φυσιολογική.']);
   }
+  if(typeof atlPresUpd==="function") atlPresUpd(te, sh, NaN, sc, {te:(te<eLo)?'bad':(te>eHi)?'warn':'ok', sh:(sh<shLo)?'warn':(sh>shHi)?'bad':'ok', sc:(sc<scLo)?'bad':(sc>scHi)?'warn':'ok'});
   if(d.length) o.push('<div class="lbl">🩺 Τι δείχνουν οι μετρήσεις</div>'+d.map(function(x){return V(x[0],x[1]);}).join(""));
   if(ty!=="cap") o.push('<div class="small">⚠️ Σε inverter/VRF οι πιέσεις αλλάζουν με τις στροφές του συμπιεστή. Για σωστή κρίση βάλε τη μονάδα σε <b>δοκιμαστική λειτουργία (test run / forced cooling)</b>, θερμοκρασία στο ελάχιστο, ανεμιστήρα στο μέγιστο, και περίμενε 15 λεπτά. Η υπερθέρμανση και η υπόψυξη είναι πιο αξιόπιστες από τις σκέτες πιέσεις.</div>');
   el.innerHTML = o.join("");

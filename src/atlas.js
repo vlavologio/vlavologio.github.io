@@ -1,7 +1,7 @@
 // ===== Οπτικός άτλαντας: κάρτες εξαρτημάτων (δικά μας σχέδια SVG, τιμές από τα δεδομένα του βλαβολογίου) =====
 // Κάθε κάρτα: κεφαλίδα · σχέδιο με αριθμημένα σημεία · οθόνες πολυμέτρου · ✓/✗ · δέντρο ΝΑΙ/ΟΧΙ.
-var ATL_NO = {sensor:1, ipm:2, comp:3, fan:4, eev:5, fourway:6, cap:7, pswitch:8};
-var ATL_IC = {sensor:"🌡️", ipm:"🔌", comp:"⚙️", fan:"🌀", eev:"🔧", fourway:"🔀", cap:"🔋", pswitch:"📈"};
+var ATL_NO = {sensor:1, ipm:2, comp:3, fan:4, eev:5, fourway:6, cap:7, pswitch:8, pres:9};
+var ATL_IC = {sensor:"🌡️", ipm:"🔌", comp:"⚙️", fan:"🌀", eev:"🔧", fourway:"🔀", cap:"🔋", pswitch:"📈", pres:"📏"};
 function atlHdr(t, s, id){ return '<div class="athd"><div class="atic" aria-hidden="true">'+(ATL_IC[id]||'')+'</div><div><div class="att">'+esc(t)+'</div><div class="ats">'+esc(s)+'</div></div></div><div class="atbar"></div>'; }
 function atlMeter(v, lab, st){ return '<div class="atm '+(st||'')+'"><div class="atlcd"><span>'+esc(v)+'</span></div><div class="atml">'+lab+'</div></div>'; }
 function atlOkBad(items){ return '<div class="atob">'+items.map(function(x){ return '<div class="'+(x[0]?'ok':'bad')+'"><b>'+(x[0]?'✓':'✗')+'</b><span>'+x[1]+'</span></div>'; }).join("")+'</div>'; }
@@ -133,7 +133,7 @@ function atlFour(){
 }
 
 function atlasCard(id){
-  try{ return id==="sensor" ? atlSensor() : id==="ipm" ? atlIpm() : id==="comp" ? atlComp() : id==="fan" ? atlFan() : id==="eev" ? atlEev() : id==="fourway" ? atlFour() : id==="cap" ? atlCap() : id==="pswitch" ? atlPsw() : ''; }catch(e){ return ''; }
+  try{ return id==="sensor" ? atlSensor() : id==="ipm" ? atlIpm() : id==="comp" ? atlComp() : id==="fan" ? atlFan() : id==="eev" ? atlEev() : id==="fourway" ? atlFour() : id==="cap" ? atlCap() : id==="pswitch" ? atlPsw() : id==="pres" ? atlPres() : ''; }catch(e){ return ''; }
 }
 
 // ---- 7. Πυκνωτής λειτουργίας ----
@@ -164,4 +164,30 @@ function atlPsw(){
     atlOkBad([[1,'Το σήμα ακολουθεί το μανόμετρο'],[0,'Σήμα σταθερό 0 V ή 5 V = αισθητήρας ή καλώδιο']])+
     atlTree([['Με μανόμετρο: είναι η πίεση κανονική;','Πρόβλημα κυκλώματος (φρέον, πάγος, κλειστός κρουνός, βρόμικο στοιχείο) – όχι ο πιεσοστάτης',false],['Πιεσοστάτης: 0 Ω με κανονική πίεση; <small>(HP: δοκίμασε πρώτα το κουμπί reset)</small>','Πιεσοστάτης',true],['Αισθητήρας: 5 V και σήμα που αλλάζει;','Αισθητήρας ή πλακέτα (αν λείπουν τα 5 V)',true]],'✓ Εξαρτήματα καλά – δες την είσοδο στην πλακέτα.')+
     '<div class="atfoot">Τάσεις σήματος: Fujitsu 0,5–4,5 V· Mitsubishi Electric 63HS 0,5–3,5 V. Τα χρώματα καλωδίων διαφέρουν – δες το wiring diagram.</div>');
+}
+
+// ---- 9. Πιέσεις: πού συνδέω, τι υπολογίζω (οι οθόνες γεμίζουν από τον υπολογιστή πιο κάτω) ----
+function atlPres(){
+  var svg = '<svg viewBox="0 0 300 170" class="atsvg" role="img" aria-label="Σημεία μέτρησης πίεσης και θερμοκρασίας σε split, σε ψύξη">'+
+    '<rect x="8" y="30" width="120" height="110" rx="10" class="atcoilb"/><text x="68" y="24" text-anchor="middle" class="atlab">Εξωτερική</text>'+
+    '<circle cx="50" cy="105" r="20" class="atcomp"/><text x="50" y="109" text-anchor="middle" class="atchipt">ΣΥΜΠ</text>'+
+    '<rect x="88" y="44" width="30" height="80" rx="3" class="atsink"/>'+
+    '<path d="M128 60 H292" class="atpipeg"/><path d="M128 120 H292" class="atpipel"/>'+
+    '<text x="292" y="82" text-anchor="end" class="atlab">αέριο (χοντρός)</text><text x="292" y="140" text-anchor="end" class="atlab">υγρό (λεπτός)</text>'+
+    '<rect x="132" y="52" width="14" height="16" rx="2" class="atvalve"/><rect x="132" y="112" width="14" height="16" rx="2" class="atvalve"/>'+
+    '<path d="M139 52 V36" class="atwire"/><circle cx="139" cy="26" r="12" class="atgauge"/><path d="M139 26 L146 20" class="atwirek"/>'+
+    '<rect x="172" y="53" width="14" height="14" rx="3" class="atclamp"/><rect x="172" y="113" width="14" height="14" rx="3" class="atclamp"/>'+
+    atlPin(139, 26, 1)+atlPin(179, 40, 2)+atlPin(179, 100, 3)+'</svg>';
+  return atlWrap('pres', atlHdr('Υπερθέρμανση & υπόψυξη', 'Split σε ψύξη · μετά από 15′ σε test run', 'pres')+
+    '<div class="atgrid"><div class="atfig">'+svg+'</div><div class="atside">'+
+      atlMeter('—', '<span id="atp_te">εξάτμιση από ① (γράψε πίεση πιο κάτω)</span>', 'ok').replace('<span>—</span>','<span id="atp_tev">—</span>')+
+      atlMeter('—', '<span id="atp_sh">υπερθέρμανση = ② − εξάτμιση</span>', 'ok').replace('<span>—</span>','<span id="atp_shv">—</span>')+
+      atlMeter('—', '<span id="atp_sc">υπόψυξη = συμπύκνωση − ③</span>', 'ok').replace('<span>—</span>','<span id="atp_scv">—</span>')+'</div></div>'+
+    atlLeg(['<b>Μανόμετρο</b> στη βάνα service του χοντρού σωλήνα (σε ψύξη = χαμηλή πίεση)','<b>Θερμόμετρο τσιμπίδα</b> στον χοντρό σωλήνα ~15 cm πριν τη βάνα, με μόνωση από πάνω','<b>Θερμόμετρο τσιμπίδα</b> στον λεπτό σωλήνα (για υπόψυξη θέλεις και υψηλή πίεση)'])+
+    atlOkBad([[0,'Χαμηλή πίεση + <b>μεγάλη</b> υπερθέρμανση → έλλειψη φρέον'],[0,'Χαμηλή πίεση + <b>μικρή</b> υπερθέρμανση → λίγος αέρας (φίλτρα, ανεμιστήρας)']])+
+    '<div class="atfoot">Τα όρια που δείχνει η εφαρμογή είναι τυπικές τιμές πρακτικής. Αν το service manual του μοντέλου έχει πίνακα «standard operation data», ισχύει εκείνος.</div>');
+}
+function atlPresUpd(te, sh, tc, sc, st){
+  function set(id, v, cls){ var e = $(id); if(!e) return; e.textContent = isNaN(v) ? '—' : (Math.round(v*10)/10).toFixed(1)+(id==='atp_tev'?' °C':' K'); var m = e.closest('.atm'); if(m) m.className = 'atm '+(isNaN(v)?'ok':cls); }
+  try{ set('atp_tev', te, st.te); set('atp_shv', sh, st.sh); set('atp_scv', sc, st.sc); }catch(e){}
 }

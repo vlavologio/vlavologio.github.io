@@ -239,7 +239,7 @@ function vsDecor(id){
 function vsOpen(id){
   var sc = VS[id]; if(!sc) return;
   var ov = document.getElementById("vsov"); if(!ov){ ov = document.createElement("div"); ov.id = "vsov"; document.body.appendChild(ov); }
-  ov.innerHTML = '<button id="vsx" type="button" aria-label="Κλείσιμο βίντεο">✕</button><div class="vsbox" role="dialog" aria-modal="true" aria-label="'+esc(sc.label)+'"><div class="vshd"><b>'+esc(sc.label)+'</b><button class="mini" id="vsclose" aria-label="Κλείσιμο">✕</button></div><div class="vsstage">'+sc.svg+'</div><div class="vscap"><span id="vsstep"></span><p id="vstxt"></p></div><div class="vsbar"><i id="vsprog"></i></div><div class="vsctl"><button class="mini" id="vsprev" aria-label="Προηγούμενο βήμα">◀</button><button class="mini" id="vspause" aria-label="Παύση">⏸</button><button class="mini" id="vsnext" aria-label="Επόμενο βήμα">▶</button><button class="mini" id="vsre">↻ Από την αρχή</button></div></div>';
+  ov.innerHTML = '<button id="vsx" type="button" aria-label="Κλείσιμο βίντεο">✕</button><div class="vsbox" role="dialog" aria-modal="true" aria-label="'+esc(sc.label)+'"><div class="vshd"><b>'+esc(sc.label)+'</b><button class="mini" id="vsclose" aria-label="Κλείσιμο">✕</button></div><div class="vsstage">'+sc.svg+'</div><div class="vscap"><span id="vsstep"></span><p id="vstxt"></p></div><p class="vdiscl">⚠ Συμβουλευτικό – όχι οδηγίες εργασίας. Εργάζεσαι με δική σου ευθύνη, μόνο αν είσαι εκπαιδευμένος.</p><div class="vsbar"><i id="vsprog"></i></div><div class="vsctl"><button class="mini" id="vsprev" aria-label="Προηγούμενο βήμα">◀</button><button class="mini" id="vspause" aria-label="Παύση">⏸</button><button class="mini" id="vsnext" aria-label="Επόμενο βήμα">▶</button><button class="mini" id="vsre">↻ Από την αρχή</button></div></div>';
   var svgEl = ov.querySelector(".vsstage svg"); if(svgEl) svgEl.insertAdjacentHTML("beforeend", vsDecor(id));
   ov.style.display = "flex"; vsPlay(id);
 }
@@ -311,7 +311,7 @@ function gdOpen(id){
   var g = gdFind(id); if(!g) return;
   gdShell(g[1], '<video poster="vid/g_'+id+'.jpg" controls playsinline autoplay muted preload="auto"></video>'+
     '<div class="vsctl gdspd" style="margin-top:8px"><span class="gdlbl">Ταχύτητα</span><button class="mini" data-gdsp="0.75">0.75×</button><button class="mini on" data-gdsp="1">1×</button><button class="mini" data-gdsp="1.5">1.5×</button></div>'+
-    '<div class="gdnote" id="gdnote">Χωρίς ήχο – τα βήματα γράφονται πάνω στο βίντεο.</div>'+
+    '<p class="vdiscl">⚠ Συμβουλευτικό – όχι οδηγίες εργασίας. Εργάζεσαι με δική σου ευθύνη.</p><div class="gdnote" id="gdnote">Χωρίς ήχο – τα βήματα γράφονται πάνω στο βίντεο.</div>'+
     '<div class="vsctl" style="margin-top:8px"><button class="mini" data-gdlist="1">🎬 Όλοι οι οδηγοί</button></div>');
   var v = document.querySelector("#vsov video"); if(!v) return;
   if(GD_OBJ){ try{ URL.revokeObjectURL(GD_OBJ); }catch(e){} GD_OBJ = null; }

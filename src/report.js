@@ -150,14 +150,14 @@ document.addEventListener("click", function(e){
   LS.set("vl_tech", t); if(d) d.remove();
 });
 // ---------- Όροι χρήσης & απόρρητο: αποδοχή μία φορά ----------
-var TERMS_VER = "2026-12-06b";
+var TERMS_VER = "2026-12-06c";
 function termsOk(){ return LS.get("vl_terms", "")===TERMS_VER || (navigator.webdriver && !window.__termsTest); }
 function termsAskShow(){
   if(termsOk() || document.getElementById("termsask")) return;
   var d = document.createElement("div"); d.id = "termsask"; d.className = "taov";
   d.innerHTML = '<div class="tabox card" role="dialog" aria-modal="true" aria-labelledby="tmh"><div class="tahd">'+(typeof mini==="function"?mini('protect'):'')+'<div><b id="tmh">Καλώς ήρθες στο CheckAir</b><div class="small">Πριν ξεκινήσεις</div></div></div>'+
     '<ul class="tmul"><li>Το CheckAir <b>συμβουλεύει – δεν δίνει οδηγίες εργασίας</b>. Κάθε εργασία την κάνεις με δική σου ευθύνη, τηρώντας τους κανόνες ασφαλείας και το manual του μοντέλου.</li><li>Ο πάροχος δεν ευθύνεται για τραυματισμό ή ζημιά από εργασίες που έγιναν με βάση την εφαρμογή.</li><li>Ό,τι γράφεις (πελάτες, εκθέσεις) <b>μένει μόνο στο κινητό σου</b>. Χωρίς διαφημίσεις, χωρίς παρακολούθηση.</li><li>Οι μάρκες ανήκουν στους κατασκευαστές τους· η εφαρμογή δεν συνδέεται με αυτούς.</li></ul>'+
-    '<label class="tmchk"><input type="checkbox" id="tm_ck"><span>Διάβασα και αποδέχομαι τους <a href="terms.html" target="_blank" rel="noopener">Όρους χρήσης</a> και την <a href="privacy.html" target="_blank" rel="noopener">Πολιτική απορρήτου</a></span></label>'+
+    '<label class="tmchk"><input type="checkbox" id="tm_ck"><span>Διάβασα και αποδέχομαι τους <a href="terms.html" target="_blank" rel="noopener">Όρους χρήσης</a>, την <a href="disclaimer.html" target="_blank" rel="noopener">Αποποίηση ευθύνης</a> και την <a href="privacy.html" target="_blank" rel="noopener">Πολιτική απορρήτου</a></span></label>'+
     '<div class="small" id="tm_msg"></div><button class="mini prim" id="tm_ok" style="width:100%;height:48px;margin-top:8px;font-size:16px">Συνέχεια</button></div>';
   document.body.appendChild(d);
 }
@@ -168,8 +168,8 @@ document.addEventListener("click", function(e){
   LS.set("vl_terms", TERMS_VER); var d = document.getElementById("termsask"); if(d) d.remove(); setTimeout(techAskShow, 250);
 });
 document.addEventListener("click", function(e){
-  var b = e.target.closest("#mn_terms,#mn_privacy"); if(!b) return;
-  window.open(b.id==="mn_terms" ? "terms.html" : "privacy.html", "_blank", "noopener");
+  var b = e.target.closest("#mn_terms,#mn_privacy,#mn_disc"); if(!b) return;
+  window.open(b.id==="mn_terms" ? "terms.html" : b.id==="mn_disc" ? "disclaimer.html" : "privacy.html", "_blank", "noopener");
 });
 setTimeout(termsAskShow, 500);
 setTimeout(techAskShow, 700);

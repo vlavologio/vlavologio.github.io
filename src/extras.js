@@ -190,7 +190,7 @@ var HERO_TIPS = [
   ["🚦","Στα <b>λαμπάκια</b> της εσωτερικής γράψε πώς αναβοσβήνουν – βρίσκω τον κωδικό."]
 ];
 function heroHtml(){
-  var d = new Date(), h = d.getHours(), g = h < 5 ? "Καλό βράδυ" : h < 13 ? "Καλημέρα" : h < 21 ? "Καλησπέρα" : "Καλό βράδυ";
+  var d = new Date(), h = d.getHours(), g = (h >= 5 && h < 12) ? "Καλημέρα" : "Καλησπέρα";
   var ds = d.toLocaleDateString("el-GR",{weekday:"long", day:"numeric", month:"long"});
   var hist = (typeof HIST!=="undefined" && HIST) ? HIST : [], fixed = hist.filter(function(x){ return x && x.fix && String(x.fix).trim(); }).length;
   var cust = {}; hist.forEach(function(x){ var c = x && String(x.cust||"").trim().toLowerCase(); if(c) cust[c] = 1; });

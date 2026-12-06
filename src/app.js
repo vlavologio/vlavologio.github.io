@@ -362,7 +362,7 @@ function renderBrands(){
   $("bpick").style.display = editing ? "" : "none";
   $("bcancel").style.display = (cb && S.bedit) ? "" : "none";
   if(!editing) $("brandsWrap").classList.remove("open");
-  else if(!cb && !renderBrands._init) $("brandsWrap").classList.add("open");
+  // η λίστα με όλες τις μάρκες ανοίγει μόνο με το κουμπί ▦ – αρχικά φαίνεται μόνο η αναζήτηση
   renderBrands._init = true;
   $("brandSel").classList.toggle("on", $("brandsWrap").classList.contains("open"));
   var rb = []; recent.forEach(function(x){ if(rb.indexOf(x.brand)<0) rb.push(x.brand); }); rb = rb.slice(0,6).map(function(n){ return BRANDS.filter(function(b){ return b.n===n; })[0]; }).filter(Boolean);

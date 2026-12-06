@@ -26,7 +26,9 @@ function count_(key, ttl) {
 function doPost(e) {
   var t = String((e && e.postData && e.postData.contents) || '');
   if (t.indexOf('VLADMIN|') === 0) return list_(t.slice(8));
-  if (!t || t.length > MAX_LEN || !(t.indexOf('Βλαβολόγιο') === 0 || t.indexOf('VLPHOTO|') === 0)) return out_({ ok: false });
+  if (t.indexOf('CAAUTH|') === 0) return auth_(t.slice(7), false);
+  if (t.indexOf('CADEL|') === 0) return auth_(t.slice(6), true);
+  if (!t || t.length > MAX_LEN || !(t.indexOf('Βλαβολόγιο') === 0 || t.indexOf('CheckAir') === 0 || t.indexOf('VLPHOTO|') === 0)) return out_({ ok: false });
   if (count_('n' + Math.floor(Date.now() / 600000), 900) > MAX_PER_10MIN) return out_({ ok: false, err: 'rate' });
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -54,7 +56,7 @@ function list_(pin) {
 // Για τον καθημερινό έλεγχο: λίστα σε απλό κείμενο (χωρίς τα κομμάτια των φωτογραφιών).
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  if (p.a !== 'list') return out_({ ok: true, app: 'vlavologio' });
+  if (p.a !== 'list') return out_({ ok: true, app: 'vlavologio', acc: 1 });
   var j = JSON.parse(list_(p.pin).getContent());
   if (!j.ok) return ContentService.createTextOutput('ERROR ' + (j.err || ''));
   var ph = {}, txt = [];
@@ -76,3 +78,40 @@ function migrate() {
 
 // Τρέξε μία φορά από τον editor για να δημιουργηθεί το φύλλο και να δοθεί η άδεια.
 function setup() { sh_(); SpreadsheetApp.getActive().rename('Βλαβολόγιο – Αναφορές (ιδιωτικό)'); }
+
+
+// ===================== CheckAir – πρόσβαση χρηστών =====================
+// Φύλλο «Πρόσβαση»: Χρήστης | Κωδικός | Όνομα | Ενεργός (ΝΑΙ/ΟΧΙ) | Λήξη (προαιρετικά) | Σημειώσεις | Τελευταία σύνδεση | Συνδέσεις
+// Για νέο χρήστη: γράψε μια γραμμή με Χρήστη (π.χ. email ή κινητό), Κωδικό (π.χ. 8 χαρακτήρες), Όνομα, ΝΑΙ.
+// Για να κόψεις κάποιον: βάλε ΟΧΙ. Ο χρήστης κλειδώνει στον επόμενο έλεγχο (μέχρι 7 ημέρες).
+var ACC_SHEET = 'Πρόσβαση';
+function acc_() {
+  var ss = SpreadsheetApp.getActive(), s = ss.getSheetByName(ACC_SHEET);
+  if (!s) { s = ss.insertSheet(ACC_SHEET); s.appendRow(['Χρήστης', 'Κωδικός', 'Όνομα', 'Ενεργός', 'Λήξη', 'Σημειώσεις', 'Τελευταία σύνδεση', 'Συνδέσεις']); s.setFrozenRows(1);
+        s.appendRow(['review@checkair.gr', 'APPLE-REVIEW-2026', 'App Review (Apple/Google)', 'ΝΑΙ', '', 'Λογαριασμός για τον έλεγχο των stores', '', 0]); }
+  return s;
+}
+function norm_(x) { return String(x || '').trim().toLowerCase(); }
+function auth_(body, del) {
+  var a = String(body || '').split('|'), user = norm_(a[0]), code = String(a[1] || '').trim();
+  if (count_('a' + Math.floor(Date.now() / 600000), 900) > 300) return out_({ ok: false, err: 'rate' });
+  if (count_('u' + user + Math.floor(Date.now() / 600000), 900) > 10) { Utilities.sleep(1500); return out_({ ok: false, err: 'rate' }); }
+  if (!user || !code) return out_({ ok: false, err: 'bad' });
+  var s = acc_(), v = s.getDataRange().getValues();
+  for (var i = 1; i < v.length; i++) {
+    if (norm_(v[i][0]) !== user) continue;
+    if (String(v[i][1]).trim() !== code) { Utilities.sleep(1200); return out_({ ok: false, err: 'bad' }); }
+    if (del) {   // διαγραφή λογαριασμού από τον ίδιο τον χρήστη
+      s.getRange(i + 1, 1, 1, 8).setValues([['(διαγράφηκε) ' + new Date().toISOString().slice(0, 10), '', '', 'ΟΧΙ', '', 'Διαγραφή από τον χρήστη', new Date(), 0]]);
+      return out_({ ok: true, deleted: true });
+    }
+    var active = norm_(v[i][3]) === 'ναι' || norm_(v[i][3]) === 'nai' || norm_(v[i][3]) === 'yes';
+    var exp = v[i][4] instanceof Date ? v[i][4] : null;
+    if (!active) return out_({ ok: false, err: 'off' });
+    if (exp && exp.getTime() < Date.now()) return out_({ ok: false, err: 'exp' });
+    s.getRange(i + 1, 7, 1, 2).setValues([[new Date(), (+v[i][7] || 0) + 1]]);
+    return out_({ ok: true, name: String(v[i][2] || ''), exp: exp ? exp.toISOString().slice(0, 10) : '' });
+  }
+  Utilities.sleep(1200);
+  return out_({ ok: false, err: 'bad' });
+}

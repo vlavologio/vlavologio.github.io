@@ -125,6 +125,8 @@ document.addEventListener("input", function(e){ var t = e.target; if(!t || !t.id
   var u = upGr(t.value); if(u!==t.value){ var p = t.selectionStart; t.value = u; try{ t.setSelectionRange(p, p); }catch(x){} } });
 function techNameOf(t){ t = t||{}; return [t.last, t.first].filter(Boolean).join(" ") || t.name || ""; }
 function techAskShow(){
+  if(!termsOk()) return;
+  if(typeof accNeeded==='function' && accNeeded()){ accShow(); return; }
   var t = TECH(); if((t.last && t.first) || SS.get("vl_techlater", false) || (navigator.webdriver && !window.__techAskTest)) return;
   if(document.getElementById("techask")) return;
   var d = document.createElement("div"); d.id = "techask"; d.className = "taov";
@@ -147,6 +149,29 @@ document.addEventListener("click", function(e){
   var t = TECH(); t.first = upGr(v("first")); t.last = upGr(v("last")); t.name = techNameOf(t); t.cert = v("cert"); t.company = upGr(v("company")); t.phone = v("phone");
   LS.set("vl_tech", t); if(d) d.remove();
 });
+// ---------- Όροι χρήσης & απόρρητο: αποδοχή μία φορά ----------
+var TERMS_VER = "2026-12-06";
+function termsOk(){ return LS.get("vl_terms", "")===TERMS_VER || (navigator.webdriver && !window.__termsTest); }
+function termsAskShow(){
+  if(termsOk() || document.getElementById("termsask")) return;
+  var d = document.createElement("div"); d.id = "termsask"; d.className = "taov";
+  d.innerHTML = '<div class="tabox card" role="dialog" aria-modal="true" aria-labelledby="tmh"><div class="tahd">'+(typeof mini==="function"?mini('protect'):'')+'<div><b id="tmh">Καλώς ήρθες στο CheckAir</b><div class="small">Πριν ξεκινήσεις</div></div></div>'+
+    '<ul class="tmul"><li>Το CheckAir είναι <b>βοήθημα για τεχνικούς</b> – επιβεβαίωνε πάντα με το manual του μοντέλου.</li><li>Ό,τι γράφεις (πελάτες, εκθέσεις) <b>μένει μόνο στο κινητό σου</b>. Χωρίς διαφημίσεις, χωρίς παρακολούθηση.</li><li>Οι μάρκες ανήκουν στους κατασκευαστές τους· η εφαρμογή δεν συνδέεται με αυτούς.</li></ul>'+
+    '<label class="tmchk"><input type="checkbox" id="tm_ck"><span>Διάβασα και αποδέχομαι τους <a href="terms.html" target="_blank" rel="noopener">Όρους χρήσης</a> και την <a href="privacy.html" target="_blank" rel="noopener">Πολιτική απορρήτου</a></span></label>'+
+    '<div class="small" id="tm_msg"></div><button class="mini prim" id="tm_ok" style="width:100%;height:48px;margin-top:8px;font-size:16px">Συνέχεια</button></div>';
+  document.body.appendChild(d);
+}
+document.addEventListener("click", function(e){
+  if(!e.target.closest("#tm_ok")) return;
+  var c = document.getElementById("tm_ck");
+  if(!c || !c.checked){ var m = document.getElementById("tm_msg"); if(m) m.textContent = "Τσέκαρε ότι αποδέχεσαι για να συνεχίσεις."; return; }
+  LS.set("vl_terms", TERMS_VER); var d = document.getElementById("termsask"); if(d) d.remove(); setTimeout(techAskShow, 250);
+});
+document.addEventListener("click", function(e){
+  var b = e.target.closest("#mn_terms,#mn_privacy"); if(!b) return;
+  window.open(b.id==="mn_terms" ? "terms.html" : "privacy.html", "_blank", "noopener");
+});
+setTimeout(termsAskShow, 500);
 setTimeout(techAskShow, 700);
 
 

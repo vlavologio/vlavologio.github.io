@@ -672,6 +672,51 @@ header{backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate
 .trs-wa{background:#1FA855}.trs-vb{background:#7360F2}.trs-em{background:#1E3A6E}
 .trs:active{transform:scale(.97)}
 #tr_sendmsg.on{color:var(--text);font-weight:700}
+
+/* κινούμενα σχέδια χωρίς λόγια */
+.atanimw{position:relative;margin:10px 0 4px;border-radius:16px;background:var(--card2);overflow:hidden}
+.atanim{display:block;width:100%;height:auto}
+.atreplay{position:absolute;left:8px;top:8px;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line2);background:var(--card);font-size:18px;line-height:1;cursor:pointer}
+.atanim .an-pcb{fill:#2E8B57;stroke:#1D5E3A;stroke-width:2}.atanim .an-chip{fill:#1E3A6E}.atanim .an-sock{fill:#F3F3F0;stroke:#999}
+.atanim .an-plugb{fill:#fff;stroke:#555;stroke-width:2}.atanim .an-wire{stroke:#555;stroke-width:3;fill:none}
+.atanim .an-pipe,.atanim .an-gas{stroke:#C47A3A;stroke-width:12;stroke-linecap:round;fill:none}.atanim .an-liq{stroke:#C47A3A;stroke-width:7;stroke-linecap:round;fill:none}
+.atanim .an-bulb{fill:#1E3A6E}.atanim .an-thb{fill:#fff;stroke:#1E3A6E;stroke-width:2}.atanim .an-thr{fill:#E5372C}
+.atanim .an-num{font:800 18px system-ui,sans-serif;fill:var(--text)}.atanim .an-hot{fill:#E5372C}
+.atanim .an-mb{fill:#F2C230;stroke:#8a6d00;stroke-width:2}.atanim .an-lcd{fill:#0E2230;stroke:#000;stroke-width:1}.atanim .an-lcdt{font:800 15px ui-monospace,monospace;fill:#7FE7FF}.atanim .an-om{font-size:12px}
+.atanim .an-knob{fill:#333}.atanim .an-jack{fill:#E5372C}
+.atanim .an-probe{fill:none;stroke-width:4;stroke-linecap:round}.atanim .an-pr1{stroke:#E5372C}.atanim .an-pr2{stroke:#222}
+.atanim .an-ok circle{fill:#1FA855}.atanim .an-ok path{stroke:#fff;stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.atanim .an-ou{fill:#E7EBF0;stroke:#8C949C;stroke-width:2}.atanim .an-fan{fill:#cfd6de}.atanim .an-blade{fill:#8FA2B1}
+.atanim .an-valve{fill:#9AA3AD;stroke:#555}.atanim .an-hose{stroke:#E5372C;stroke-width:4;fill:none}.atanim .an-gface{fill:#fff;stroke:#E5372C;stroke-width:4}.atanim .an-needle{stroke:#111;stroke-width:3;stroke-linecap:round}
+.atanim .an-ins{fill:#2b2b2b}.atanim .an-cl{fill:#E5372C;stroke:#7A1A14;stroke-width:1.5}.atanim .an-clw{stroke:#333;stroke-width:3}
+.atanim .an-resb{fill:#1E3A6E}.atanim .an-rest{font:800 16px system-ui,sans-serif;fill:#fff}.atanim .an-arr{stroke:var(--text);stroke-width:2;fill:none;stroke-dasharray:4 4}
+/* σενάριο αισθητηρίου (9s) */
+.an-sens .an-plug{animation:anPlug 9s infinite}
+.an-sens .an-meter{animation:anIn 9s infinite;opacity:0}
+.an-sens .an-probe{stroke-dasharray:120;stroke-dashoffset:120;animation:anProbe 9s infinite}
+.an-sens .an-lcdt{animation:anLcd 9s infinite;opacity:0}
+.an-sens .an-th{animation:anTh 9s infinite;opacity:0}
+.an-sens .an-ok{animation:anOk 9s infinite;opacity:0}
+@keyframes anPlug{0%,10%{transform:translateX(-22px)}22%,100%{transform:translateX(0)}}
+@keyframes anIn{0%,22%{opacity:0;transform:translateY(20px)}32%,94%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes anProbe{0%,34%{stroke-dashoffset:120}46%,94%{stroke-dashoffset:0}100%{stroke-dashoffset:120}}
+@keyframes anLcd{0%,48%{opacity:0}54%,94%{opacity:1}100%{opacity:0}}
+@keyframes anTh{0%,58%{opacity:0}66%,94%{opacity:1}100%{opacity:0}}
+@keyframes anOk{0%,72%{opacity:0;transform:scale(.4)}80%,94%{opacity:1;transform:none}100%{opacity:0}}
+.an-sens .an-ok{transform-origin:318px 22px;transform-box:view-box}
+/* σενάριο υπόψυξης (9s) */
+.an-sub .an-blades{transform-origin:58px 90px;transform-box:view-box;animation:anSpin 1.2s linear infinite}
+.an-sub .an-gauge{animation:anIn 9s infinite;opacity:0}
+.an-sub .an-needle{transform-origin:172px 54px;transform-box:view-box;animation:anNeedle 9s infinite}
+.an-sub .an-ins{animation:anIns 9s infinite;opacity:0}
+.an-sub .an-clamp{animation:anClamp 9s infinite;opacity:0}
+.an-sub .an-arrow{animation:anTh 9s infinite;opacity:0}
+.an-sub .an-res{animation:anOk 9s infinite;opacity:0;transform-origin:298px 164px;transform-box:view-box}
+@keyframes anSpin{to{transform:rotate(360deg)}}
+@keyframes anNeedle{0%,30%{transform:rotate(-90deg)}42%,100%{transform:rotate(0)}}
+@keyframes anIns{0%,36%{opacity:0}42%,94%{opacity:1}100%{opacity:0}}
+@keyframes anClamp{0%,40%{opacity:0;transform:translateY(-40px)}52%,94%{opacity:1;transform:none}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.atanim *{animation:none!important;opacity:1!important;transform:none!important;stroke-dashoffset:0!important}.an-sens .an-plug{transform:translateX(0)!important}.atreplay{display:none}}
 </style>
 <meta name="description" content="Κωδικοί βλαβών, λυχνίες, μετρήσεις και εργαλεία για τεχνικούς κλιματισμού – στα ελληνικά, από τα επίσημα service manuals. Δουλεύει και χωρίς internet.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Βλαβολόγιο Κλιματισμού">

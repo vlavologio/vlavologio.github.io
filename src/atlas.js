@@ -34,7 +34,7 @@ function atlSensor(){
             '✓ Αισθητήριο και πλακέτα εντάξει → ξαναδές τον κωδικό: μπορεί να δείχνει πραγματική θερμοκρασία εκτός ορίων (π.χ. βρώμικο στοιχείο, λίγο φρέον).')+
     '<div class="atfoot">Κανόνας: πρώτα το φθηνό εξάρτημα, μετά η πλακέτα. Μέτρα και τη θερμοκρασία δίπλα στο αισθητήριο.</div>');
 }
-function atlSensUpd(){ var el = document.getElementById("atl_sensor"); if(el){ var d = document.createElement("div"); d.innerHTML = atlSensor(); if(d.firstChild) el.replaceWith(d.firstChild); } }
+function atlSensUpd(){ var el = document.getElementById("atl_sensor"); if(el){ var d = document.createElement("div"); d.innerHTML = atlasCard("sensor"); if(d.firstChild) el.replaceWith(d.firstChild); } }
 
 // ---- 2. Πλακέτα inverter: χάρτης σημείων + IPM ----
 function atlIpm(){
@@ -133,7 +133,9 @@ function atlFour(){
 }
 
 function atlasCard(id){
-  try{ return id==="sensor" ? atlSensor() : id==="ipm" ? atlIpm() : id==="comp" ? atlComp() : id==="fan" ? atlFan() : id==="eev" ? atlEev() : id==="fourway" ? atlFour() : id==="cap" ? atlCap() : id==="pswitch" ? atlPsw() : id==="pres" ? atlPres() : atlPlain(id); }catch(e){ return ''; }
+  try{ var h = id==="sensor" ? atlSensor() : id==="ipm" ? atlIpm() : id==="comp" ? atlComp() : id==="fan" ? atlFan() : id==="eev" ? atlEev() : id==="fourway" ? atlFour() : id==="cap" ? atlCap() : id==="pswitch" ? atlPsw() : id==="pres" ? atlPres() : atlPlain(id);
+    if(typeof ATL_ANIM!=="undefined" && ATL_ANIM[id]) h = h.replace('<div class="atbar"></div>', '<div class="atbar"></div>'+atlAnim(id));
+    return h; }catch(e){ return ''; }
 }
 
 // ---- 7. Πυκνωτής λειτουργίας ----
@@ -199,3 +201,44 @@ function atlPlain(id){
   var nm = String(P.name), m = nm.match(/^(.*?)\s*[(:]\s*(.*?)\)?$/);
   return '<section class="atcard atplain" id="atl_'+id+'">'+atlHdr(m?m[1]:nm, m?m[2]:'', id)+'</section>';
 }
+
+// ===================== Κινούμενα σχέδια χωρίς λόγια (μόνο αριθμοί και σύμβολα) =====================
+// Μπαίνουν κάτω από την κεφαλίδα της κάρτας. Παίζουν σε κύκλο ~9″, ↻ = από την αρχή.
+// Με «λιγότερη κίνηση» στο κινητό δείχνουν μόνο την τελική εικόνα.
+var ATL_ANIM = {
+  sensor: function(){
+    return '<svg viewBox="0 0 340 190" class="atanim an-sens" role="img" aria-label="Κινούμενο σχέδιο: βγάζεις τη φίσα του θερμίστορ από την πλακέτα, μετράς ωμ στους δύο ακροδέκτες της φίσας και συγκρίνεις με τη θερμοκρασία">'+
+      // πλακέτα + υποδοχή
+      '<rect x="12" y="20" width="110" height="150" rx="8" class="an-pcb"/><rect x="30" y="40" width="50" height="34" rx="3" class="an-chip"/><rect x="96" y="86" width="20" height="30" rx="3" class="an-sock"/>'+
+      // φίσα + καλώδιο προς αισθητήριο
+      '<path d="M118 95 H140 C190 95 200 60 250 60 M118 107 H140 C190 107 205 72 250 72" class="an-wire"/><g class="an-plug"><rect x="118" y="88" width="22" height="26" rx="4" class="an-plugb"/></g>'+
+      '<path d="M236 40 H330" class="an-pipe"/><rect x="246" y="52" width="40" height="26" rx="13" class="an-bulb"/>'+
+      // θερμόμετρο χώρου
+      '<g class="an-th"><rect x="300" y="96" width="10" height="44" rx="5" class="an-thb"/><circle cx="305" cy="146" r="9" class="an-thr"/><text x="290" y="172" class="an-num">25°</text></g>'+
+      // πολύμετρο + ακίδες
+      '<g class="an-meter"><rect x="150" y="122" width="96" height="62" rx="10" class="an-mb"/><rect x="160" y="130" width="76" height="26" rx="4" class="an-lcd"/><text x="198" y="149" text-anchor="middle" class="an-lcdt">10.0k<tspan class="an-om">Ω</tspan></text><circle cx="182" cy="170" r="6" class="an-knob"/><circle cx="214" cy="170" r="4" class="an-jack"/></g>'+
+      '<path class="an-probe an-pr1" d="M168 122 C160 108 150 100 146 98"/><path class="an-probe an-pr2" d="M228 122 C210 112 160 112 146 110"/>'+
+      '<g class="an-ok"><circle cx="318" cy="22" r="14"/><path d="M311 22 l5 5 9-10"/></g>'+
+      '</svg>';
+  },
+  pres: function(){
+    return '<svg viewBox="0 0 340 190" class="atanim an-sub" role="img" aria-label="Κινούμενο σχέδιο: τσιμπίδα θερμομέτρου στον λεπτό σωλήνα υγρού κοντά στη βάνα της εξωτερικής, μανόμετρο υψηλής, υπόψυξη = θερμοκρασία συμπύκνωσης μείον θερμοκρασία σωλήνα">'+
+      '<rect x="10" y="30" width="120" height="120" rx="10" class="an-ou"/><circle cx="58" cy="90" r="34" class="an-fan"/><g class="an-blades">'+[0,120,240].map(function(a){ return '<path d="M58 90 C54 70 70 62 76 70 C78 78 68 86 58 90Z" transform="rotate('+a+' 58 90)" class="an-blade"/>'; }).join("")+'</g>'+
+      '<path d="M130 70 H330" class="an-gas"/><path d="M130 120 H330" class="an-liq"/>'+
+      '<rect x="134" y="62" width="14" height="16" rx="2" class="an-valve"/><rect x="134" y="112" width="14" height="16" rx="2" class="an-valve"/>'+
+      // μανόμετρο υψηλής (κόκκινο) στη θύρα υγρού
+      '<g class="an-gauge"><path d="M141 112 V96 C141 90 150 86 160 80" class="an-hose"/><circle cx="172" cy="54" r="22" class="an-gface"/><path d="M172 54 L186 44" class="an-needle"/><text x="200" y="50" class="an-num an-hot">40°</text></g>'+
+      // μόνωση + τσιμπίδα στον σωλήνα υγρού
+      '<rect x="196" y="110" width="58" height="20" rx="4" class="an-ins"/>'+
+      '<g class="an-clamp"><rect x="214" y="108" width="20" height="24" rx="5" class="an-cl"/><path d="M224 132 V156" class="an-clw"/><rect x="200" y="156" width="48" height="26" rx="5" class="an-lcd"/><text x="224" y="174" text-anchor="middle" class="an-lcdt">35°</text></g>'+
+      // αποτέλεσμα: 40 − 35 = 5 K
+      '<g class="an-res"><rect x="262" y="146" width="72" height="36" rx="8" class="an-resb"/><text x="298" y="169" text-anchor="middle" class="an-rest">Δ 5 K</text></g>'+
+      '<g class="an-arrow"><path d="M150 140 C170 150 190 150 205 140" class="an-arr"/></g>'+
+      '</svg>';
+  }
+};
+function atlAnim(id){
+  if(!ATL_ANIM[id]) return '';
+  return '<div class="atanimw" data-anim="'+id+'">'+ATL_ANIM[id]()+'<button class="atreplay" type="button" data-animre="'+id+'" aria-label="Παίξε ξανά">↻</button></div>';
+}
+document.addEventListener("click", function(e){ var b = e.target.closest("[data-animre]"); if(!b) return; var w = b.parentNode, s = w.querySelector("svg"); if(!s) return; var c = s.cloneNode(true); s.replaceWith(c); });

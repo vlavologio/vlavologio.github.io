@@ -88,7 +88,7 @@ function aboutHtml(){
 }
 var APP_URL = "https://vlavologio.github.io/";
 function shareApp(){
-  var d = {title:"CheckAir", text:"Κωδικοί βλαβών, λυχνίες, μετρήσεις και εργαλεία για τεχνικούς κλιματισμού – δωρεάν, στα ελληνικά, και χωρίς internet.", url:APP_URL};
+  var d = {title:"CheckAir", text:"Κωδικοί βλαβών, λυχνίες, μετρήσεις και εργαλεία για τεχνικούς κλιματισμού – στα ελληνικά, και χωρίς internet.", url:APP_URL};
   if(navigator.share){ navigator.share(d).catch(function(){}); return; }
   var done = function(){ if(typeof repToast==="function") repToast("🔗 Ο σύνδεσμος αντιγράφηκε"); };
   if(navigator.clipboard) navigator.clipboard.writeText(APP_URL).then(done, function(){ prompt("Αντέγραψε τον σύνδεσμο:", APP_URL); });

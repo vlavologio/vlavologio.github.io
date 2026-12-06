@@ -128,7 +128,7 @@ function vsOpen(id){
 }
 function vsPlay(id){
   var sc = VS[id], st = document.querySelector("#vsov .vsstage svg"); if(!sc || !st) return;
-  clearTimeout(VS_T); var stepMs = 1900, n = sc.steps, k = 0, reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  clearTimeout(VS_T); var stepMs = 1900, n = sc.steps, k = 0, reduce = false; // ο χρήστης πάτησε «Δες βίντεο» ρητά: παίζει πάντα, ακόμη και με «Μείωση κίνησης»
   var els = [].slice.call(st.querySelectorAll("[data-s],[data-h]"));
   function show(step){
     els.forEach(function(e){ var s = +(e.getAttribute("data-s")||0), h = +(e.getAttribute("data-h")||1e9), on = step >= s && step < h;

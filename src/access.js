@@ -1,68 +1,165 @@
-// ===================== CheckAir – πρόσβαση με όνομα χρήστη & κωδικό (δίνεται από εμάς) =====================
-// Η σύνδεση ζητείται στις εκδόσεις των stores (Google Play / App Store ανοίγουν με ?src=twa ή ?src=ios)
-// ή όταν ενεργοποιηθεί για όλους (ACC_ALL = true). Η web έκδοση μένει ανοιχτή μέχρι τότε.
+// ===================== CheckAir – λογαριασμός: δοκιμή 14 ημερών, συνδρομή, σύνδεση =====================
+// Η σύνδεση ζητείται όταν ACC_ALL = true (web) ή στις εκδόσεις των stores (?src=twa / ?src=ios).
+// Νέος χρήστης: γράφει όνομα + κινητό → παίρνει αυτόματα κωδικό για 14 ημέρες (φύλλο «Πρόσβαση»).
+// Μετά πληρώνει με IRIS/κατάθεση και ο ιδιοκτήτης αλλάζει τη «Λήξη» στο φύλλο.
 var ACC_ALL = false;
 var ACC_STORE = (function(){ try{ var m = /[?&]src=(twa|ios|android)/.exec(location.search); if(m) localStorage.setItem("vl_store", m[1]); return !!localStorage.getItem("vl_store"); }catch(e){ return false; } })();
 var ACC_ON = ACC_ALL || ACC_STORE;
-var ACC_RECHECK = 7*864e5, ACC_GRACE = 30*864e5;
+var ACC_RECHECK = 864e5, ACC_GRACE = 30*864e5;
+
+// ---- Στοιχεία συνδρομής & πληρωμής (αλλάζουν μόνο εδώ) ----
+var PAY = {
+  month: "4,99 €", year: "39,99 €",
+  iris: "6976593026",          // IRIS στο κινητό
+  iban: "",                    // π.χ. "GR.. .... ...." – αν μείνει κενό δεν εμφανίζεται
+  holder: "ΚΑΛΥΒΑΣ ΠΕΤΡΟΣ",
+  phone: "6976593026"          // για μήνυμα/κλήση μετά την πληρωμή
+};
+
 function accGet(){ try{ return JSON.parse(localStorage.getItem("vl_acc")||"null"); }catch(e){ return null; } }
 function accSet(a){ try{ if(a) localStorage.setItem("vl_acc", JSON.stringify(a)); else localStorage.removeItem("vl_acc"); }catch(e){} }
-function accCall(kind, u, c){
-  return fetch(REPORT_APP, {method:"POST", body: kind+"|"+u+"|"+c}).then(function(r){ return r.json(); });
+function accCall(kind){
+  var args = [].slice.call(arguments, 1).map(function(x){ return String(x||"").replace(/\|/g," "); });
+  return fetch(REPORT_APP, {method:"POST", body: [kind].concat(args).join("|")}).then(function(r){ return r.json(); });
 }
+function accToday(){ var d = new Date(); return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+function accDaysLeft(a){ if(!a || !a.exp) return null; return Math.round((new Date(a.exp+"T23:59:59") - new Date())/864e5); }
+function accExpired(a){ return !!(a && a.exp && a.exp < accToday()); }
+function accDate(s){ if(!s) return ""; var p = s.split("-"); return p[2]+"/"+p[1]+"/"+p[0]; }
 function accNeeded(){
   if(!ACC_ON || (navigator.webdriver && !window.__accTest)) return false;
   var a = accGet(); if(!a || !a.u) return true;
+  if(accExpired(a)) return true;
   return (Date.now() - (a.at||0)) > ACC_GRACE;   // πάνω από 30 ημέρες χωρίς επιβεβαίωση
 }
-function accMsg(err){ return err==="off" ? "Η πρόσβαση έχει απενεργοποιηθεί. Επικοινώνησε μαζί μας." : err==="exp" ? "Η πρόσβασή σου έληξε. Επικοινώνησε μαζί μας." : err==="rate" ? "Πολλές προσπάθειες – δοκίμασε σε λίγα λεπτά." : "Λάθος όνομα χρήστη ή κωδικός."; }
-function accShow(){
-  if(!accNeeded() || document.getElementById("accask")) return;
+function accMsg(err){
+  return err==="off" ? "Ο λογαριασμός είναι απενεργοποιημένος. Επικοινώνησε μαζί μας στο "+PAY.phone+"."
+    : err==="exp" ? "Η δοκιμή ή η συνδρομή σου έληξε. Δες παρακάτω πώς ανανεώνεις."
+    : err==="rate" ? "Πολλές προσπάθειες – δοκίμασε σε λίγα λεπτά."
+    : err==="exists" ? "Υπάρχει ήδη λογαριασμός με αυτό το κινητό. Πάτα «Έχω ήδη λογαριασμό» και συνδέσου."
+    : err==="phone" ? "Γράψε σωστό κινητό (10 ψηφία, π.χ. 69xxxxxxxx)."
+    : err==="name" ? "Γράψε ονοματεπώνυμο."
+    : "Λάθος όνομα χρήστη ή κωδικός.";
+}
+function accPhone(x){ var d = String(x||"").replace(/[^\d]/g,""); if(d.indexOf("0030")===0) d = d.slice(4); else if(d.length===12 && d.indexOf("30")===0) d = d.slice(2); return d; }
+
+// ---- Οθόνη πληρωμής ----
+function accPayHtml(u){
+  var ref = "CheckAir "+(u||"το κινητό σου");
+  var sms = "sms:"+PAY.phone+(/iP(hone|ad|od)/.test(navigator.userAgent)?"&":"?")+"body="+encodeURIComponent("Πλήρωσα τη συνδρομή CheckAir. Χρήστης: "+(u||""));
+  return '<div class="accpay"><div class="accprice"><div><b>'+PAY.month+'</b><small>τον μήνα</small></div><div class="best"><b>'+PAY.year+'</b><small>τον χρόνο · 2 μήνες δώρο</small></div></div>'+
+    '<ol class="accsteps"><li>Πλήρωσε με <b>IRIS</b> στο κινητό <b>'+PAY.iris+'</b> ('+esc(PAY.holder)+')'+(PAY.iban?' ή με κατάθεση στο IBAN <b class="accib">'+esc(PAY.iban)+'</b>':'')+'.</li>'+
+    '<li>Στην αιτιολογία γράψε: <b>'+esc(ref)+'</b></li>'+
+    '<li>Στείλε μας μήνυμα ότι πλήρωσες. Ενεργοποιούμε <b>την ίδια μέρα</b> και σου κόβουμε απόδειξη.</li></ol>'+
+    '<div class="scbtns"><a class="mini prim" href="'+sms+'">💬 Στείλε μήνυμα</a><a class="mini" href="tel:'+PAY.phone+'">📞 Κλήση</a></div>'+
+    '<div class="small" style="margin-top:6px">Η συνδρομή δεν ανανεώνεται αυτόματα – αν δεν πληρώσεις, απλώς λήγει.</div></div>';
+}
+
+// ---- Παράθυρο λογαριασμού: δοκιμή / σύνδεση / έληξε ----
+function accShow(mode){
+  if(!accNeeded() && !mode) return;
+  var old = document.getElementById("accask"); if(old) old.remove();
   var a = accGet() || {};
+  if(!mode) mode = accExpired(a) ? "exp" : (a.u ? "login" : "trial");
+  var hd = function(t, s){ return '<div class="tahd">'+(typeof mini==="function"?mini('protect'):'')+'<div><b id="acch">'+t+'</b><div class="small">'+s+'</div></div></div>'; };
+  var body;
+  if(mode==="trial"){
+    body = hd("Δοκίμασε το CheckAir δωρεάν", "14 ημέρες, χωρίς κάρτα και χωρίς υποχρέωση")+
+      '<label>Ονοματεπώνυμο<input id="ac_n" autocomplete="name" placeholder="π.χ. Γιώργος Παπαδόπουλος"></label>'+
+      '<label>Κινητό<input id="ac_p" type="tel" inputmode="tel" autocomplete="tel" placeholder="69xxxxxxxx"></label>'+
+      '<label>Email <span class="small">(προαιρετικά)</span><input id="ac_e" type="email" autocomplete="email" autocapitalize="none" placeholder="για την απόδειξη"></label>'+
+      '<div class="small" id="ac_msg"></div><button class="mini prim" id="ac_reg" style="width:100%;height:48px;margin-top:6px;font-size:16px">Ξεκίνα τη δοκιμή</button>'+
+      '<div class="small" style="margin-top:8px">Μετά τη δοκιμή: '+PAY.month+' τον μήνα ή '+PAY.year+' τον χρόνο. Τα στοιχεία σου μένουν σε εμάς μόνο για τον λογαριασμό – δες την <a href="privacy.html" target="_blank" rel="noopener">Πολιτική απορρήτου</a>.</div>'+
+      '<button class="ledreset" id="ac_tologin" style="margin-top:10px">Έχω ήδη λογαριασμό → Σύνδεση</button>';
+  } else if(mode==="done"){
+    body = hd("Έτοιμο! Η δοκιμή ξεκίνησε", "Ισχύει έως "+accDate(a.exp))+
+      '<div class="accred"><div><span class="small">Όνομα χρήστη</span><b>'+esc(a.u)+'</b></div><div><span class="small">Κωδικός</span><b>'+esc(a.c)+'</b></div></div>'+
+      '<div class="small">📸 Κράτα αυτά τα στοιχεία (π.χ. τράβηξε στιγμιότυπο οθόνης). Θα τα χρειαστείς αν αλλάξεις κινητό ή σβήσεις την εφαρμογή.</div>'+
+      '<button class="mini prim" id="ac_go" style="width:100%;height:48px;margin-top:12px;font-size:16px">Συνέχεια</button>';
+  } else {
+    var exp = mode==="exp";
+    body = hd(exp ? "Η πρόσβασή σου έληξε" : "Σύνδεση στο CheckAir", exp ? "Ανανέωσε τη συνδρομή για να συνεχίσεις" : "Με το κινητό και τον κωδικό σου")+
+      (exp ? accPayHtml(a.u)+'<div class="small" style="margin:10px 0 4px">Μόλις σου πούμε ότι ενεργοποιήθηκε, πάτα «Σύνδεση»:</div>' : '')+
+      '<label>Όνομα χρήστη<input id="ac_u" autocomplete="username" autocapitalize="none" value="'+esc(a.u||"")+'" placeholder="κινητό ή email"></label>'+
+      '<label>Κωδικός πρόσβασης<input id="ac_c" type="password" autocomplete="current-password" autocapitalize="none" value="'+esc(exp?(a.c||""):"")+'"></label>'+
+      '<div class="small" id="ac_msg"></div><button class="mini prim" id="ac_ok" style="width:100%;height:48px;margin-top:6px;font-size:16px">Σύνδεση</button>'+
+      (exp ? '' : '<button class="ledreset" id="ac_totrial" style="margin-top:10px">Νέος χρήστης; Δοκίμασε 14 ημέρες δωρεάν</button>'+
+      '<div class="small" style="margin-top:8px">Ξέχασες τον κωδικό; Στείλε μήνυμα στο '+PAY.phone+'.</div>');
+  }
   var d = document.createElement("div"); d.id = "accask"; d.className = "taov";
-  d.innerHTML = '<div class="tabox card" role="dialog" aria-modal="true" aria-labelledby="acch"><div class="tahd">'+(typeof mini==="function"?mini('protect'):'')+'<div><b id="acch">Σύνδεση στο CheckAir</b><div class="small">Με τα στοιχεία που σου δώσαμε</div></div></div>'+
-    '<label>Όνομα χρήστη<input id="ac_u" autocomplete="username" autocapitalize="none" value="'+esc(a.u||"")+'" placeholder="email ή κινητό"></label>'+
-    '<label>Κωδικός πρόσβασης<input id="ac_c" type="password" autocomplete="current-password" autocapitalize="none"></label>'+
-    '<div class="small" id="ac_msg"></div><button class="mini prim" id="ac_ok" style="width:100%;height:48px;margin-top:6px;font-size:16px">Σύνδεση</button>'+
-    '<div class="small" style="margin-top:10px">Δεν έχεις στοιχεία; Ζήτησέ τα στο <a href="mailto:info@checkair.gr?subject=CheckAir%20-%20πρόσβαση">info@checkair.gr</a>.</div></div>';
+  d.innerHTML = '<div class="tabox card" role="dialog" aria-modal="true" aria-labelledby="acch">'+body+'</div>';
   document.body.appendChild(d);
 }
+function accDone(){ var d = document.getElementById("accask"); if(d) d.remove(); accBar(); setTimeout(techAskShow, 250); }
+
+// ---- Υπενθύμιση λίγο πριν τη λήξη ----
+function accBar(){
+  var a = accGet(), n = accDaysLeft(a), old = document.getElementById("accbar"); if(old) old.remove();
+  if(!ACC_ON || !a || n===null || n > 3 || n < 0) return;
+  try{ if(sessionStorage.getItem("vl_accbar")) return; }catch(e){}
+  var b = document.createElement("div"); b.id = "accbar"; b.className = "accbar";
+  b.innerHTML = '<span>⏳ '+(n<=0 ? "Η πρόσβασή σου λήγει σήμερα" : "Η πρόσβασή σου λήγει σε "+n+(n===1?" ημέρα":" ημέρες"))+'</span><button class="mini prim" id="ac_renew">Ανανέωση</button><button class="mini" id="ac_barx" aria-label="Κλείσιμο">✕</button>';
+  document.body.appendChild(b);
+}
+
 function accRecheck(){
   if(!ACC_ON) return; var a = accGet(); if(!a || !a.u || !a.c) return;
   if(Date.now() - (a.at||0) < ACC_RECHECK || navigator.onLine===false) return;
   accCall("CAAUTH", a.u, a.c).then(function(j){
-    if(j && j.ok){ a.at = Date.now(); a.name = j.name||a.name; accSet(a); }
-    else if(j && (j.err==="off" || j.err==="exp" || j.err==="bad")){ a.at = 0; accSet(a); accShow(); var m = document.getElementById("ac_msg"); if(m) m.textContent = accMsg(j.err); }
+    if(j && j.ok){ a.at = Date.now(); a.name = j.name||a.name; a.exp = j.exp||""; accSet(a); accBar(); }
+    else if(j && (j.err==="off" || j.err==="exp" || j.err==="bad")){ a.at = 0; if(j.err==="exp" && !accExpired(a)) a.exp = "2000-01-01"; accSet(a); accShow(); var m = document.getElementById("ac_msg"); if(m && j.err!=="exp") m.textContent = accMsg(j.err); }
   }).catch(function(){});
 }
 function accPanel(){
   var a = accGet();
   if(!ACC_ON || !a) return '<div>Η εφαρμογή είναι προς το παρόν ανοιχτή χωρίς σύνδεση.</div><div class="small" style="margin-top:8px">Δεν κρατάμε λογαριασμό για σένα. Ό,τι γράφεις μένει μόνο στη συσκευή.</div>';
+  var n = accDaysLeft(a);
   return '<div><b>'+esc(a.name||a.u)+'</b></div><div class="small">Χρήστης: '+esc(a.u)+'</div>'+
+    (a.exp ? '<div class="small" style="margin-top:4px">Πρόσβαση έως: <b>'+accDate(a.exp)+'</b>'+(n!==null && n>=0 ? ' ('+n+(n===1?' ημέρα':' ημέρες')+')' : '')+'</div>' : '')+
+    '<details class="hx" style="margin-top:10px"'+(n!==null && n<=7 ? ' open' : '')+'><summary>💳 Ανανέωση συνδρομής</summary>'+accPayHtml(a.u)+'</details>'+
     '<div class="scbtns" style="margin-top:12px"><button class="mini" id="ac_out">Αποσύνδεση</button><button class="mini" id="ac_del" style="color:#b91c1c">Διαγραφή λογαριασμού</button></div>'+
     '<div class="small" id="ac_dmsg" style="margin-top:8px">Η διαγραφή σβήνει τον λογαριασμό πρόσβασης από τον κατάλογό μας. Τα δεδομένα στη συσκευή σου τα σβήνεις από τις ρυθμίσεις του κινητού.</div>';
 }
+
 document.addEventListener("click", function(e){
-  var b = e.target.closest("#ac_ok,#ac_out,#ac_del,#mn_acc"); if(!b) return;
-  if(b.id==="mn_acc"){ if(typeof movOpen==="function") movOpen("👤 Λογαριασμός", accPanel()); return; }
+  var b = e.target.closest("#ac_ok,#ac_reg,#ac_go,#ac_tologin,#ac_totrial,#ac_out,#ac_del,#mn_acc,#ac_renew,#ac_barx"); if(!b) return;
+  if(b.id==="mn_acc" || b.id==="ac_renew"){ var bar = document.getElementById("accbar"); if(bar) bar.remove(); if(typeof movOpen==="function") movOpen("👤 Λογαριασμός", accPanel()); return; }
+  if(b.id==="ac_barx"){ try{ sessionStorage.setItem("vl_accbar","1"); }catch(x){} var br = document.getElementById("accbar"); if(br) br.remove(); return; }
+  if(b.id==="ac_tologin"){ accShow("login"); return; }
+  if(b.id==="ac_totrial"){ accShow("trial"); return; }
+  if(b.id==="ac_go"){ accDone(); return; }
   if(b.id==="ac_out"){ accSet(null); location.reload(); return; }
   if(b.id==="ac_del"){
     var a = accGet(); if(!a) return;
     if(!confirmDel()) return;
-    accCall("CADEL", a.u, a.c).then(function(j){ if(j && j.ok){ accSet(null); location.reload(); } else { var m = document.getElementById("ac_dmsg"); if(m) m.textContent = "Δεν έγινε η διαγραφή – δοκίμασε με internet ή γράψε στο info@checkair.gr."; } })
+    accCall("CADEL", a.u, a.c).then(function(j){ if(j && j.ok){ accSet(null); location.reload(); } else { var m = document.getElementById("ac_dmsg"); if(m) m.textContent = "Δεν έγινε η διαγραφή – δοκίμασε με internet ή στείλε μήνυμα στο "+PAY.phone+"."; } })
       .catch(function(){ var m = document.getElementById("ac_dmsg"); if(m) m.textContent = "Χρειάζεται internet για τη διαγραφή."; });
     return;
   }
-  var u = (document.getElementById("ac_u")||{}).value||"", c = (document.getElementById("ac_c")||{}).value||"", m = document.getElementById("ac_msg");
-  u = u.trim().toLowerCase(); c = c.trim();
+  var m = document.getElementById("ac_msg");
+  if(b.id==="ac_reg"){
+    var nm = ((document.getElementById("ac_n")||{}).value||"").trim(), ph = accPhone((document.getElementById("ac_p")||{}).value), em = ((document.getElementById("ac_e")||{}).value||"").trim();
+    if(nm.length < 3){ if(m) m.textContent = accMsg("name"); return; }
+    if(!/^69\d{8}$/.test(ph)){ if(m) m.textContent = accMsg("phone"); return; }
+    b.disabled = true; if(m) m.textContent = "Δημιουργία λογαριασμού…";
+    accCall("CAREG", nm, ph, em).then(function(j){
+      b.disabled = false;
+      if(j && j.ok){ accSet({u:j.u||ph, c:j.c, name:j.name||nm, exp:j.exp||"", at:Date.now()}); accShow("done"); }
+      else if(m) m.textContent = accMsg(j && j.err);
+    }).catch(function(){ b.disabled = false; if(m) m.textContent = "Χρειάζεται internet για την εγγραφή."; });
+    return;
+  }
+  var u = (document.getElementById("ac_u")||{}).value||"", c = (document.getElementById("ac_c")||{}).value||"";
+  u = u.trim().toLowerCase(); c = c.trim(); if(/^[\d\s+]+$/.test(u)) u = accPhone(u);
   if(!u || !c){ if(m) m.textContent = "Γράψε όνομα χρήστη και κωδικό."; return; }
   b.disabled = true; if(m) m.textContent = "Έλεγχος…";
   accCall("CAAUTH", u, c).then(function(j){
     b.disabled = false;
-    if(j && j.ok){ accSet({u:u, c:c, name:j.name||"", at:Date.now()}); var d = document.getElementById("accask"); if(d) d.remove(); setTimeout(techAskShow, 250); }
+    if(j && j.ok){ accSet({u:u, c:c, name:j.name||"", exp:j.exp||"", at:Date.now()}); accDone(); }
     else if(m) m.textContent = accMsg(j && j.err);
-  }).catch(function(){ b.disabled = false; if(m) m.textContent = "Χρειάζεται internet για την πρώτη σύνδεση."; });
+  }).catch(function(){ b.disabled = false; if(m) m.textContent = "Χρειάζεται internet για τη σύνδεση."; });
 });
 var ACC_DEL_ARMED = 0;
 function confirmDel(){ var m = document.getElementById("ac_dmsg"); if(Date.now() - ACC_DEL_ARMED < 6000) return true; ACC_DEL_ARMED = Date.now(); if(m) m.textContent = "Πάτα ξανά «Διαγραφή λογαριασμού» για επιβεβαίωση."; return false; }
 setTimeout(accRecheck, 3000);
+setTimeout(accBar, 2500);

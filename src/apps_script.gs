@@ -28,6 +28,7 @@ function doPost(e) {
   if (t.indexOf('VLADMIN|') === 0) return list_(t.slice(8));
   if (t.indexOf('CAAUTH|') === 0) return auth_(t.slice(7), false);
   if (t.indexOf('CADEL|') === 0) return auth_(t.slice(6), true);
+  if (t.indexOf('CAREG|') === 0) return reg_(t.slice(6));
   if (!t || t.length > MAX_LEN || !(t.indexOf('Βλαβολόγιο') === 0 || t.indexOf('CheckAir') === 0 || t.indexOf('VLPHOTO|') === 0)) return out_({ ok: false });
   if (count_('n' + Math.floor(Date.now() / 600000), 900) > MAX_PER_10MIN) return out_({ ok: false, err: 'rate' });
   var lock = LockService.getScriptLock();
@@ -109,8 +110,34 @@ function auth_(body, del) {
     if (!active) return out_({ ok: false, err: 'off' });
     if (exp && exp.getTime() < Date.now()) return out_({ ok: false, err: 'exp' });
     s.getRange(i + 1, 7, 1, 2).setValues([[new Date(), (+v[i][7] || 0) + 1]]);
-    return out_({ ok: true, name: String(v[i][2] || ''), exp: exp ? exp.toISOString().slice(0, 10) : '' });
+    return out_({ ok: true, name: String(v[i][2] || ''), exp: exp ? Utilities.formatDate(exp, Session.getScriptTimeZone(), 'yyyy-MM-dd') : '' });
   }
   Utilities.sleep(1200);
   return out_({ ok: false, err: 'bad' });
+}
+
+// Αυτόματη δοκιμή 14 ημερών: CAREG|Ονοματεπώνυμο|Κινητό|Email
+var TRIAL_DAYS = 14;
+function code_() {
+  var A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = 'CA-';
+  for (var i = 0; i < 8; i++) { if (i === 4) r += '-'; r += A.charAt(Math.floor(Math.random() * A.length)); }
+  return r;
+}
+function reg_(body) {
+  var a = String(body || '').split('|'), name = String(a[0] || '').trim().slice(0, 80);
+  var ph = String(a[1] || '').replace(/[^\d]/g, ''), em = String(a[2] || '').trim().slice(0, 120);
+  if (ph.indexOf('0030') === 0) ph = ph.slice(4); else if (ph.length === 12 && ph.indexOf('30') === 0) ph = ph.slice(2);
+  if (count_('r' + Math.floor(Date.now() / 3600000), 4000) > 40) return out_({ ok: false, err: 'rate' });
+  if (name.length < 3) return out_({ ok: false, err: 'name' });
+  if (!/^69\d{8}$/.test(ph)) return out_({ ok: false, err: 'phone' });
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var s = acc_(), v = s.getDataRange().getValues();
+    for (var i = 1; i < v.length; i++) if (norm_(v[i][0]) === ph) return out_({ ok: false, err: 'exists' });
+    var exp = new Date(); exp.setHours(23, 59, 0, 0); exp.setDate(exp.getDate() + TRIAL_DAYS);
+    var code = code_();
+    s.appendRow([ph, code, name, 'ΝΑΙ', exp, 'Δοκιμή ' + TRIAL_DAYS + ' ημερών (αυτόματη)' + (em ? ' · ' + em : ''), new Date(), 1]);
+    var tz = Session.getScriptTimeZone();
+    return out_({ ok: true, u: ph, c: code, name: name, exp: Utilities.formatDate(exp, tz, 'yyyy-MM-dd') });
+  } finally { lock.releaseLock(); }
 }

@@ -150,7 +150,7 @@ document.addEventListener("click", function(e){
   LS.set("vl_tech", t); if(d) d.remove();
 });
 // ---------- Όροι χρήσης & απόρρητο: αποδοχή μία φορά ----------
-var TERMS_VER = "2026-12-06c";
+var TERMS_VER = "2026-12-06d";
 function termsOk(){ return LS.get("vl_terms", "")===TERMS_VER || (navigator.webdriver && !window.__termsTest); }
 function termsAskShow(){
   if(termsOk() || document.getElementById("termsask")) return;

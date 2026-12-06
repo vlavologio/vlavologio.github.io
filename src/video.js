@@ -194,7 +194,7 @@ var VS_T = null;
 function vsOpen(id){
   var sc = VS[id]; if(!sc) return;
   var ov = document.getElementById("vsov"); if(!ov){ ov = document.createElement("div"); ov.id = "vsov"; document.body.appendChild(ov); }
-  ov.innerHTML = '<div class="vsbox" role="dialog" aria-modal="true" aria-label="'+esc(sc.label)+'"><div class="vshd"><b>'+esc(sc.label)+'</b><button class="mini" id="vsclose" aria-label="Κλείσιμο">✕</button></div><div class="vsstage">'+sc.svg+'</div><div class="vscap"><span id="vsstep"></span><p id="vstxt"></p></div><div class="vsbar"><i id="vsprog"></i></div><div class="vsctl"><button class="mini" id="vsprev" aria-label="Προηγούμενο βήμα">◀</button><button class="mini" id="vspause" aria-label="Παύση">⏸</button><button class="mini" id="vsnext" aria-label="Επόμενο βήμα">▶</button><button class="mini" id="vsre">↻ Από την αρχή</button></div></div>';
+  ov.innerHTML = '<button id="vsx" type="button" aria-label="Κλείσιμο βίντεο">✕</button><div class="vsbox" role="dialog" aria-modal="true" aria-label="'+esc(sc.label)+'"><div class="vshd"><b>'+esc(sc.label)+'</b><button class="mini" id="vsclose" aria-label="Κλείσιμο">✕</button></div><div class="vsstage">'+sc.svg+'</div><div class="vscap"><span id="vsstep"></span><p id="vstxt"></p></div><div class="vsbar"><i id="vsprog"></i></div><div class="vsctl"><button class="mini" id="vsprev" aria-label="Προηγούμενο βήμα">◀</button><button class="mini" id="vspause" aria-label="Παύση">⏸</button><button class="mini" id="vsnext" aria-label="Επόμενο βήμα">▶</button><button class="mini" id="vsre">↻ Από την αρχή</button></div></div>';
   ov.style.display = "flex"; vsPlay(id);
 }
 var VS_ID = null, VS_K = 0, VS_PAUSE = false, VS_STEP = 3200;
@@ -223,7 +223,7 @@ document.addEventListener("click", function(e){
   var b = e.target.closest("[data-vs],#vsclose,#vsre,#vspause,#vsprev,#vsnext");
   if(!b){ var ov = document.getElementById("vsov"); if(ov && e.target===ov){ clearTimeout(VS_T); ov.style.display = "none"; } return; }
   if(b.hasAttribute("data-vs")){ vsOpen(b.getAttribute("data-vs")); return; }
-  if(b.id==="vsclose"){ clearTimeout(VS_T); document.getElementById("vsov").style.display = "none"; return; }
+  if(b.id==="vsclose"){ vsClose(); return; }
   if(b.id==="vsre"){ vsPlay(VS_ID); return; }
   if(b.id==="vspause"){ vsSetPause(!VS_PAUSE); return; }
   if(b.id==="vsprev" || b.id==="vsnext"){ var n = VS[VS_ID].steps, k = VS_K + (b.id==="vsnext" ? 1 : -1); if(k < 0) k = 0; if(k > n) k = n; vsShow(k); vsSetPause(true); }
@@ -249,7 +249,7 @@ function gdFind(id){ for(var i=0;i<GUIDES.length;i++) if(GUIDES[i][0]===id) retu
 function gdButton(id){ return gdFind(id) ? '<button class="gdbtn" type="button" data-gd="'+id+'"><span class="gdic">▶</span> Οδηγός: πώς το χρησιμοποιώ</button>' : ''; }
 function gdShell(title, body){
   clearTimeout(VS_T); var ov = document.getElementById("vsov"); if(!ov){ ov = document.createElement("div"); ov.id = "vsov"; document.body.appendChild(ov); }
-  ov.innerHTML = '<div class="vsbox" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="vshd"><b>'+esc(title)+'</b><button class="mini" id="vsclose" aria-label="Κλείσιμο">✕</button></div>'+body+'</div>';
+  ov.innerHTML = '<button id="vsx" type="button" aria-label="Κλείσιμο βίντεο">✕</button><div class="vsbox" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="vshd"><b>'+esc(title)+'</b><button class="mini" id="vsclose" aria-label="Κλείσιμο">✕</button></div>'+body+'</div>';
   ov.style.display = "flex"; return ov;
 }
 function gdOpen(id){
@@ -271,3 +271,17 @@ document.addEventListener("click", function(e){
 function gdStop(){ var v = document.querySelector("#vsov video"); if(v){ try{ v.pause(); }catch(e){} } }
 document.addEventListener("click", function(e){ if(e.target.closest("#vsclose") || (e.target.id==="vsov")) gdStop(); }, true);
 document.addEventListener("keydown", function(e){ if(e.key==="Escape") gdStop(); }, true);
+
+// Κλείσιμο από παντού: ✕ πάνω δεξιά (πάντα ορατό), ✕ στην κεφαλίδα, κλικ έξω, Escape, κουμπί «πίσω» του κινητού
+function vsClose(fromPop){
+  var ov = document.getElementById("vsov"); if(!ov || ov.style.display==="none") return;
+  clearTimeout(VS_T); gdStop(); ov.style.display = "none"; ov.innerHTML = "";
+  if(!fromPop && history.state && history.state.vsov){ try{ history.back(); }catch(e){} }
+}
+function vsPushState(){ try{ if(!(history.state && history.state.vsov)) history.pushState({vsov:1}, ""); }catch(e){} }
+window.addEventListener("popstate", function(){ vsClose(true); });
+document.addEventListener("click", function(e){
+  if(e.target.closest("#vsx,#vsclose") || e.target.id==="vsov"){ e.preventDefault(); e.stopPropagation(); vsClose(); return; }
+  if(e.target.closest("[data-vs],[data-gd],[data-gdlist],#mn_guides")) setTimeout(function(){ var ov = document.getElementById("vsov"); if(ov && ov.style.display!=="none") vsPushState(); }, 0);
+}, true);
+document.addEventListener("keydown", function(e){ if(e.key==="Escape") vsClose(); });

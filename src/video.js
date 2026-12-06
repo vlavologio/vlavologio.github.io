@@ -1,6 +1,6 @@
 // ===================== «Δες σχετικό βίντεο»: κινούμενα βίντεο χωρίς λόγια για κάθε εργαλείο/εξάρτημα =====================
 // Κάθε σκηνή είναι ένα SVG· τα στοιχεία με data-s="N" εμφανίζονται στο βήμα N (και κρύβονται στο data-h),
-// με data-dx/data-dy έρχονται από εκεί (κίνηση). Μόνο αριθμοί και σύμβολα – καθόλου λόγια.
+// με data-dx/data-dy έρχονται από εκεί (κίνηση). Χωρίς ήχο· κάτω από την εικόνα γράφει τι κάνεις σε κάθε βήμα.
 var VS = (function(){
   // βοηθητικά σχέδια
   function lcd(x, y, w, t, s, h){ return '<g data-s="'+s+'"'+(h?' data-h="'+h+'"':'')+'><rect x="'+x+'" y="'+y+'" width="'+w+'" height="26" rx="4" class="v-lcd"/><text x="'+(x+w/2)+'" y="'+(y+18)+'" text-anchor="middle" class="v-lcdt">'+t+'</text></g>'; }
@@ -118,36 +118,64 @@ var VS = (function(){
   };
 })();
 
+// Λεζάντα για κάθε βήμα (0 = αρχή … steps = τέλος): τι κάνεις και τι πρέπει να δεις
+var VS_CAP = {
+  comp:["Συμπιεστής inverter – 3 ακροδέκτες U, V, W","Κλείσε το ρεύμα και περίμενε να αδειάσουν οι πυκνωτές","Πολύμετρο σε Ω: μέτρα U–V → λίγα Ω (εδώ 1.2 Ω)","Μέτρα U–W → ίδια τιμή (μέτρα και V–W)","Ένας ακροδέκτης προς το σώμα (γείωση)","Πρέπει να δείχνει OL = καλή μόνωση","Ίδια τιμή και στα 3 ζεύγη + OL στη γείωση","✔ Ο συμπιεστής είναι ηλεκτρικά εντάξει"],
+  cap:["Πυκνωτής με δύο ακροδέκτες","Κλείσε το ρεύμα","Εκφόρτισε: ένωσε τους ακροδέκτες με μονωμένο κατσαβίδι","Σπινθήρας → τώρα έχει 0 V, είναι ασφαλής","Πολύμετρο στη θέση µF στους δύο ακροδέκτες","Σύγκρινε με την ετικέτα: 2.48 έναντι 2.5 µF","✔ Μέσα στην ανοχή της ετικέτας → καλός"],
+  fan:["Ανεμιστήρας μονάδας","Κλείσε το ρεύμα","Γύρνα τη φτερωτή με το χέρι","✔ Γυρίζει ελεύθερα, χωρίς να φρενάρει","Βγάλε το φις του μοτέρ – πολύμετρο σε Ω (μόνο μοτέρ AC)","Η περιέλιξη δείχνει τιμή (εδώ 180 Ω) – όχι 0, όχι OL","✔ Η περιέλιξη είναι εντάξει"],
+  ipm:["IPM – ακροδέκτες P, U, V, W, N","Κλείσε το ρεύμα, περίμενε να αδειάσουν οι πυκνωτές","Πολύμετρο στη θέση διόδου ⊳|","Κόκκινο στο U, μαύρο στο P → περίπου 0.45","Ανάποδα (κόκκινο P, μαύρο U) → OL","Κόκκινο στο N, μαύρο στο U → περίπου 0.45","Κάνε το ίδιο για V και W","✔ Ίδιες τιμές σε όλες τις φάσεις · 0 ή OL παντού = χαλασμένο"],
+  eev:["Εκτονωτική: πηνίο πάνω στη βαλβίδα","Κλείσε το ρεύμα, βγάλε το φις του πηνίου","Πολύμετρο σε Ω: κοινός με 1η φάση → 46 Ω","Κοινός με 2η φάση → ίδια τιμή","Κοινός με 3η φάση → ίδια τιμή (τιμή κατασκευαστή)","Στο άναμμα ακούγεται «τικ-τικ»: η βαλβίδα κινείται","✔ Ίσες τιμές σε όλες τις φάσεις → πηνίο εντάξει"],
+  fourway:["Τετράοδη βαλβίδα με το πηνίο της","Χωρίς ρεύμα: πολύμετρο σε Ω στο πηνίο","Το πηνίο δείχνει τιμή (εδώ 1.4 kΩ) – όχι 0, όχι OL","Βάλε τη μονάδα σε θέρμανση","Στο φις του πηνίου πρέπει να έρχεται τάση (εδώ 230 V~)","Η βαλβίδα αλλάζει: ο ζεστός και ο κρύος σωλήνας αλλάζουν θέση","✔ Η τετράοδη δουλεύει"],
+  pswitch:["Πιεσοστάτης πάνω στη σωλήνα","Κλείσε το ρεύμα","Πολύμετρο σε Ω στις επαφές του","Κανονική πίεση → 0.0 Ω (επαφή κλειστή)","Πολύ υψηλή πίεση → η επαφή ανοίγει → OL","✔ Ανοίγει και κλείνει σωστά","Αν έχει κουμπί reset, πάτα το όταν πέσει η πίεση"],
+  sensor:["Αισθητήριο συνδεδεμένο στην πλακέτα","Κλείσε το ρεύμα","Βγάλε το φις του αισθητηρίου από την πλακέτα","Πολύμετρο σε Ω στους δύο ακροδέκτες του φις","Διάβασε την τιμή: 10.0 kΩ","Μέτρα τη θερμοκρασία στο σημείο: 25 °C","✔ 10 kΩ στους 25 °C = σωστό (για αισθητήριο 10 kΩ)"],
+  pres:["Εξωτερική μονάδα σε ψύξη – κάτω ο λεπτός σωλήνας υγρού","Μανόμετρο υψηλής πίεσης στη γραμμή υγρού","Η πίεση δίνει θερμοκρασία συμπύκνωσης: 40 °C","Θερμόμετρο-δαγκάνα πάνω στον λεπτό σωλήνα, με μόνωση από πάνω","Διάβασε τη θερμοκρασία του σωλήνα: 35 °C","Υπόψυξη = 40 − 35 = 5 K","✔ Σύγκρινε με την τιμή του κατασκευαστή"],
+  charge:["Φιάλη φρέον πάνω στη ζυγαριά","Ζύγισε πριν: 10.00 kg","Σύνδεσε τον σωλήνα από τη φιάλη στη μονάδα","Άνοιξε τη φιάλη – το φρέον μπαίνει στη μονάδα","Κλείσε όταν φτάσει: 9.35 kg","Μπήκαν 10.00 − 9.35 = 0.65 kg","✔ Όσο γράφει η ετικέτα για τα επιπλέον μέτρα"],
+  pt:["Μανόμετρο και καμπύλη πίεσης–θερμοκρασίας","Διάβασε τη βελόνα του μανομέτρου","Πίεση 7.1 bar (R32)","Βρες τα 7.1 bar πάνω στην καμπύλη","Κατέβα κάτω: θερμοκρασία βρασμού 0 °C","✔ Πίεση → θερμοκρασία"],
+  fgas:["Σύνδεση σωλήνα με ρακόρ","Ψέκασε αφρό ανίχνευσης στη σύνδεση","Φυσαλίδες = διαρροή ✖","Σφίξε ή ξανακάνε τη φλάντζα","Ψέκασε ξανά – καμία φυσαλίδα","✔ Η σύνδεση είναι στεγανή","Έλεγξε με τον ίδιο τρόπο κάθε σύνδεση"],
+  air:["Εσωτερική μονάδα σε ψύξη","Ο αέρας μπαίνει από πάνω (επιστροφή)","Μέτρα τον αέρα επιστροφής: 26 °C","Ο αέρας βγαίνει από κάτω (έξοδος)","Μέτρα τον αέρα εξόδου: 12 °C","ΔT = 26 − 12 = 14 K","✔ Σύγκρινε με τα στοιχεία της μονάδας"],
+  duct:["Κανάλι και στόμιο","Μέτρα το πλάτος του στομίου: 60 cm","Μέτρα το ύψος: 15 cm","Ο αέρας περνά από το στόμιο (m³/h)","Βάλε τις διαστάσεις στο εργαλείο","✔ Το εργαλείο δείχνει αν φτάνει ο αέρας"],
+  pipe:["Χαλκοσωλήνας 1/4\"","Κόψε ίσια με σωληνοκόφτη","Φλάντζωσε (το ρακόρ μπαίνει πριν τη φλάντζα)","Βίδωσε το ρακόρ στη βάνα","Σφίξε με δυναμόκλειδο","Ροπή για 1/4\": 14–17 N·m","✔ Σωστό σφίξιμο, χωρίς διαρροή"],
+  inst:["Εξωτερική (αριστερά) και εσωτερική (δεξιά) μονάδα","Χοντρός σωλήνας αερίου (εδώ 3/8\")","Λεπτός σωλήνας υγρού (εδώ 1/4\")","Καλώδιο διασύνδεσης","Κλέμες 1-2-3 και γείωση: ίδιος αριθμός μέσα κι έξω","✔ Σωστή σύνδεση"],
+  louver:["Εσωτερική μονάδα","Πάρε το τηλεχειριστήριο","Πάτα SWING – η περσίδα πρέπει να ανεβοκατεβαίνει","Αν δεν κινείται: έλεγξε το μοτεράκι της περσίδας","…και το φις του στην πλακέτα","✔ Η περσίδα κινείται"],
+  conv:["Μετατροπές μονάδων","Ισχύς: 12 000 BTU/h","÷ 3412 → περίπου 3.5 kW","Πίεση: 10 bar","× 14.5 → περίπου 145 psi","✔ Έτοιμο"]
+};
 function vsButton(id){ return VS[id] ? '<button class="vsbtn" type="button" data-vs="'+id+'"><span class="vsplay">▶</span> Δες σχετικό βίντεο</button>' : ''; }
 var VS_T = null;
 function vsOpen(id){
   var sc = VS[id]; if(!sc) return;
   var ov = document.getElementById("vsov"); if(!ov){ ov = document.createElement("div"); ov.id = "vsov"; document.body.appendChild(ov); }
-  ov.innerHTML = '<div class="vsbox" role="dialog" aria-modal="true" aria-label="'+esc(sc.label)+'"><div class="vshd"><b>'+esc(sc.label)+'</b><button class="mini" id="vsclose" aria-label="Κλείσιμο">✕</button></div><div class="vsstage">'+sc.svg+'</div><div class="vsbar"><i id="vsprog"></i></div><div class="vsctl"><button class="mini" id="vsre">↻ Από την αρχή</button></div></div>';
+  ov.innerHTML = '<div class="vsbox" role="dialog" aria-modal="true" aria-label="'+esc(sc.label)+'"><div class="vshd"><b>'+esc(sc.label)+'</b><button class="mini" id="vsclose" aria-label="Κλείσιμο">✕</button></div><div class="vsstage">'+sc.svg+'</div><div class="vscap"><span id="vsstep"></span><p id="vstxt"></p></div><div class="vsbar"><i id="vsprog"></i></div><div class="vsctl"><button class="mini" id="vsprev" aria-label="Προηγούμενο βήμα">◀</button><button class="mini" id="vspause" aria-label="Παύση">⏸</button><button class="mini" id="vsnext" aria-label="Επόμενο βήμα">▶</button><button class="mini" id="vsre">↻ Από την αρχή</button></div></div>';
   ov.style.display = "flex"; vsPlay(id);
 }
-function vsPlay(id){
-  var sc = VS[id], st = document.querySelector("#vsov .vsstage svg"); if(!sc || !st) return;
-  clearTimeout(VS_T); var stepMs = 1900, n = sc.steps, k = 0, reduce = false; // ο χρήστης πάτησε «Δες βίντεο» ρητά: παίζει πάντα, ακόμη και με «Μείωση κίνησης»
-  var els = [].slice.call(st.querySelectorAll("[data-s],[data-h]"));
-  function show(step){
-    els.forEach(function(e){ var s = +(e.getAttribute("data-s")||0), h = +(e.getAttribute("data-h")||1e9), on = step >= s && step < h;
-      e.classList.toggle("von", on); e.classList.toggle("voff", !on);
-      var dx = +(e.getAttribute("data-dx")||0), dy = +(e.getAttribute("data-dy")||0);
-      if(dx || dy) e.style.transform = on ? "translate(0,0)" : "translate("+dx+"px,"+dy+"px)"; });
-    st.querySelectorAll("[data-spin]").forEach(function(g){ g.classList.toggle("vspin", step >= +g.getAttribute("data-spin")); });
-    st.querySelectorAll("[data-swing]").forEach(function(g){ g.classList.toggle("vswing", step >= +g.getAttribute("data-swing")); });
-    var p = document.getElementById("vsprog"); if(p) p.style.width = Math.round(100*step/n)+"%";
-  }
-  if(reduce){ show(n); return; }
-  show(0);
-  (function next(){ k++; show(k); if(k < n) VS_T = setTimeout(next, stepMs); else VS_T = setTimeout(function(){ k = 0; show(0); VS_T = setTimeout(next, 700); }, 2600); })();
+var VS_ID = null, VS_K = 0, VS_PAUSE = false, VS_STEP = 3200;
+function vsShow(step){
+  var sc = VS[VS_ID], st = document.querySelector("#vsov .vsstage svg"); if(!sc || !st) return;
+  var n = sc.steps; VS_K = step;
+  st.querySelectorAll("[data-s],[data-h]").forEach(function(e){ var s = +(e.getAttribute("data-s")||0), h = +(e.getAttribute("data-h")||1e9), on = step >= s && step < h;
+    e.classList.toggle("von", on); e.classList.toggle("voff", !on);
+    var dx = +(e.getAttribute("data-dx")||0), dy = +(e.getAttribute("data-dy")||0);
+    if(dx || dy) e.style.transform = on ? "translate(0,0)" : "translate("+dx+"px,"+dy+"px)"; });
+  st.querySelectorAll("[data-spin]").forEach(function(g){ g.classList.toggle("vspin", step >= +g.getAttribute("data-spin")); });
+  st.querySelectorAll("[data-swing]").forEach(function(g){ g.classList.toggle("vswing", step >= +g.getAttribute("data-swing")); });
+  var p = document.getElementById("vsprog"); if(p) p.style.width = Math.round(100*step/n)+"%";
+  var c = (VS_CAP[VS_ID]||[])[step] || "", tx = document.getElementById("vstxt"), sp = document.getElementById("vsstep");
+  if(tx){ tx.textContent = c; tx.classList.remove("vsin"); void tx.offsetWidth; tx.classList.add("vsin"); }
+  if(sp) sp.textContent = step===0 ? "Αρχή" : step===n ? "Τέλος" : "Βήμα "+step+" / "+(n-1);
 }
+function vsTick(){
+  clearTimeout(VS_T); if(VS_PAUSE) return; var n = VS[VS_ID].steps;
+  if(VS_K < n) VS_T = setTimeout(function(){ vsShow(VS_K+1); vsTick(); }, VS_K===0 ? 2200 : VS_STEP);
+  else VS_T = setTimeout(function(){ vsShow(0); vsTick(); }, 3500);
+}
+function vsSetPause(on){ VS_PAUSE = on; var b = document.getElementById("vspause"); if(b){ b.textContent = on ? "▶︎ Συνέχεια" : "⏸"; b.setAttribute("aria-label", on ? "Συνέχεια" : "Παύση"); } if(on) clearTimeout(VS_T); else vsTick(); }
+function vsPlay(id){ if(!VS[id]) return; VS_ID = id; clearTimeout(VS_T); VS_PAUSE = false; vsSetPause(false); vsShow(0); vsTick(); }
 document.addEventListener("click", function(e){
-  var b = e.target.closest("[data-vs],#vsclose,#vsre");
+  var b = e.target.closest("[data-vs],#vsclose,#vsre,#vspause,#vsprev,#vsnext");
   if(!b){ var ov = document.getElementById("vsov"); if(ov && e.target===ov){ clearTimeout(VS_T); ov.style.display = "none"; } return; }
   if(b.hasAttribute("data-vs")){ vsOpen(b.getAttribute("data-vs")); return; }
   if(b.id==="vsclose"){ clearTimeout(VS_T); document.getElementById("vsov").style.display = "none"; return; }
-  if(b.id==="vsre"){ var t = document.querySelector("#vsov .vshd b"); for(var id in VS) if(VS[id].label===t.textContent){ vsPlay(id); break; } }
+  if(b.id==="vsre"){ vsPlay(VS_ID); return; }
+  if(b.id==="vspause"){ vsSetPause(!VS_PAUSE); return; }
+  if(b.id==="vsprev" || b.id==="vsnext"){ var n = VS[VS_ID].steps, k = VS_K + (b.id==="vsnext" ? 1 : -1); if(k < 0) k = 0; if(k > n) k = n; vsShow(k); vsSetPause(true); }
 });
 document.addEventListener("keydown", function(e){ if(e.key==="Escape"){ var ov = document.getElementById("vsov"); if(ov && ov.style.display==="flex"){ clearTimeout(VS_T); ov.style.display = "none"; } } });

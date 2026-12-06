@@ -14,15 +14,72 @@ var VS = (function(){
   function svg(inner, label){ return '<svg viewBox="0 0 340 200" class="vsvg" role="img" aria-label="'+label+'">'+inner+'</svg>'; }
   var pipeH = function(x1, y, x2, thin){ return '<path d="M'+x1+' '+y+' H'+x2+'" class="'+(thin?'v-liq':'v-gas')+'"/>'; };
 
+
+  function pr(x1, y1, x2, y2, red, s, h){ return probe("M"+x1+" "+y1+" C"+x1+" "+(y1-50)+" "+x2+" "+(y2+60)+" "+x2+" "+y2, red, s, h); }
+  function L(x1, y1, x2, y2, red, s, h){ return probe("M"+x1+" "+y1+" C"+(x1-50)+" "+(y1+24)+" "+x2+" "+(y2+44)+" "+x2+" "+y2, red, s, h); }
+  function tag(x, y, t, s, h, anchor){ return '<text'+(s!=null?' data-s="'+s+'"':'')+(h?' data-h="'+h+'"':'')+' x="'+x+'" y="'+y+'" text-anchor="'+(anchor||"middle")+'" class="v-tag">'+t+'</text>'; }
+  function warn(x, y, s, h){ return '<g data-s="'+s+'"'+(h?' data-h="'+h+'"':'')+' class="v-pop"><path d="M'+x+' '+(y-16)+' L'+(x+17)+' '+(y+13)+' H'+(x-17)+'Z" class="v-warn"/><text x="'+x+'" y="'+(y+9)+'" text-anchor="middle" class="v-warnt">!</text></g>'; }
+  function onPower(x, y, s, h){ return '<g data-s="'+s+'"'+(h?' data-h="'+h+'"':'')+' class="v-pop"><circle cx="'+x+'" cy="'+y+'" r="17" class="v-onp"/><path d="M'+(x+3)+' '+(y-11)+' l-8 12 h7 l-3 10 9-13 h-7z" class="v-bolt"/></g>'; }
+  function fanBlades(cx, cy, sp, sph){ return '<g class="v-fanb" data-spin="'+sp+'"'+(sph?' data-spinh="'+sph+'"':'')+' style="transform-origin:'+cx+'px '+cy+'px">'+[0,120,240].map(function(a){ return '<path d="M'+cx+' '+cy+' C'+(cx-10)+' '+(cy-40)+' '+(cx+30)+' '+(cy-54)+' '+(cx+36)+' '+(cy-36)+' C'+(cx+38)+' '+(cy-20)+' '+(cx+16)+' '+(cy-6)+' '+cx+' '+cy+'Z" transform="rotate('+a+' '+cx+' '+cy+')" class="v-blade"/>'; }).join("")+'</g><circle cx="'+cx+'" cy="'+cy+'" r="8" class="v-hub"/>'; }
+  function compBody(lbl, pins){ return '<rect x="40" y="56" width="110" height="134" rx="40" class="v-comp"/><text x="95" y="140" text-anchor="middle" class="v-compl">'+lbl+'</text><rect x="58" y="22" width="74" height="40" rx="8" class="v-term"/>'+
+      pins.map(function(p){ return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="6" class="v-pin"/><text x="'+p[0]+'" y="16" text-anchor="middle" class="v-pinl">'+p[2]+'</text>'; }).join(""); }
+
   return {
-    comp: { label:"Έλεγχος συμπιεστή", steps:7, svg: svg(
-      '<rect x="40" y="40" width="110" height="140" rx="40" class="v-comp"/><rect x="60" y="20" width="70" height="40" rx="8" class="v-term"/>'+
-      '<circle cx="78" cy="40" r="6" class="v-pin"/><circle cx="95" cy="32" r="6" class="v-pin"/><circle cx="112" cy="40" r="6" class="v-pin"/>'+
-      noPower(300, 30, 1)+ meter(220, 120, 2)+
-      probe("M240 120 C200 90 120 70 78 46", true, 2, 4)+probe("M300 120 C260 80 130 60 95 38", false, 2, 3)+mtxt(220, 120, "1.2Ω", 2, 3)+
-      probe("M300 120 C260 90 150 70 112 46", false, 3, 4)+mtxt(220, 120, "1.2Ω", 3, 4)+
-      probe("M240 120 C200 120 160 140 150 140", true, 4, 6)+probe("M300 120 C270 100 140 70 112 46", false, 4, 6)+mtxt(220, 120, "OL", 4, 6)+
-      ok(170, 100, 6)+ok(300, 80, 7)) },
+    comp: { label:"Συμπιεστής INVERTER", steps:7, svg: svg(
+      compBody("INV", [[72,40,"U"],[95,32,"V"],[118,40,"W"]])+
+      '<g data-h="2"><path d="M72 34 C90 0 230 0 280 26 M95 26 C110 4 230 8 280 34 M118 34 C140 14 230 16 280 42" class="v-wire"/><rect x="278" y="18" width="54" height="34" rx="5" class="v-pcb"/><text x="305" y="40" text-anchor="middle" class="v-pcbt">IPM</text></g>'+
+      noPower(300, 92, 1)+meter(220, 124, 3)+
+      pr(240,124, 72,40, true, 3,4)+pr(300,124, 95,32, false, 3,4)+mtxt(220,124,"1.2Ω",3,4)+
+      pr(240,124, 95,32, true, 4,5)+pr(300,124, 118,40, false, 4,5)+mtxt(220,124,"1.2Ω",4,5)+
+      pr(240,124, 72,40, true, 5,6)+pr(300,124, 118,40, false, 5,6)+mtxt(220,124,"1.2Ω",5,6)+
+      probe("M240 124 C210 130 170 160 150 160", true, 6)+pr(300,124, 118,40, false, 6)+mtxt(220,124,"OL",6)+'<circle data-s="6" cx="150" cy="160" r="4" class="v-dot"/>'+ok(300, 80, 7)) },
+    comp_oo: { label:"Συμπιεστής ON/OFF", steps:8, svg: svg(
+      compBody("ON/OFF", [[95,32,"C"],[72,44,"S"],[118,44,"R"]])+
+      '<g data-h="2"><path d="M72 38 C80 10 200 10 232 22 M118 38 C140 18 210 20 248 30" class="v-wire"/><rect x="230" y="10" width="40" height="30" rx="8" class="v-cap"/><text x="250" y="30" text-anchor="middle" class="v-pcbt">µF</text><path d="M95 26 C120 -4 280 0 316 20" class="v-wire"/></g>'+
+      noPower(300, 92, 1)+meter(220, 124, 3)+
+      pr(240,124, 95,32, true, 3,4)+pr(300,124, 118,44, false, 3,4)+mtxt(220,124,"2.0Ω",3,4)+
+      pr(240,124, 95,32, true, 4,5)+pr(300,124, 72,44, false, 4,5)+mtxt(220,124,"4.0Ω",4,5)+
+      pr(240,124, 72,44, true, 5,6)+pr(300,124, 118,44, false, 5,6)+mtxt(220,124,"6.0Ω",5,6)+
+      probe("M240 124 C210 130 170 160 150 160", true, 6, 7)+pr(300,124, 118,44, false, 6, 7)+mtxt(220,124,"OL",6,7)+'<circle data-s="6" data-h="7" cx="150" cy="160" r="4" class="v-dot"/>'+
+      '<g data-s="7" data-h="8"><rect x="168" y="70" width="150" height="34" rx="8" class="v-resb"/><text x="243" y="92" text-anchor="middle" class="v-rest">2 + 4 = 6 ✔</text></g>'+ok(300, 40, 7, 8)+
+      '<g data-s="8"><circle cx="190" cy="56" r="16" class="v-heat"/><path d="M190 44 v24 M178 56 h24" class="v-sun"/></g>'+tag(190, 96, "θερμικό", 8)) },
+    ipm: { label:"IPM (μόνο σε inverter)", steps:9, svg: svg(
+      '<rect x="10" y="10" width="200" height="186" rx="8" class="v-pcb"/><text x="110" y="32" text-anchor="middle" class="v-tagw">πλακέτα εξωτερικής</text>'+
+      '<rect x="40" y="46" width="150" height="76" rx="6" class="v-ipm"/><text x="115" y="80" text-anchor="middle" class="v-pcbt">IPM</text>'+
+      ['P','U','V','W','N'].map(function(t,i){ return '<rect x="'+(52+i*28)+'" y="122" width="10" height="34" class="v-pin2"/><text x="'+(57+i*28)+'" y="116" text-anchor="middle" class="v-pinl2">'+t+'</text>'; }).join("")+
+      '<g data-h="2"><path d="M85 156 C88 192 250 150 288 54 M113 156 C118 186 246 146 300 62 M141 156 C148 180 240 140 312 56" class="v-wire"/></g>'+
+      '<g data-s="2"><path d="M288 54 C284 70 276 80 270 92 M300 62 C298 76 296 86 294 98 M312 56 C318 70 322 80 326 92" class="v-wire"/></g>'+
+      '<circle cx="300" cy="38" r="22" class="v-comp"/><text x="300" y="44" text-anchor="middle" class="v-pcbt">M</text>'+
+      noPower(246, 34, 1, 9)+meter(230, 124, 3)+
+      L(230,168, 85,156, true, 4,5)+L(230,180, 57,156, false, 4,5)+mtxt(230,124,"0.45",4,5)+
+      L(230,168, 57,156, true, 5,6)+L(230,180, 85,156, false, 5,6)+mtxt(230,124,"OL",5,6)+
+      L(230,168, 169,156, true, 6,7)+L(230,180, 85,156, false, 6,7)+mtxt(230,124,"0.45",6,7)+
+      L(230,168, 85,156, true, 7,8)+L(230,180, 169,156, false, 7,8)+mtxt(230,124,"OL",7,8)+
+      ok(113, 140, 8)+ok(141, 140, 8)+ok(246, 34, 9)) },
+    fan: { label:"Μοτέρ ανεμιστήρα AC (on/off)", steps:9, svg: svg(
+      '<rect x="14" y="20" width="150" height="170" rx="10" class="v-ou"/><circle cx="89" cy="105" r="62" class="v-fanring"/>'+fanBlades(89,105,2,3)+
+      '<g data-s="2" data-h="3"><path d="M30 56 A70 70 0 0 1 120 34" class="v-arr2"/><path d="M112 26 l10 8 -10 8" class="v-arr2"/></g>'+
+      '<path d="M140 150 C160 160 170 120 186 92" class="v-wire"/>'+
+      '<g data-s="3" data-dx="-26"><rect x="186" y="74" width="54" height="22" rx="4" class="v-plug"/>'+[["C",198],["R",213],["S",228]].map(function(q){ return '<circle cx="'+q[1]+'" cy="85" r="4" class="v-pin"/><text x="'+q[1]+'" y="68" text-anchor="middle" class="v-pinl">'+q[0]+'</text>'; }).join("")+'</g>'+
+      '<g data-h="3"><rect x="160" y="74" width="26" height="22" rx="4" class="v-plugw"/></g>'+tag(200, 50, "φις μοτέρ", 3)+
+      noPower(300, 30, 1, 8)+meter(230, 126, 4)+
+      pr(250,126, 198,85, true, 4,5)+pr(310,126, 213,85, false, 4,5)+mtxt(230,126,"180Ω",4,5)+
+      pr(250,126, 198,85, true, 5,6)+pr(310,126, 228,85, false, 5,6)+mtxt(230,126,"250Ω",5,6)+
+      pr(250,126, 213,85, true, 6,7)+pr(310,126, 228,85, false, 6,7)+mtxt(230,126,"430Ω",6,7)+
+      probe("M250 126 C220 150 180 170 160 172", true, 7, 8)+pr(310,126, 198,85, false, 7, 8)+mtxt(230,126,"OL",7,8)+'<circle data-s="7" data-h="8" cx="160" cy="172" r="4" class="v-dot"/>'+
+      '<g data-s="8"><rect x="282" y="14" width="34" height="44" rx="8" class="v-cap"/><text x="299" y="40" text-anchor="middle" class="v-pcbt">µF</text></g>'+ok(300, 80, 9)) },
+    fan_dc: { label:"Μοτέρ ανεμιστήρα DC (inverter)", steps:9, svg: svg(
+      '<circle cx="70" cy="110" r="60" class="v-fanring"/>'+fanBlades(70,110,5,7)+
+      '<path d="M120 140 C150 160 170 120 182 82" class="v-wire"/>'+
+      '<rect x="168" y="14" width="168" height="80" rx="8" class="v-pcb"/>'+'<text x="252" y="88" text-anchor="middle" class="v-tagw">πλακέτα</text>'+'<rect x="178" y="54" width="150" height="22" rx="4" class="v-plugw"/>'+
+      [["Vdc",192,"#E5372C"],["GND",222,"#222"],["Vcc",252,"#F28C28"],["Vsp",282,"#E8C22E"],["FG",312,"#2C7BE5"]].map(function(q){ return '<circle cx="'+q[1]+'" cy="65" r="5" fill="'+q[2]+'"/><text x="'+q[1]+'" y="48" text-anchor="middle" class="v-pinl2">'+q[0]+'</text>'; }).join("")+
+      warn(30, 30, 1)+onPower(70, 30, 1)+meter(222, 128, 2)+
+      pr(302,128, 222,65, false, 2)+
+      pr(242,128, 192,65, true, 3,4)+mtxt(222,128,"325V",3,4)+
+      pr(242,128, 252,65, true, 4,5)+mtxt(222,128,"15.0V",4,5)+
+      pr(242,128, 282,65, true, 5,6)+mtxt(222,128,"3.2V",5,6)+
+      pr(242,128, 312,65, true, 6,7)+'<g data-s="6" data-h="7" class="v-pulse">'+mtxt(222,128,"5V⎍0V",6,7)+'</g>'+
+      bad(70, 110, 7, 8)+bad(160, 54, 8, 9)+ok(150, 182, 9)) },
     cap: { label:"Πυκνωτής", steps:6, svg: svg(
       '<rect x="40" y="50" width="80" height="120" rx="12" class="v-cap"/><ellipse cx="80" cy="50" rx="40" ry="12" class="v-capt"/>'+
       '<rect x="60" y="28" width="12" height="16" class="v-pin2"/><rect x="88" y="28" width="12" height="16" class="v-pin2"/>'+
@@ -32,19 +89,6 @@ var VS = (function(){
       num(134, 116, "0V", 3, "", 4)+
       meter(220, 120, 4)+probe("M240 120 C180 60 90 20 66 26", true, 4)+probe("M300 120 C230 60 120 20 94 26", false, 4)+
       mtxt(220, 120, "2.48µF", 5)+'<g data-s="5"><rect x="150" y="70" width="58" height="22" rx="4" class="v-label"/><text x="179" y="85" text-anchor="middle" class="v-small">2.5µF</text></g>'+ok(300, 80, 6)) },
-    fan: { label:"Ανεμιστήρας", steps:6, svg: svg(
-      '<circle cx="90" cy="100" r="62" class="v-fanring"/><g class="v-fanb" data-spin="3">'+[0,120,240].map(function(a){ return '<path d="M90 100 C80 60 120 46 126 64 C128 80 106 94 90 100Z" transform="rotate('+a+' 90 100)" class="v-blade"/>'; }).join("")+'</g><circle cx="90" cy="100" r="9" class="v-hub"/>'+
-      noPower(300, 30, 1)+
-      '<g data-s="2" data-h="4"><path d="M150 40 A70 70 0 0 1 160 120" class="v-arr2"/><path d="M152 112 l8 10 6 -12" class="v-arr2"/></g>'+ok(170, 60, 3)+
-      '<rect x="168" y="150" width="34" height="22" rx="4" class="v-plug"/><path d="M152 100 C160 130 160 150 168 160" class="v-wire"/>'+
-      meter(230, 120, 4)+probe("M250 120 C230 120 210 150 202 156", true, 4)+probe("M310 120 C290 140 220 170 202 166", false, 4)+mtxt(230, 120, "180Ω", 5)+ok(300, 80, 6)) },
-    ipm: { label:"Μονάδα ισχύος IPM", steps:7, svg: svg(
-      '<rect x="40" y="60" width="150" height="80" rx="6" class="v-ipm"/>'+['P','U','V','W','N'].map(function(t,i){ return '<rect x="'+(52+i*28)+'" y="140" width="10" height="34" class="v-pin2"/><text x="'+(57+i*28)+'" y="190" text-anchor="middle" class="v-small">'+t+'</text>'; }).join("")+
-      noPower(300, 30, 1)+'<g data-s="2"><text x="60" y="108" class="v-diode">⊳|</text></g>'+meter(220, 110, 2)+
-      probe("M240 110 C200 160 100 180 85 172", true, 3, 5)+probe("M300 110 C250 170 70 190 57 172", false, 3, 5)+mtxt(220, 110, "0.45", 3, 4)+
-      probe("M240 110 C200 160 80 190 57 172", true, 4, 5)+probe("M300 110 C260 170 110 180 85 172", false, 4, 5)+mtxt(220, 110, "OL", 4, 5)+
-      probe("M240 110 C210 160 170 180 169 172", true, 5, 7)+probe("M300 110 C270 160 100 180 85 172", false, 5, 7)+mtxt(220, 110, "0.45", 5, 7)+
-      ok(300, 80, 7)) },
     eev: { label:"Εκτονωτική βαλβίδα", steps:6, svg: svg(
       '<rect x="40" y="40" width="80" height="70" rx="10" class="v-coil"/><rect x="70" y="110" width="20" height="30" class="v-cu"/>'+pipeH(20, 150, 160, true)+
       '<rect x="150" y="56" width="30" height="40" rx="4" class="v-plug"/><path d="M120 66 H150 M120 76 H150 M120 86 H150" class="v-wire"/>'+
@@ -120,10 +164,12 @@ var VS = (function(){
 
 // Λεζάντα για κάθε βήμα (0 = αρχή … steps = τέλος): τι κάνεις και τι πρέπει να δεις
 var VS_CAP = {
-  comp:["Συμπιεστής inverter – 3 ακροδέκτες U, V, W","Κλείσε το ρεύμα και περίμενε να αδειάσουν οι πυκνωτές","Πολύμετρο σε Ω: μέτρα U–V → λίγα Ω (εδώ 1.2 Ω)","Μέτρα U–W → ίδια τιμή (μέτρα και V–W)","Ένας ακροδέκτης προς το σώμα (γείωση)","Πρέπει να δείχνει OL = καλή μόνωση","Ίδια τιμή και στα 3 ζεύγη + OL στη γείωση","✔ Ο συμπιεστής είναι ηλεκτρικά εντάξει"],
+  comp_oo:["Συμπιεστής ON/OFF (μονοφασικός): ακροδέκτες C (κοινός), S (εκκίνησης), R (λειτουργίας) + πυκνωτής","Κλείσε το ρεύμα","Βγάλε τα καλώδια από τους ακροδέκτες","Πολύμετρο σε Ω: C–R → η μικρότερη τιμή (εδώ 2 Ω)","C–S → μεγαλύτερη (εδώ 4 Ω)","S–R → η μεγαλύτερη, το άθροισμα (εδώ 6 Ω)","Κάθε ακροδέκτης προς το σώμα → πρέπει OL","✔ C–R + C–S = S–R και OL στο σώμα = εντάξει · έλεγξε και τον πυκνωτή","Αν C–R και C–S δείχνουν OL αλλά S–R έχει τιμή: άνοιξε το θερμικό – άφησέ τον να κρυώσει και ξαναμέτρα"],
+  fan_dc:["Μοτέρ DC (inverter): 5 καλώδια στο φις της πλακέτας – Vdc, GND, Vcc, Vsp, FG","⚠ Εδώ ΔΕΝ μετράς ωμικά: φις συνδεδεμένο, ρεύμα ανοιχτό – προσοχή, υψηλή τάση","Πολύμετρο σε V DC: μαύρο πάντα στο GND","Κόκκινο στο Vdc → 310–340 V DC (τροφοδοσία μοτέρ)","Κόκκινο στο Vcc → 15 V DC","Βάλε τη μονάδα να δουλέψει: Vsp → 1–5 V DC (εντολή στροφών)","Μονάδα σβηστή με ρεύμα: γύρνα τη φτερωτή με το χέρι – στο FG βγαίνουν παλμοί","Όλες οι τάσεις σωστές αλλά δεν γυρίζει → χαλασμένο μοτέρ","Λείπει Vdc, Vcc ή Vsp → χαλασμένη πλακέτα","✔ Τιμές από Daikin service manual (π.χ. FTXS) – σε άλλη μάρκα δες το δικό της manual"],
+  comp:["Συμπιεστής INVERTER: 3 ακροδέκτες U, V, W – τον τροφοδοτεί το IPM της πλακέτας","Κλείσε το ρεύμα και περίμενε να αδειάσουν οι πυκνωτές της πλακέτας","Βγάλε τα 3 καλώδια από τους ακροδέκτες του συμπιεστή","Πολύμετρο σε Ω: U–V → λίγα Ω (εδώ 1.2 Ω)","V–W → ίδια τιμή","U–W → ίδια τιμή","Κάθε ακροδέκτης προς το σώμα (γυμνό σημείο σωλήνα) → πρέπει OL","✔ 3 ίσες τιμές + OL στο σώμα = εντάξει · άνισες, 0 ή τιμή προς το σώμα = χαλασμένος"],
   cap:["Πυκνωτής με δύο ακροδέκτες","Κλείσε το ρεύμα","Εκφόρτισε: ένωσε τους ακροδέκτες με μονωμένο κατσαβίδι","Σπινθήρας → τώρα έχει 0 V, είναι ασφαλής","Πολύμετρο στη θέση µF στους δύο ακροδέκτες","Σύγκρινε με την ετικέτα: 2.48 έναντι 2.5 µF","✔ Μέσα στην ανοχή της ετικέτας → καλός"],
-  fan:["Ανεμιστήρας μονάδας","Κλείσε το ρεύμα","Γύρνα τη φτερωτή με το χέρι","✔ Γυρίζει ελεύθερα, χωρίς να φρενάρει","Βγάλε το φις του μοτέρ – πολύμετρο σε Ω (μόνο μοτέρ AC)","Η περιέλιξη δείχνει τιμή (εδώ 180 Ω) – όχι 0, όχι OL","✔ Η περιέλιξη είναι εντάξει"],
-  ipm:["IPM – ακροδέκτες P, U, V, W, N","Κλείσε το ρεύμα, περίμενε να αδειάσουν οι πυκνωτές","Πολύμετρο στη θέση διόδου ⊳|","Κόκκινο στο U, μαύρο στο P → περίπου 0.45","Ανάποδα (κόκκινο P, μαύρο U) → OL","Κόκκινο στο N, μαύρο στο U → περίπου 0.45","Κάνε το ίδιο για V και W","✔ Ίδιες τιμές σε όλες τις φάσεις · 0 ή OL παντού = χαλασμένο"],
+  fan:["Μοτέρ AC (μονάδες ON/OFF): 3 καλώδια C, R, S + πυκνωτής","Κλείσε το ρεύμα","Γύρνα τη φτερωτή με το χέρι – πρέπει να γυρίζει ελεύθερα, χωρίς να κολλάει","Βγάλε το φις του μοτέρ από την πλακέτα","Πολύμετρο σε Ω: C–R → τιμή (εδώ 180 Ω)","C–S → τιμή (εδώ 250 Ω)","R–S → περίπου το άθροισμα (εδώ 430 Ω)","Κάθε καλώδιο προς το σώμα του μοτέρ → πρέπει OL","Έλεγξε και τον πυκνωτή του μοτέρ (βίντεο «Πυκνωτής»)","✔ Λογικές τιμές + OL = μοτέρ εντάξει · 0 ή OL στο τύλιγμα = αλλαγή μοτέρ · οι τιμές είναι παράδειγμα"],
+  ipm:["IPM: υπάρχει ΜΟΝΟ σε inverter μονάδες – οδηγεί τον συμπιεστή inverter (στις ON/OFF δεν υπάρχει)","Κλείσε το ρεύμα και περίμενε να αδειάσουν οι πυκνωτές (μέτρα: 0 V DC)","Βγάλε τα 3 καλώδια του συμπιεστή (U, V, W) από την πλακέτα","Πολύμετρο στη θέση διόδου ⊳|","Κόκκινο στο U, μαύρο στο P → περίπου 0.4–0.5","Ανάποδα: κόκκινο στο P, μαύρο στο U → OL","Κόκκινο στο N, μαύρο στο U → περίπου 0.4–0.5","Ανάποδα: κόκκινο στο U, μαύρο στο N → OL","Κάνε τις ίδιες 4 μετρήσεις στο V και στο W","✔ Ίδιες τιμές σε U, V, W = εντάξει · 0 ή OL και προς τις δύο μεριές = χαλασμένο IPM (αλλαγή πλακέτας)"],
   eev:["Εκτονωτική: πηνίο πάνω στη βαλβίδα","Κλείσε το ρεύμα, βγάλε το φις του πηνίου","Πολύμετρο σε Ω: κοινός με 1η φάση → 46 Ω","Κοινός με 2η φάση → ίδια τιμή","Κοινός με 3η φάση → ίδια τιμή (τιμή κατασκευαστή)","Στο άναμμα ακούγεται «τικ-τικ»: η βαλβίδα κινείται","✔ Ίσες τιμές σε όλες τις φάσεις → πηνίο εντάξει"],
   fourway:["Τετράοδη βαλβίδα με το πηνίο της","Χωρίς ρεύμα: πολύμετρο σε Ω στο πηνίο","Το πηνίο δείχνει τιμή (εδώ 1.4 kΩ) – όχι 0, όχι OL","Βάλε τη μονάδα σε θέρμανση","Στο φις του πηνίου πρέπει να έρχεται τάση (εδώ 230 V~)","Η βαλβίδα αλλάζει: ο ζεστός και ο κρύος σωλήνας αλλάζουν θέση","✔ Η τετράοδη δουλεύει"],
   pswitch:["Πιεσοστάτης πάνω στη σωλήνα","Κλείσε το ρεύμα","Πολύμετρο σε Ω στις επαφές του","Κανονική πίεση → 0.0 Ω (επαφή κλειστή)","Πολύ υψηλή πίεση → η επαφή ανοίγει → OL","✔ Ανοίγει και κλείνει σωστά","Αν έχει κουμπί reset, πάτα το όταν πέσει η πίεση"],
@@ -139,7 +185,11 @@ var VS_CAP = {
   louver:["Εσωτερική μονάδα","Πάρε το τηλεχειριστήριο","Πάτα SWING – η περσίδα πρέπει να ανεβοκατεβαίνει","Αν δεν κινείται: έλεγξε το μοτεράκι της περσίδας","…και το φις του στην πλακέτα","✔ Η περσίδα κινείται"],
   conv:["Μετατροπές μονάδων","Ισχύς: 12 000 BTU/h","÷ 3412 → περίπου 3.5 kW","Πίεση: 10 bar","× 14.5 → περίπου 145 psi","✔ Έτοιμο"]
 };
-function vsButton(id){ return VS[id] ? '<button class="vsbtn" type="button" data-vs="'+id+'"><span class="vsplay">▶</span> Δες σχετικό βίντεο</button>' : ''; }
+var VS_MULTI = { pipe:[], inst:[["inst","Σύνδεση μονάδων"],["pipe","Φλάντζα & ροπή"]], comp:[["comp","Συμπιεστής inverter"],["comp_oo","Συμπιεστής on/off"]], fan:[["fan_dc","Μοτέρ DC (inverter)"],["fan","Μοτέρ AC (on/off)"]] };
+function vsButton(id){
+  if(VS_MULTI[id] && !VS_MULTI[id].length) return '';
+  if(VS_MULTI[id]) return '<div class="vsbtns">'+VS_MULTI[id].map(function(q){ return '<button class="vsbtn" type="button" data-vs="'+q[0]+'"><span class="vsplay">▶</span> Βίντεο: '+q[1]+'</button>'; }).join("")+'</div>';
+  return VS[id] ? '<button class="vsbtn" type="button" data-vs="'+id+'"><span class="vsplay">▶</span> Δες σχετικό βίντεο</button>' : ''; }
 var VS_T = null;
 function vsOpen(id){
   var sc = VS[id]; if(!sc) return;
@@ -155,7 +205,7 @@ function vsShow(step){
     e.classList.toggle("von", on); e.classList.toggle("voff", !on);
     var dx = +(e.getAttribute("data-dx")||0), dy = +(e.getAttribute("data-dy")||0);
     if(dx || dy) e.style.transform = on ? "translate(0,0)" : "translate("+dx+"px,"+dy+"px)"; });
-  st.querySelectorAll("[data-spin]").forEach(function(g){ g.classList.toggle("vspin", step >= +g.getAttribute("data-spin")); });
+  st.querySelectorAll("[data-spin]").forEach(function(g){ g.classList.toggle("vspin", step >= +g.getAttribute("data-spin") && step < +(g.getAttribute("data-spinh")||1e9)); });
   st.querySelectorAll("[data-swing]").forEach(function(g){ g.classList.toggle("vswing", step >= +g.getAttribute("data-swing")); });
   var p = document.getElementById("vsprog"); if(p) p.style.width = Math.round(100*step/n)+"%";
   var c = (VS_CAP[VS_ID]||[])[step] || "", tx = document.getElementById("vstxt"), sp = document.getElementById("vsstep");
@@ -179,3 +229,45 @@ document.addEventListener("click", function(e){
   if(b.id==="vsprev" || b.id==="vsnext"){ var n = VS[VS_ID].steps, k = VS_K + (b.id==="vsnext" ? 1 : -1); if(k < 0) k = 0; if(k > n) k = n; vsShow(k); vsSetPause(true); }
 });
 document.addEventListener("keydown", function(e){ if(e.key==="Escape"){ var ov = document.getElementById("vsov"); if(ov && ov.style.display==="flex"){ clearTimeout(VS_T); ov.style.display = "none"; } } });
+window.vsDebug = { open: vsOpen, show: vsShow, VS: VS };
+
+// ===================== Οδηγοί χρήσης: πραγματικές εγγραφές της εφαρμογής (site/vid/*.mp4) =====================
+var GUIDES = [
+  ["code","Βρες μια βλάβη","Μάρκα → κωδικός → αιτίες και έλεγχοι"],
+  ["report","Τεχνική έκθεση σε PDF","Στοιχεία πελάτη → κείμενο → WhatsApp / Viber / Email"],
+  ["pipe","Σωληνόγραμμα VRF","Μονάδες, διατομές, joints, φρέον"],
+  ["duct","Κανάλια καναλάτου","Στόμια, διάμετροι, θόρυβος"],
+  ["pres","Πιέσεις φρέον","Υπερθέρμανση και υπόψυξη"],
+  ["pt","Πίνακας P/T","Πίεση ↔ θερμοκρασία"],
+  ["charge","Επιπλέον φρέον","Γραμμάρια για μακριές σωληνώσεις"],
+  ["fgas","F‑gas","Κάθε πότε έλεγχος διαρροής"],
+  ["air","Αέρας: ΔT","Είσοδος–έξοδος και σημείο δρόσου"],
+  ["conv","Μετατροπές","bar/psi, °C/°F, BTU/kW"],
+  ["inst","Σωλήνες & καλώδια","Ανά μοντέλο"]
+];
+function gdFind(id){ for(var i=0;i<GUIDES.length;i++) if(GUIDES[i][0]===id) return GUIDES[i]; return null; }
+function gdButton(id){ return gdFind(id) ? '<button class="gdbtn" type="button" data-gd="'+id+'"><span class="gdic">▶</span> Οδηγός: πώς το χρησιμοποιώ</button>' : ''; }
+function gdShell(title, body){
+  clearTimeout(VS_T); var ov = document.getElementById("vsov"); if(!ov){ ov = document.createElement("div"); ov.id = "vsov"; document.body.appendChild(ov); }
+  ov.innerHTML = '<div class="vsbox" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="vshd"><b>'+esc(title)+'</b><button class="mini" id="vsclose" aria-label="Κλείσιμο">✕</button></div>'+body+'</div>';
+  ov.style.display = "flex"; return ov;
+}
+function gdOpen(id){
+  var g = gdFind(id); if(!g) return;
+  gdShell(g[1], '<video src="vid/g_'+id+'.mp4" poster="vid/g_'+id+'.jpg" controls playsinline autoplay muted preload="auto"></video>'+
+    '<div class="gdnote">Χωρίς ήχο – τα βήματα γράφονται πάνω στο βίντεο. Θέλει σύνδεση στο internet.</div>'+
+    '<div class="vsctl" style="margin-top:8px"><button class="mini" data-gdlist="1">🎬 Όλοι οι οδηγοί</button></div>');
+  var v = document.querySelector("#vsov video"); if(v){ v.addEventListener("error", function(){ var n = document.querySelector("#vsov .gdnote"); if(n) n.textContent = "Δεν φορτώνει το βίντεο – χρειάζεται σύνδεση στο internet."; }); try{ var pr = v.play(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){} }
+}
+function gdList(){
+  gdShell("Οδηγός χρήσης σε βίντεο", '<div class="gdlist">'+GUIDES.map(function(g){ return '<button class="gdit" type="button" data-gd="'+g[0]+'"><img src="vid/g_'+g[0]+'.jpg" alt="" loading="lazy"><span><b>▶ '+esc(g[1])+'</b><small>'+esc(g[2])+'</small></span></button>'; }).join("")+'</div>');
+}
+document.addEventListener("click", function(e){
+  var b = e.target.closest("[data-gd],[data-gdlist],#mn_guides"); if(!b) return;
+  if(b.id==="mn_guides"){ gdList(); return; }
+  if(b.hasAttribute("data-gdlist")){ gdList(); return; }
+  gdOpen(b.getAttribute("data-gd"));
+});
+function gdStop(){ var v = document.querySelector("#vsov video"); if(v){ try{ v.pause(); }catch(e){} } }
+document.addEventListener("click", function(e){ if(e.target.closest("#vsclose") || (e.target.id==="vsov")) gdStop(); }, true);
+document.addEventListener("keydown", function(e){ if(e.key==="Escape") gdStop(); }, true);

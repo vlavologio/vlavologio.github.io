@@ -717,6 +717,44 @@ header{backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate
 @keyframes anIns{0%,36%{opacity:0}42%,94%{opacity:1}100%{opacity:0}}
 @keyframes anClamp{0%,40%{opacity:0;transform:translateY(-40px)}52%,94%{opacity:1;transform:none}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.atanim *{animation:none!important;opacity:1!important;transform:none!important;stroke-dashoffset:0!important}.an-sens .an-plug{transform:translateX(0)!important}.atreplay{display:none}}
+
+/* βίντεο χωρίς λόγια */
+.vsbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0 2px;padding:12px;border-radius:14px;border:1.5px solid var(--brr);background:color-mix(in srgb,var(--brr) 8%,var(--card));color:var(--text);font-weight:800;font-size:15px;cursor:pointer}
+.vsplay{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--brr);color:#fff;font-size:12px;padding-left:2px}
+#vsov{position:fixed;inset:0;z-index:16500;background:rgba(6,14,24,.7);display:none;align-items:center;justify-content:center;padding:12px}
+.vsbox{width:100%;max-width:560px;background:var(--card);border-radius:20px;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.vshd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.vshd b{font-size:17px}
+.vsstage{background:var(--card2);border-radius:14px;overflow:hidden}.vsvg{display:block;width:100%;height:auto}
+.vsbar{height:5px;background:var(--line);border-radius:3px;margin:10px 0 6px;overflow:hidden}.vsbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brn) 0 78%,var(--brr) 78%);transition:width 1.8s linear}
+.vsctl{display:flex;justify-content:center}
+.vsvg [data-s],.vsvg [data-h]{transition:opacity .6s ease,transform .8s ease}.vsvg .voff{opacity:0}.vsvg .von{opacity:1}
+.vsvg .v-pop.von{animation:vPop .5s ease}@keyframes vPop{0%{transform:scale(.3)}100%{transform:scale(1)}}.vsvg .v-pop{transform-box:fill-box;transform-origin:center}
+.vsvg .vspin{animation:vSpin 1s linear infinite;transform-box:view-box;transform-origin:90px 100px}@keyframes vSpin{to{transform:rotate(360deg)}}
+.vsvg .vswing{animation:vSwing 1.6s ease-in-out infinite;transform-box:view-box;transform-origin:170px 112px}@keyframes vSwing{50%{transform:rotate(8deg)}}
+.vsvg .v-pulse.von{animation:vBlink 1s ease-in-out infinite}@keyframes vBlink{50%{opacity:.35}}
+.vsvg .v-lcd{fill:#0E2230;stroke:#000}.vsvg .v-lcdt{font:800 15px ui-monospace,monospace;fill:#7FE7FF}
+.vsvg .v-mb{fill:#F2C230;stroke:#8a6d00;stroke-width:2}.vsvg .v-knob{fill:#333}.vsvg .v-jack{fill:#E5372C}
+.vsvg .v-probe{fill:none;stroke-width:4;stroke-linecap:round}.vsvg .v-red{stroke:#E5372C}.vsvg .v-blk{stroke:#222}
+.vsvg .v-okc{fill:#1FA855}.vsvg .v-badc{fill:#E5372C}.vsvg .v-okp{stroke:#fff;stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.vsvg .v-np{fill:#fff;stroke:#E5372C;stroke-width:3}.vsvg .v-bolt{fill:#F2C230;stroke:#8a6d00}.vsvg .v-npx{stroke:#E5372C;stroke-width:4;stroke-linecap:round}
+.vsvg .v-num{font:800 18px system-ui,sans-serif;fill:var(--text)}.vsvg .v-hot{fill:#E5372C}.vsvg .v-cold{fill:#2C7BE5}.vsvg .v-small{font:700 12px system-ui,sans-serif;fill:var(--text)}
+.vsvg .v-gas{stroke:#C47A3A;stroke-width:12;stroke-linecap:round;fill:none}.vsvg .v-liq{stroke:#C47A3A;stroke-width:7;stroke-linecap:round;fill:none}.vsvg .v-cu{fill:#C47A3A}
+.vsvg .v-comp{fill:#1E3A6E}.vsvg .v-term{fill:#2b2b2b}.vsvg .v-pin{fill:#d9c27a;stroke:#6b5a20}.vsvg .v-pin2{fill:#cfcfcf;stroke:#777}
+.vsvg .v-cap{fill:#2C5FA8}.vsvg .v-capt{fill:#3B72BF}.vsvg .v-screw{stroke:#999;stroke-width:4}.vsvg .v-handle{fill:#E5372C}.vsvg .v-spark{stroke:#F2C230;stroke-width:3;fill:none}.vsvg .v-label{fill:#fff;stroke:#2C5FA8}
+.vsvg .v-fanring{fill:#cfd6de}.vsvg .v-blade{fill:#8FA2B1}.vsvg .v-hub{fill:#555}.vsvg .v-arr2{stroke:var(--text);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.vsvg .v-plug,.vsvg .v-plugw{fill:#fff;stroke:#555;stroke-width:2}.vsvg .v-wire{stroke:#555;stroke-width:3;fill:none}
+.vsvg .v-ipm{fill:#2b2b2b}.vsvg .v-diode{font:800 22px system-ui;fill:#7FE7FF}.vsvg .v-coil{fill:#1E3A6E}.vsvg .v-wave{stroke:#E5372C;stroke-width:3;fill:none}
+.vsvg .v-heat{fill:#E5372C}.vsvg .v-sun{stroke:#fff;stroke-width:3}.vsvg .v-hotarr{fill:#E5372C}.vsvg .v-coldarr{fill:#2C7BE5}
+.vsvg .v-gface{fill:#fff;stroke:#E5372C;stroke-width:4}.vsvg .v-needle,.vsvg .v-needle2{stroke:#111;stroke-width:3;stroke-linecap:round}.vsvg .v-reset{fill:#E5372C}
+.vsvg .v-pcb{fill:#2E8B57;stroke:#1D5E3A;stroke-width:2}.vsvg .v-sock{fill:#F3F3F0;stroke:#999}.vsvg .v-bulb{fill:#1E3A6E}.vsvg .v-thb{fill:#fff;stroke:#1E3A6E;stroke-width:2}.vsvg .v-thr{fill:#E5372C}
+.vsvg .v-ou{fill:#E7EBF0;stroke:#8C949C;stroke-width:2}.vsvg .v-valve{fill:#9AA3AD;stroke:#555}.vsvg .v-hose{stroke:#E5372C;stroke-width:4;fill:none}.vsvg .v-ins{fill:#2b2b2b}.vsvg .v-cl{fill:#E5372C}.vsvg .v-clw{stroke:#333;stroke-width:3}
+.vsvg .v-resb{fill:#1E3A6E}.vsvg .v-rest{font:800 16px system-ui,sans-serif;fill:#fff}
+.vsvg .v-scale{fill:#555}.vsvg .v-cyl{fill:#3B9BE0}.vsvg .v-flow{stroke:#3B9BE0;stroke-width:4;stroke-linecap:round}
+.vsvg .v-chart{fill:var(--card);stroke:var(--line2)}.vsvg .v-curve{stroke:#1E3A6E;stroke-width:3;fill:none}.vsvg .v-dash{stroke:#E5372C;stroke-width:2;stroke-dasharray:5 4}.vsvg .v-dot{fill:#E5372C}
+.vsvg .v-nut{fill:#d9c27a;stroke:#6b5a20}.vsvg .v-spray{fill:#3B9BE0}.vsvg .v-spray2{fill:#1E3A6E}.vsvg .v-bubble{fill:rgba(255,255,255,.7);stroke:#3B9BE0;stroke-width:2}
+.vsvg .v-idu{fill:#fff;stroke:#8C949C;stroke-width:2}.vsvg .v-louv{stroke:#8C949C;stroke-width:6;stroke-linecap:round}.vsvg .v-airin{stroke:#E5372C;stroke-width:4;stroke-linecap:round}.vsvg .v-airout{stroke:#2C7BE5;stroke-width:4;stroke-linecap:round}
+.vsvg .v-duct{fill:#C3CAD1;stroke:#8C949C}.vsvg .v-grill{fill:#fff;stroke:#8C949C}.vsvg .v-slat{stroke:#8C949C;stroke-width:3}.vsvg .v-tape{stroke:#F2C230;stroke-width:4}
+.vsvg .v-cut{stroke:#E5372C;stroke-width:3;stroke-dasharray:4 3}.vsvg .v-flare{fill:#C47A3A}.vsvg .v-wrench{fill:#8C949C}.vsvg .v-cable{stroke:#555;stroke-width:5;fill:none}.vsvg .v-tb{fill:#fff;stroke:#555}.vsvg .v-rc{fill:#fff;stroke:#555}
 </style>
 <meta name="description" content="Κωδικοί βλαβών, λυχνίες, μετρήσεις και εργαλεία για τεχνικούς κλιματισμού – στα ελληνικά, από τα επίσημα service manuals. Δουλεύει και χωρίς internet.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Βλαβολόγιο Κλιματισμού">

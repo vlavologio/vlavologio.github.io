@@ -135,6 +135,7 @@ function atlFour(){
 function atlasCard(id){
   try{ var h = id==="sensor" ? atlSensor() : id==="ipm" ? atlIpm() : id==="comp" ? atlComp() : id==="fan" ? atlFan() : id==="eev" ? atlEev() : id==="fourway" ? atlFour() : id==="cap" ? atlCap() : id==="pswitch" ? atlPsw() : id==="pres" ? atlPres() : atlPlain(id);
     if(typeof ATL_ANIM!=="undefined" && ATL_ANIM[id]) h = h.replace('<div class="atbar"></div>', '<div class="atbar"></div>'+atlAnim(id));
+    if(h && typeof vsButton==="function" && vsButton(id)) h = h.replace(/<\/section>\s*$/, vsButton(id)+'</section>');
     return h; }catch(e){ return ''; }
 }
 

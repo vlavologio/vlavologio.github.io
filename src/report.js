@@ -150,13 +150,13 @@ document.addEventListener("click", function(e){
   LS.set("vl_tech", t); if(d) d.remove();
 });
 // ---------- Όροι χρήσης & απόρρητο: αποδοχή μία φορά ----------
-var TERMS_VER = "2026-12-06";
+var TERMS_VER = "2026-12-06b";
 function termsOk(){ return LS.get("vl_terms", "")===TERMS_VER || (navigator.webdriver && !window.__termsTest); }
 function termsAskShow(){
   if(termsOk() || document.getElementById("termsask")) return;
   var d = document.createElement("div"); d.id = "termsask"; d.className = "taov";
   d.innerHTML = '<div class="tabox card" role="dialog" aria-modal="true" aria-labelledby="tmh"><div class="tahd">'+(typeof mini==="function"?mini('protect'):'')+'<div><b id="tmh">Καλώς ήρθες στο CheckAir</b><div class="small">Πριν ξεκινήσεις</div></div></div>'+
-    '<ul class="tmul"><li>Το CheckAir είναι <b>βοήθημα για τεχνικούς</b> – επιβεβαίωνε πάντα με το manual του μοντέλου.</li><li>Ό,τι γράφεις (πελάτες, εκθέσεις) <b>μένει μόνο στο κινητό σου</b>. Χωρίς διαφημίσεις, χωρίς παρακολούθηση.</li><li>Οι μάρκες ανήκουν στους κατασκευαστές τους· η εφαρμογή δεν συνδέεται με αυτούς.</li></ul>'+
+    '<ul class="tmul"><li>Το CheckAir <b>συμβουλεύει – δεν δίνει οδηγίες εργασίας</b>. Κάθε εργασία την κάνεις με δική σου ευθύνη, τηρώντας τους κανόνες ασφαλείας και το manual του μοντέλου.</li><li>Ο πάροχος δεν ευθύνεται για τραυματισμό ή ζημιά από εργασίες που έγιναν με βάση την εφαρμογή.</li><li>Ό,τι γράφεις (πελάτες, εκθέσεις) <b>μένει μόνο στο κινητό σου</b>. Χωρίς διαφημίσεις, χωρίς παρακολούθηση.</li><li>Οι μάρκες ανήκουν στους κατασκευαστές τους· η εφαρμογή δεν συνδέεται με αυτούς.</li></ul>'+
     '<label class="tmchk"><input type="checkbox" id="tm_ck"><span>Διάβασα και αποδέχομαι τους <a href="terms.html" target="_blank" rel="noopener">Όρους χρήσης</a> και την <a href="privacy.html" target="_blank" rel="noopener">Πολιτική απορρήτου</a></span></label>'+
     '<div class="small" id="tm_msg"></div><button class="mini prim" id="tm_ok" style="width:100%;height:48px;margin-top:8px;font-size:16px">Συνέχεια</button></div>';
   document.body.appendChild(d);

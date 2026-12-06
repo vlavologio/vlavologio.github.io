@@ -1,6 +1,9 @@
 // ===================== CheckAir – πρόσβαση με όνομα χρήστη & κωδικό (δίνεται από εμάς) =====================
-// ACC_ON = false μέχρι να ενεργοποιηθεί το φύλλο «Πρόσβαση» στο Apps Script. Τότε γίνεται true.
-var ACC_ON = false;
+// Η σύνδεση ζητείται στις εκδόσεις των stores (Google Play / App Store ανοίγουν με ?src=twa ή ?src=ios)
+// ή όταν ενεργοποιηθεί για όλους (ACC_ALL = true). Η web έκδοση μένει ανοιχτή μέχρι τότε.
+var ACC_ALL = false;
+var ACC_STORE = (function(){ try{ var m = /[?&]src=(twa|ios|android)/.exec(location.search); if(m) localStorage.setItem("vl_store", m[1]); return !!localStorage.getItem("vl_store"); }catch(e){ return false; } })();
+var ACC_ON = ACC_ALL || ACC_STORE;
 var ACC_RECHECK = 7*864e5, ACC_GRACE = 30*864e5;
 function accGet(){ try{ return JSON.parse(localStorage.getItem("vl_acc")||"null"); }catch(e){ return null; } }
 function accSet(a){ try{ if(a) localStorage.setItem("vl_acc", JSON.stringify(a)); else localStorage.removeItem("vl_acc"); }catch(e){} }

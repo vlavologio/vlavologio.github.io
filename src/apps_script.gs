@@ -87,8 +87,7 @@ function setup() { sh_(); SpreadsheetApp.getActive().rename('Βλαβολόγι�
 var ACC_SHEET = 'Πρόσβαση';
 function acc_() {
   var ss = SpreadsheetApp.getActive(), s = ss.getSheetByName(ACC_SHEET);
-  if (!s) { s = ss.insertSheet(ACC_SHEET); s.appendRow(['Χρήστης', 'Κωδικός', 'Όνομα', 'Ενεργός', 'Λήξη', 'Σημειώσεις', 'Τελευταία σύνδεση', 'Συνδέσεις']); s.setFrozenRows(1);
-        s.appendRow(['review@checkair.gr', 'APPLE-REVIEW-2026', 'App Review (Apple/Google)', 'ΝΑΙ', '', 'Λογαριασμός για τον έλεγχο των stores', '', 0]); }
+  if (!s) { s = ss.insertSheet(ACC_SHEET); s.appendRow(['Χρήστης', 'Κωδικός', 'Όνομα', 'Ενεργός', 'Λήξη', 'Σημειώσεις', 'Τελευταία σύνδεση', 'Συνδέσεις']); s.setFrozenRows(1); }
   return s;
 }
 function norm_(x) { return String(x || '').trim().toLowerCase(); }

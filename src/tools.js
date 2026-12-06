@@ -311,7 +311,7 @@ document.addEventListener("change", function(e){
     if(pv) pv.innerHTML='<img src="data:image/jpeg;base64,'+b64+'" alt="Φωτογραφία ταμπέλας">';
   });
 });
-function repText(r){ return "Βλαβολόγιο – αναφορά "+(r.gen?"προβλήματος":"λάθους")+"\nΚωδικός: "+(r.code||"-")+"\nΜάρκα: "+(r.brand||"-")+"\nΚατηγορία: "+(r.cat||"-")+"\nΠίνακας: "+(r.table||"-")+"\nΜοντέλο: "+(r.model||"-")+(r.ser?"\nΣειριακός: "+r.ser:"")+(r.photo?"\nΦωτογραφία: "+r.photo:"")+"\nΕίδος: "+r.kind+"\nΣχόλιο: "+(r.txt||"-")+"\nΗμερομηνία: "+r.date; }
+function repText(r){ return "CheckAir – αναφορά "+(r.gen?"προβλήματος":"λάθους")+"\nΚωδικός: "+(r.code||"-")+"\nΜάρκα: "+(r.brand||"-")+"\nΚατηγορία: "+(r.cat||"-")+"\nΠίνακας: "+(r.table||"-")+"\nΜοντέλο: "+(r.model||"-")+(r.ser?"\nΣειριακός: "+r.ser:"")+(r.photo?"\nΦωτογραφία: "+r.photo:"")+"\nΕίδος: "+r.kind+"\nΣχόλιο: "+(r.txt||"-")+"\nΗμερομηνία: "+r.date; }
 document.addEventListener("click", function(e){
   var b=e.target.closest("[data-rep],[data-repser],#repgen,#repsend,#repcancel,#repcancel2,#repdlg"); if(!b) return;
   if(b.hasAttribute("data-repser")){ repOpen("","",{ser:b.getAttribute("data-repser"), photo:1}); return; }
@@ -338,7 +338,7 @@ document.addEventListener("click", function(e){
       var q=repQueue(); q.push(t); parts.forEach(function(x){ q.push(x); }); try{ localStorage.setItem("vl_repq",JSON.stringify(q)); }catch(x){ try{ q=q.slice(0,q.length-parts.length); localStorage.setItem("vl_repq",JSON.stringify(q)); }catch(y){} }
       if(navigator.onLine){ repToast(parts.length?"✔ Η αναφορά και η φωτογραφία στέλνονται – ευχαριστούμε!":"✔ Η αναφορά στάλθηκε – ευχαριστούμε!"); repFlush(); }
       else repToast("📴 Χωρίς ίντερνετ – θα σταλεί αυτόματα μόλις συνδεθείς");
-    } else if(typeof shareText==="function") shareText(t,"Βλαβολόγιο – αναφορά λάθους");
+    } else if(typeof shareText==="function") shareText(t,"CheckAir – αναφορά λάθους");
   }
 });
 document.addEventListener("keydown", function(e){ if(e.key==="Escape"){ var d=document.getElementById("repdlg"); if(d) d.style.display="none"; } });

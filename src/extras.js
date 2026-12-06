@@ -90,7 +90,7 @@ function bakShare(partner){
   return bakBuild().then(function(o){
     var j = JSON.stringify(o), fn = (partner?"vlavologio-gia-synergati-":"vlavologio-antigrafo-")+new Date().toISOString().slice(0,10)+".json", blob = new Blob([j], {type:"application/json"});
     var done = function(){ if(!partner) LS.set("vl_lastbak", Date.now()); if(typeof repToast==="function") repToast(partner?"📤 Έτοιμο για αποστολή":"☁️ Το αντίγραφο έγινε"); };
-    try{ var f = new File([blob], fn, {type:"application/json"}); if(navigator.canShare && navigator.canShare({files:[f]})){ return navigator.share({files:[f], title: partner?"Βλαβολόγιο – για συνεργάτη":"Βλαβολόγιο – αντίγραφο ασφαλείας"}).then(done).catch(function(){}); } }catch(x){}
+    try{ var f = new File([blob], fn, {type:"application/json"}); if(navigator.canShare && navigator.canShare({files:[f]})){ return navigator.share({files:[f], title: partner?"CheckAir – για συνεργάτη":"CheckAir – αντίγραφο ασφαλείας"}).then(done).catch(function(){}); } }catch(x){}
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); }, 500); done();
   });
 }
@@ -232,5 +232,5 @@ document.addEventListener("click", function(e){
   var fx = document.getElementById("hf_fix"), had = fx && fx.value.trim();
   setTimeout(function(){ try{ if(!had || document.getElementById("hf_fix")) return;
     var n = HIST.filter(function(x){ return x && x.fix && String(x.fix).trim(); }).length;
-    vlBuzz(); repToast(n===1 ? "✅ Η πρώτη σου λυμένη βλάβη στο Βλαβολόγιο!" : n%10===0 ? "🏆 "+n+" λυμένες βλάβες – μπράβο!" : "✅ Καταγράφηκε · "+n+" λυμένες βλάβες"); }catch(x){} }, 120);
+    vlBuzz(); repToast(n===1 ? "✅ Η πρώτη σου λυμένη βλάβη στο CheckAir!" : n%10===0 ? "🏆 "+n+" λυμένες βλάβες – μπράβο!" : "✅ Καταγράφηκε · "+n+" λυμένες βλάβες"); }catch(x){} }, 120);
 }, true);

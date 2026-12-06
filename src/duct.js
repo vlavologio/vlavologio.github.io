@@ -599,7 +599,7 @@ function ductCalc(){
     res.forEach(function(x){ L.push("Στόμιο "+(x.i+1)+" ("+x.rt.n+"): "+f0(x.q)+" m³/h · κανάλι "+(x.d.n>1?x.d.n+"×":"")+"Φ"+x.d.D+" · στόμιο "+(x.g && x.g.slot ? dLab(x.g)+(x.sr?" + "+String(x.sr.Lm).replace(".",",")+" m επιστροφή":"")+" ("+x.g.k+" λαιμοί Φ"+x.g.D+", "+dNCTxt(x.g)+", ρίψη ~"+f1(x.g.x)+" m)" : x.g ? dLab(x.g)+" ("+dNCTxt(x.g)+", ρίψη ~"+f1(x.g.x)+" m"+(x.g.df?", πτερύγια "+String(x.g.df).replace(".",",")+"°":"")+")" : x.two ? "2×"+dLab(x.two) : "–")); });
     if(rg) L.push("Επιστροφή: γρίλια "+rg.L+"×"+rg.H+(rd?" · κανάλι "+(rd.n?rd.n+"×":"")+"Φ"+rd.D:""));
     var sv = ([].slice.call(O.querySelectorAll(".plnote")).map(function(n){ return n.innerText; }).filter(function(t){ return /Χρειάζονται/.test(t); })[0]); if(sv) L.push("Στατική: "+sv.replace(/\s+/g," ").trim());
-    L.push(""); L.push("Υλικά:"); bom.forEach(function(b){ L.push("• "+b); }); L.push(""); L.push("Βλαβολόγιο Κλιματισμού – εκτίμηση, επιβεβαίωσε με καταλόγους κατασκευαστών."); return L.join("\n"); };
+    L.push(""); L.push("Υλικά:"); bom.forEach(function(b){ L.push("• "+b); }); L.push(""); L.push("CheckAir – εκτίμηση, επιβεβαίωσε με καταλόγους κατασκευαστών."); return L.join("\n"); };
   var bs = document.getElementById("d_share"), bc = document.getElementById("d_copy");
   if(bs) bs.onclick = function(){ var t = txt(); if(navigator.share){ navigator.share({title:"Μελέτη καναλιών", text:t}).catch(function(){}); } else { try{ navigator.clipboard.writeText(t); bs.textContent = "✅ Αντιγράφηκε"; }catch(e){} } };
   if(bc) bc.onclick = function(){ try{ navigator.clipboard.writeText(txt()).then(function(){ bc.textContent = "✅ Αντιγράφηκε"; }); }catch(e){} };

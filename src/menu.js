@@ -81,14 +81,14 @@ document.addEventListener("click", function(e){ if(e.target.closest("#mn_doinst"
 function aboutHtml(){
   var tabs = 0, codes = 0; try{ for(var k in T){ if(T[k] && T[k].codes){ tabs++; codes += T[k].codes.length; } } }catch(x){}
   var m = document.querySelector('meta[name="vl-ver"]');
-  return '<div>Βλαβολόγιο για τεχνικούς κλιματισμού: κωδικοί βλαβών, λυχνίες, μετρήσεις και εργαλεία, στα ελληνικά.</div>'+
+  return '<div>CheckAir για τεχνικούς κλιματισμού: κωδικοί βλαβών, λυχνίες, μετρήσεις και εργαλεία, στα ελληνικά.</div>'+
     '<ul><li><b>'+codes.toLocaleString("el-GR")+'</b> κωδικοί σε <b>'+tabs+'</b> πίνακες</li><li><b>'+BRANDS.length+'</b> μάρκες (με αντιστοίχιση στο εργοστάσιο που τις κατασκευάζει)</li><li>Κάθε πίνακας γράφει από ποιο <b>επίσημο manual</b> προέρχεται. Όπου κάτι δεν έχει επιβεβαιωθεί για ευρωπαϊκό μοντέλο, φαίνεται με ⚠️.</li></ul>'+
     '<div class="small">Οι κωδικοί διαφέρουν ανά γενιά και σειρά. Για αλλαγή πλακέτας ή συμπιεστή επιβεβαίωσε στο manual του μοντέλου. Τα ονόματα και σήματα των κατασκευαστών ανήκουν στους κατόχους τους. Η εφαρμογή είναι ανεξάρτητη και δεν συνδέεται με κανέναν κατασκευαστή.</div>'+
     '<div class="small" style="margin-top:8px">'+(m?'Έκδοση '+esc(m.content.replace("vl-v",""))+' · ':'')+'Τα δεδομένα σου (σημειώσεις, πελάτες, αναφορές) μένουν μόνο σε αυτή τη συσκευή.</div>';
 }
 var APP_URL = "https://vlavologio.github.io/";
 function shareApp(){
-  var d = {title:"Βλαβολόγιο Κλιματισμού", text:"Κωδικοί βλαβών, λυχνίες, μετρήσεις και εργαλεία για τεχνικούς κλιματισμού – δωρεάν, στα ελληνικά, και χωρίς internet.", url:APP_URL};
+  var d = {title:"CheckAir", text:"Κωδικοί βλαβών, λυχνίες, μετρήσεις και εργαλεία για τεχνικούς κλιματισμού – δωρεάν, στα ελληνικά, και χωρίς internet.", url:APP_URL};
   if(navigator.share){ navigator.share(d).catch(function(){}); return; }
   var done = function(){ if(typeof repToast==="function") repToast("🔗 Ο σύνδεσμος αντιγράφηκε"); };
   if(navigator.clipboard) navigator.clipboard.writeText(APP_URL).then(done, function(){ prompt("Αντέγραψε τον σύνδεσμο:", APP_URL); });

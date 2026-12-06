@@ -336,7 +336,7 @@ document.addEventListener("click", function(e){
   if(el.id==="histdel"){ var d = el.getAttribute("data-id"); if(el.getAttribute("data-c")!=="1"){ el.setAttribute("data-c","1"); el.textContent="Πάτα ξανά για διαγραφή"; return; } HIST = HIST.filter(function(h){ return h.id!==d; }); histSave(); histOpen("list"); return; }
   if(el.id==="histexp"){
     var blob = new Blob([JSON.stringify({app:"vlavologio", v:2, hist:HIST, serLearn:serLearn, myMap:LS.get("vl_mymap",[]), ls:vlAllLS()}, null, 1)], {type:"application/json"}), fn = "vlavologio-istoriko-"+new Date().toISOString().slice(0,10)+".json";
-    try{ var file = new File([blob], fn, {type:"application/json"}); if(navigator.canShare && navigator.canShare({files:[file]})){ navigator.share({files:[file], title:"Βλαβολόγιο – αντίγραφο"}).catch(function(){}); return; } }catch(x){}
+    try{ var file = new File([blob], fn, {type:"application/json"}); if(navigator.canShare && navigator.canShare({files:[file]})){ navigator.share({files:[file], title:"CheckAir – αντίγραφο"}).catch(function(){}); return; } }catch(x){}
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500); return;
   }
 });
@@ -397,7 +397,7 @@ function plistHtml(){
     (done.length ? '<details style="margin-top:10px"><summary class="small">Πάρθηκαν ('+done.length+')</summary>'+done.map(row).join("")+'<button class="mini" id="pclear">🗑️ Καθάρισε όσα πάρθηκαν</button></details>' : '');
 }
 function shareText(t, title){
-  if(navigator.share){ navigator.share({title:title||"Βλαβολόγιο", text:t}).catch(function(){ copyText(t); }); return; }
+  if(navigator.share){ navigator.share({title:title||"CheckAir", text:t}).catch(function(){ copyText(t); }); return; }
   copyText(t);
 }
 function copyText(t){

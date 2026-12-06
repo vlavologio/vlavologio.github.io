@@ -99,7 +99,7 @@ var VS = (function(){
       '<rect x="60" y="80" width="130" height="40" rx="18" class="v-cu"/>'+['M80 80 V40','M125 80 V40','M170 80 V40','M125 120 V170'].map(function(d){ return '<path d="'+d+'" class="v-gas"/>'; }).join("")+
       '<rect x="190" y="84" width="40" height="32" rx="4" class="v-coil"/>'+
       meter(240, 130, 1)+probe("M260 130 C240 110 232 106 230 100", true, 1, 3)+probe("M320 130 C300 120 240 112 230 110", false, 1, 3)+mtxt(240, 130, "1.4kΩ", 2, 3)+
-      '<g data-s="3"><circle cx="300" cy="40" r="16" class="v-heat"/><path d="M300 28 v24 M288 40 h24" class="v-sun"/></g>'+mtxt(240, 130, "230V~", 4)+
+      '<g data-s="3"><circle cx="300" cy="40" r="15" class="v-heat"/>'+[0,45,90,135,180,225,270,315].map(function(a){ return '<path d="M300 40 m0 -19 v-7" transform="rotate('+a+' 300 40)" class="v-sun"/>'; }).join("")+'</g>'+mtxt(240, 130, "230V~", 4)+
       '<g data-s="5"><path d="M80 34 l-6 8 h12z" class="v-hotarr"/><path d="M170 34 l-6 -8 h12z" class="v-coldarr"/></g>'+ok(130, 190-12, 6)) },
     pswitch: { label:"Πιεσοστάτης", steps:6, svg: svg(
       '<rect x="40" y="50" width="70" height="56" rx="10" class="v-coil"/><rect x="66" y="106" width="18" height="24" class="v-cu"/>'+pipeH(20, 140, 180, false)+
@@ -110,7 +110,7 @@ var VS = (function(){
       '<rect x="12" y="20" width="110" height="150" rx="8" class="v-pcb"/><rect x="96" y="86" width="20" height="30" rx="3" class="v-sock"/>'+
       '<path d="M118 95 H140 C190 95 200 60 250 60 M118 107 H140 C190 107 205 72 250 72" class="v-wire"/><path d="M236 40 H330" class="v-gas"/><rect x="246" y="52" width="40" height="26" rx="13" class="v-bulb"/>'+
       '<g data-s="2" data-dx="-22"><rect x="118" y="88" width="22" height="26" rx="4" class="v-plugw"/></g><g data-h="2"><rect x="96" y="88" width="22" height="26" rx="4" class="v-plugw"/></g>'+
-      noPower(300, 150, 1)+meter(150, 124, 3)+probe("M168 124 C160 108 150 100 140 98", true, 3)+probe("M228 124 C210 112 160 112 140 110", false, 3)+mtxt(150, 124, "10.0kΩ", 4)+
+      noPower(300, 150, 1, 5)+meter(150, 124, 3)+probe("M168 124 C160 108 150 100 140 98", true, 3)+probe("M228 124 C210 112 160 112 140 110", false, 3)+mtxt(150, 124, "10.0kΩ", 4)+
       '<g data-s="5"><rect x="300" y="96" width="10" height="40" rx="5" class="v-thb"/><circle cx="305" cy="140" r="8" class="v-thr"/></g>'+num(288, 172, "25°", 5)+ok(318, 24, 6)) },
     pres: { label:"Υπόψυξη", steps:6, svg: svg(
       '<rect x="10" y="30" width="120" height="120" rx="10" class="v-ou"/><circle cx="58" cy="90" r="34" class="v-fanring"/>'+pipeH(130, 70, 330, false)+pipeH(130, 120, 330, true)+
@@ -191,10 +191,56 @@ function vsButton(id){
   if(VS_MULTI[id]) return '<div class="vsbtns">'+VS_MULTI[id].map(function(q){ return '<button class="vsbtn" type="button" data-vs="'+q[0]+'"><span class="vsplay">▶</span> Βίντεο: '+q[1]+'</button>'; }).join("")+'</div>';
   return VS[id] ? '<button class="vsbtn" type="button" data-vs="'+id+'"><span class="vsplay">▶</span> Δες σχετικό βίντεο</button>' : ''; }
 var VS_T = null;
+
+// Ετικέτες εξαρτημάτων [x, y, κείμενο, από βήμα, έως βήμα, λευκό] και κόκκινος κύκλος «κοίτα εδώ» ανά βήμα {βήμα:[x,y,r]}
+var VS_TAGS = {
+  cap:[[80,118,"2.5 µF",0,0,1],[80,190,"πυκνωτής"]],
+  eev:[[80,30,"πηνίο"],[165,48,"φις"],[90,182,"σωλήνας / βαλβίδα"]],
+  fourway:[[125,190,"από συμπιεστή"],[125,30,"αναρρόφηση"],[210,78,"πηνίο"],[300,72,"θέρμανση",3],[54,56,"ζεστό",5],[200,56,"κρύο",5]],
+  pswitch:[[60,170,"πιεσοστάτης"],[260,108,"πίεση"],[75,28,"reset",6]],
+  sensor:[[67,40,"πλακέτα",0,0,1],[306,92,"αισθητήριο"],[128,78,"φις",2]],
+  pres:[[290,60,"αέριο (χοντρός)"],[300,112,"υγρό (λεπτός)"],[172,22,"R32 · 23.8 bar",2],[96,176,"εξωτερική μονάδα"]],
+  charge:[[275,104,"μονάδα"],[95,140,"φιάλη",0,0,1]],
+  pt:[[70,22,"μανόμετρο"],[240,22,"καμπύλη R32"]],
+  fgas:[[158,146,"ρακόρ"],[237,104,"αφρός",1,2]],
+  air:[[170,80,"εσωτερική μονάδα"],[40,32,"μπαίνει",1],[40,144,"βγαίνει",3]],
+  duct:[[120,126,"κανάλι"],[250,44,"στόμιο"]],
+  pipe:[[196,72,"ρακόρ",3],[270,84,"δυναμόκλειδο",4]],
+  inst:[[65,30,"εξωτερική"],[280,32,"εσωτερική"],[180,56,"καλώδιο",3],[276,124,"κλέμες",4]],
+  louver:[[170,80,"εσωτερική μονάδα"],[100,186,"τηλεχειριστήριο",1]],
+  fan_dc:[[70,186,"μοτέρ DC"]]
+};
+var VS_FOC = {
+  cap:{2:[80,30,24],3:[80,22,24],4:[80,30,28],5:[268,153,46]},
+  eev:{1:[165,76,26],2:[180,66,16],3:[180,78,16],4:[180,88,16],5:[34,70,30]},
+  fourway:{1:[210,100,28],3:[300,40,24],4:[210,100,28],5:[125,40,58]},
+  pswitch:{2:[110,80,26],3:[188,163,46],4:[260,60,42],6:[75,44,16]},
+  sensor:{2:[118,100,24],3:[140,104,22],4:[198,157,46],5:[296,120,30]},
+  pres:{1:[141,120,18],2:[172,54,30],3:[224,120,26],4:[224,166,26],5:[298,164,42]},
+  charge:{1:[95,182,38],2:[250,60,20],3:[175,26,32],4:[95,182,38],5:[218,167,52]},
+  pt:{1:[70,80,48],2:[70,145,42],3:[237,120,18],4:[237,180,24]},
+  fgas:{1:[158,110,32],2:[162,80,28],3:[162,110,42],4:[160,96,34]},
+  air:{2:[170,16,32],4:[170,172,32],5:[278,168,48]},
+  duct:{1:[270,140,54],2:[330,85,42],3:[120,85,62]},
+  pipe:{1:[180,100,22],2:[188,100,22],3:[196,100,28],4:[270,100,58],5:[270,146,58]},
+  inst:{1:[195,110,32],2:[195,130,32],3:[170,66,32],4:[275,102,40]},
+  louver:{1:[35,150,28],2:[170,112,70]},
+  conv:{2:[70,140,60],4:[240,140,60]},
+  comp:{2:[95,36,42],3:[84,36,24],4:[106,36,24],5:[95,40,36],6:[150,160,20]},
+  comp_oo:{2:[95,38,42],3:[106,38,26],4:[84,38,26],5:[95,44,36],6:[150,160,20],8:[190,56,26]},
+  ipm:{2:[113,166,44],3:[278,157,52],4:[71,150,28],5:[71,150,28],6:[127,150,54],7:[127,150,54],8:[127,140,36]},
+  fan:{2:[89,105,66],3:[200,85,32],4:[205,85,18],5:[213,85,22],6:[220,85,18],7:[160,172,20],8:[299,36,28]},
+  fan_dc:{1:[50,30,36],2:[222,65,16],3:[192,65,16],4:[252,65,16],5:[282,65,16],6:[312,65,16],7:[70,110,64],8:[252,54,70]}
+};
+function vsDecor(id){
+  var h = (VS_TAGS[id]||[]).map(function(t){ return '<text x="'+t[0]+'" y="'+t[1]+'" text-anchor="middle" class="'+(t[5]?"v-tagw":"v-tag2")+'"'+(t[3]?' data-s="'+t[3]+'"':'')+(t[4]?' data-h="'+t[4]+'"':'')+'>'+esc(t[2])+'</text>'; }).join("");
+  return h + '<g id="vsfoc" class="vfoc"><circle r="20" class="v-foc"/></g>';
+}
 function vsOpen(id){
   var sc = VS[id]; if(!sc) return;
   var ov = document.getElementById("vsov"); if(!ov){ ov = document.createElement("div"); ov.id = "vsov"; document.body.appendChild(ov); }
   ov.innerHTML = '<button id="vsx" type="button" aria-label="Κλείσιμο βίντεο">✕</button><div class="vsbox" role="dialog" aria-modal="true" aria-label="'+esc(sc.label)+'"><div class="vshd"><b>'+esc(sc.label)+'</b><button class="mini" id="vsclose" aria-label="Κλείσιμο">✕</button></div><div class="vsstage">'+sc.svg+'</div><div class="vscap"><span id="vsstep"></span><p id="vstxt"></p></div><div class="vsbar"><i id="vsprog"></i></div><div class="vsctl"><button class="mini" id="vsprev" aria-label="Προηγούμενο βήμα">◀</button><button class="mini" id="vspause" aria-label="Παύση">⏸</button><button class="mini" id="vsnext" aria-label="Επόμενο βήμα">▶</button><button class="mini" id="vsre">↻ Από την αρχή</button></div></div>';
+  var svgEl = ov.querySelector(".vsstage svg"); if(svgEl) svgEl.insertAdjacentHTML("beforeend", vsDecor(id));
   ov.style.display = "flex"; vsPlay(id);
 }
 var VS_ID = null, VS_K = 0, VS_PAUSE = false, VS_STEP = 3200;
@@ -208,6 +254,8 @@ function vsShow(step){
   st.querySelectorAll("[data-spin]").forEach(function(g){ g.classList.toggle("vspin", step >= +g.getAttribute("data-spin") && step < +(g.getAttribute("data-spinh")||1e9)); });
   st.querySelectorAll("[data-swing]").forEach(function(g){ g.classList.toggle("vswing", step >= +g.getAttribute("data-swing")); });
   var p = document.getElementById("vsprog"); if(p) p.style.width = Math.round(100*step/n)+"%";
+  var fg = st.querySelector("#vsfoc"), f = (VS_FOC[VS_ID]||{})[step];
+  if(fg){ if(f){ fg.style.transform = "translate("+f[0]+"px,"+f[1]+"px)"; fg.firstChild.setAttribute("r", f[2]); fg.classList.add("on"); } else fg.classList.remove("on"); }
   var c = (VS_CAP[VS_ID]||[])[step] || "", tx = document.getElementById("vstxt"), sp = document.getElementById("vsstep");
   if(tx){ tx.textContent = c; tx.classList.remove("vsin"); void tx.offsetWidth; tx.classList.add("vsin"); }
   if(sp) sp.textContent = step===0 ? "Αρχή" : step===n ? "Τέλος" : "Βήμα "+step+" / "+(n-1);
@@ -234,6 +282,8 @@ window.vsDebug = { open: vsOpen, show: vsShow, VS: VS };
 // ===================== Οδηγοί χρήσης: πραγματικές εγγραφές της εφαρμογής (site/vid/*.mp4) =====================
 var GUIDES = [
   ["code","Βρες μια βλάβη","Μάρκα → κωδικός → αιτίες και έλεγχοι"],
+  ["kb","Γνώσεις: εξαρτήματα και βίντεο","Πώς ελέγχεις κάθε εξάρτημα"],
+  ["cust","Πελάτες & ιστορικό","Πού μένουν οι εκθέσεις και οι επισκέψεις"],
   ["report","Τεχνική έκθεση σε PDF","Στοιχεία πελάτη → κείμενο → WhatsApp / Viber / Email"],
   ["pipe","Σωληνόγραμμα VRF","Μονάδες, διατομές, joints, φρέον"],
   ["duct","Κανάλια καναλάτου","Στόμια, διάμετροι, θόρυβος"],
@@ -252,17 +302,38 @@ function gdShell(title, body){
   ov.innerHTML = '<button id="vsx" type="button" aria-label="Κλείσιμο βίντεο">✕</button><div class="vsbox" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="vshd"><b>'+esc(title)+'</b><button class="mini" id="vsclose" aria-label="Κλείσιμο">✕</button></div>'+body+'</div>';
   ov.style.display = "flex"; return ov;
 }
+var GD_CACHE = "vl-vid-1";
+function gdUrl(id){ return "vid/g_"+id+".mp4"; }
+function gdCached(id){ try{ if(!window.caches) return Promise.resolve(null); return caches.open(GD_CACHE).then(function(c){ return c.match(gdUrl(id)); }); }catch(e){ return Promise.resolve(null); } }
+function gdSave(id){ try{ if(!window.caches) return Promise.resolve(false); return fetch(gdUrl(id), {cache:"no-store"}).then(function(r){ if(!r.ok) return false; return caches.open(GD_CACHE).then(function(c){ return c.put(gdUrl(id), r).then(function(){ return true; }); }); }).catch(function(){ return false; }); }catch(e){ return Promise.resolve(false); } }
+var GD_OBJ = null;
 function gdOpen(id){
   var g = gdFind(id); if(!g) return;
-  gdShell(g[1], '<video src="vid/g_'+id+'.mp4" poster="vid/g_'+id+'.jpg" controls playsinline autoplay muted preload="auto"></video>'+
-    '<div class="gdnote">Χωρίς ήχο – τα βήματα γράφονται πάνω στο βίντεο. Θέλει σύνδεση στο internet.</div>'+
+  gdShell(g[1], '<video poster="vid/g_'+id+'.jpg" controls playsinline autoplay muted preload="auto"></video>'+
+    '<div class="vsctl gdspd" style="margin-top:8px"><span class="gdlbl">Ταχύτητα</span><button class="mini" data-gdsp="0.75">0.75×</button><button class="mini on" data-gdsp="1">1×</button><button class="mini" data-gdsp="1.5">1.5×</button></div>'+
+    '<div class="gdnote" id="gdnote">Χωρίς ήχο – τα βήματα γράφονται πάνω στο βίντεο.</div>'+
     '<div class="vsctl" style="margin-top:8px"><button class="mini" data-gdlist="1">🎬 Όλοι οι οδηγοί</button></div>');
-  var v = document.querySelector("#vsov video"); if(v){ v.addEventListener("error", function(){ var n = document.querySelector("#vsov .gdnote"); if(n) n.textContent = "Δεν φορτώνει το βίντεο – χρειάζεται σύνδεση στο internet."; }); try{ var pr = v.play(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){} }
+  var v = document.querySelector("#vsov video"); if(!v) return;
+  if(GD_OBJ){ try{ URL.revokeObjectURL(GD_OBJ); }catch(e){} GD_OBJ = null; }
+  var note = function(t){ var n = document.getElementById("gdnote"); if(n) n.textContent = t; };
+  v.addEventListener("error", function(){ note(navigator.onLine===false ? "Δεν είναι αποθηκευμένο στο κινητό και δεν έχεις internet. Άνοιξέ το μία φορά με internet και μετά παίζει και χωρίς." : "Δεν φορτώνει το βίντεο – δοκίμασε ξανά."); });
+  var play = function(){ try{ var pr = v.play(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){} };
+  gdCached(id).then(function(r){ return r ? r.blob() : null; }).then(function(b){
+    if(b){ GD_OBJ = URL.createObjectURL(b); v.src = GD_OBJ; note("Χωρίς ήχο · ✓ αποθηκευμένο στο κινητό – παίζει και χωρίς internet."); }
+    else { v.src = gdUrl(id); gdSave(id).then(function(ok){ if(ok) note("Χωρίς ήχο · ✓ αποθηκεύτηκε – την επόμενη φορά παίζει και χωρίς internet."); }); }
+    play();
+  }).catch(function(){ v.src = gdUrl(id); play(); });
 }
 function gdList(){
-  gdShell("Οδηγός χρήσης σε βίντεο", '<div class="gdlist">'+GUIDES.map(function(g){ return '<button class="gdit" type="button" data-gd="'+g[0]+'"><img src="vid/g_'+g[0]+'.jpg" alt="" loading="lazy"><span><b>▶ '+esc(g[1])+'</b><small>'+esc(g[2])+'</small></span></button>'; }).join("")+'</div>');
+  gdShell("Οδηγός χρήσης σε βίντεο", '<div class="gdlist">'+GUIDES.map(function(g){ return '<button class="gdit" type="button" data-gd="'+g[0]+'"><img src="vid/g_'+g[0]+'.jpg" alt="" loading="lazy"><span><b>▶ '+esc(g[1])+'</b><small>'+esc(g[2])+'</small><small class="gdok" data-gdok="'+g[0]+'"></small></span></button>'; }).join("")+'</div>'+
+    '<div class="vsctl" style="margin-top:10px"><button class="mini" id="gdall">⬇ Αποθήκευσε όλους για χρήση χωρίς internet</button></div><div class="gdnote" id="gdallnote">Περίπου 9 MB συνολικά.</div>');
+  GUIDES.forEach(function(g){ gdCached(g[0]).then(function(r){ var e = document.querySelector('[data-gdok="'+g[0]+'"]'); if(e && r) e.textContent = "✓ παίζει και χωρίς internet"; }); });
 }
 document.addEventListener("click", function(e){
+  var sp = e.target.closest("[data-gdsp]"); if(sp){ var v = document.querySelector("#vsov video"); if(v) v.playbackRate = +sp.getAttribute("data-gdsp"); document.querySelectorAll("[data-gdsp]").forEach(function(x){ x.classList.toggle("on", x===sp); }); return; }
+  if(e.target.closest("#gdall")){ var btn = e.target.closest("#gdall"), n = document.getElementById("gdallnote"), done = 0, okc = 0; btn.disabled = true;
+    GUIDES.reduce(function(pr, g){ return pr.then(function(){ return gdSave(g[0]).then(function(ok){ done++; if(ok){ okc++; var m = document.querySelector('[data-gdok="'+g[0]+'"]'); if(m) m.textContent = "✓ παίζει και χωρίς internet"; } if(n) n.textContent = "Αποθήκευση "+done+" / "+GUIDES.length+"…"; }); }); }, Promise.resolve()).then(function(){ btn.disabled = false; if(n) n.textContent = okc===GUIDES.length ? "✓ Όλοι οι οδηγοί είναι στο κινητό – παίζουν και χωρίς internet." : "Αποθηκεύτηκαν "+okc+" από "+GUIDES.length+". Δοκίμασε ξανά με internet."; });
+    return; }
   var b = e.target.closest("[data-gd],[data-gdlist],#mn_guides"); if(!b) return;
   if(b.id==="mn_guides"){ gdList(); return; }
   if(b.hasAttribute("data-gdlist")){ gdList(); return; }

@@ -302,7 +302,7 @@ function gdShell(title, body){
   ov.innerHTML = '<button id="vsx" type="button" aria-label="Κλείσιμο βίντεο">✕</button><div class="vsbox" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="vshd"><b>'+esc(title)+'</b><button class="mini" id="vsclose" aria-label="Κλείσιμο">✕</button></div>'+body+'</div>';
   ov.style.display = "flex"; return ov;
 }
-var GD_CACHE = "vl-vid-2"; try{ if(window.caches) caches.delete("vl-vid-1"); }catch(e){}
+var GD_CACHE = "vl-vid-3"; try{ if(window.caches){ caches.delete("vl-vid-1"); caches.delete("vl-vid-2"); } }catch(e){}
 function gdUrl(id){ return "vid/g_"+id+".mp4"; }
 function gdCached(id){ try{ if(!window.caches) return Promise.resolve(null); return caches.open(GD_CACHE).then(function(c){ return c.match(gdUrl(id)); }); }catch(e){ return Promise.resolve(null); } }
 function gdSave(id){ try{ if(!window.caches) return Promise.resolve(false); return fetch(gdUrl(id), {cache:"no-store"}).then(function(r){ if(!r.ok) return false; return caches.open(GD_CACHE).then(function(c){ return c.put(gdUrl(id), r).then(function(){ return true; }); }); }).catch(function(){ return false; }); }catch(e){ return Promise.resolve(false); } }

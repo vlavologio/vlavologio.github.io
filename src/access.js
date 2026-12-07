@@ -10,11 +10,13 @@ var ACC_RECHECK = 864e5, ACC_GRACE = 30*864e5;
 // ---- Στοιχεία συνδρομής & πληρωμής (αλλάζουν μόνο εδώ) ----
 var PAY = {
   month: "4,99 €", year: "39,99 €",
-  iris: "6976593026",          // IRIS στο κινητό
-  iban: "",                    // π.χ. "GR.. .... ...." – αν μείνει κενό δεν εμφανίζεται
+  iban: "",                    // π.χ. "GR.. .... ...." – αν μείνει κενό, τα στοιχεία πληρωμής στέλνονται με email
   holder: "ΚΑΛΥΒΑΣ ΠΕΤΡΟΣ",
-  phone: "6976593026"          // για μήνυμα/κλήση μετά την πληρωμή
+  email: "info@checkair.gr"    // όλη η επικοινωνία γίνεται με email – δεν δείχνουμε τηλέφωνο
 };
+// Έτοιμο email (ο χρήστης απλώς πατάει «Αποστολή»)
+function accMail(subj, lines){ return "mailto:"+PAY.email+"?subject="+encodeURIComponent("CheckAir – "+subj)+"&body="+encodeURIComponent(lines.join("\n")); }
+function accMailBtn(subj, lines, label){ return '<a class="mini prim" href="'+accMail(subj, lines)+'">✉️ '+(label||"Στείλε email")+'</a>'; }
 
 function accGet(){ try{ return JSON.parse(localStorage.getItem("vl_acc")||"null"); }catch(e){ return null; } }
 function accSet(a){ try{ if(a) localStorage.setItem("vl_acc", JSON.stringify(a)); else localStorage.removeItem("vl_acc"); }catch(e){} }
@@ -33,7 +35,7 @@ function accNeeded(){
   return (Date.now() - (a.at||0)) > ACC_GRACE;   // πάνω από 30 ημέρες χωρίς επιβεβαίωση
 }
 function accMsg(err){
-  return err==="off" ? "Ο λογαριασμός είναι απενεργοποιημένος. Επικοινώνησε μαζί μας στο "+PAY.phone+"."
+  return err==="off" ? "Ο λογαριασμός είναι απενεργοποιημένος. Στείλε μας email στο "+PAY.email+"."
     : err==="exp" ? "Η δοκιμή ή η συνδρομή σου έληξε. Δες παρακάτω πώς ανανεώνεις."
     : err==="rate" ? "Πολλές προσπάθειες – δοκίμασε σε λίγα λεπτά."
     : err==="exists" ? "Υπάρχει ήδη λογαριασμός με αυτό το κινητό. Πάτα «Έχω ήδη λογαριασμό» και συνδέσου."
@@ -45,13 +47,13 @@ function accPhone(x){ var d = String(x||"").replace(/[^\d]/g,""); if(d.indexOf("
 
 // ---- Οθόνη πληρωμής ----
 function accPayHtml(u){
-  var ref = "CheckAir "+(u||"το κινητό σου");
-  var sms = "sms:"+PAY.phone+(/iP(hone|ad|od)/.test(navigator.userAgent)?"&":"?")+"body="+encodeURIComponent("Πλήρωσα τη συνδρομή CheckAir. Χρήστης: "+(u||""));
+  var a = accGet() || {};
+  var mail = accMail("Συνδρομή", ["Γεια σας,", "", "Θέλω να ανανεώσω τη συνδρομή μου στο CheckAir.", "", "Όνομα χρήστη: "+(u||""), "Ονοματεπώνυμο: "+(a.name||""), "Συνδρομή: μηνιαία "+PAY.month+" / ετήσια "+PAY.year+" (σβήσε όποια δεν θέλεις)", "", "Ευχαριστώ"]);
   return '<div class="accpay"><div class="accprice"><div><b>'+PAY.month+'</b><small>τον μήνα</small></div><div class="best"><b>'+PAY.year+'</b><small>τον χρόνο · 2 μήνες δώρο</small></div></div>'+
-    '<ol class="accsteps"><li>Πλήρωσε με <b>IRIS</b> στο κινητό <b>'+PAY.iris+'</b> ('+esc(PAY.holder)+')'+(PAY.iban?' ή με κατάθεση στο IBAN <b class="accib">'+esc(PAY.iban)+'</b>':'')+'.</li>'+
-    '<li>Στην αιτιολογία γράψε: <b>'+esc(ref)+'</b></li>'+
-    '<li>Στείλε μας μήνυμα ότι πλήρωσες. Ενεργοποιούμε <b>την ίδια μέρα</b> και σου κόβουμε απόδειξη.</li></ol>'+
-    '<div class="scbtns"><a class="mini prim" href="'+sms+'">💬 Στείλε μήνυμα</a><a class="mini" href="tel:'+PAY.phone+'">📞 Κλήση</a></div>'+
+    '<ol class="accsteps"><li>Πάτα <b>«Στείλε email»</b> – το μήνυμα είναι έτοιμο, διάλεξε μόνο μηνιαία ή ετήσια.</li>'+
+    '<li>Σου απαντάμε με τα <b>στοιχεία πληρωμής</b> (IRIS ή κατάθεση)'+(PAY.iban?' – ή κατάθεσε απευθείας στο IBAN <b class="accib">'+esc(PAY.iban)+'</b> ('+esc(PAY.holder)+') με αιτιολογία <b>CheckAir '+esc(u||"")+'</b>':'')+'.</li>'+
+    '<li>Μόλις φανεί η πληρωμή, ενεργοποιούμε <b>την ίδια μέρα</b> και σου στέλνουμε απόδειξη.</li></ol>'+
+    '<div class="scbtns"><a class="mini prim" href="'+mail+'">✉️ Στείλε email</a></div>'+
     '<div class="small" style="margin-top:6px">Η συνδρομή δεν ανανεώνεται αυτόματα – αν δεν πληρώσεις, απλώς λήγει.</div></div>';
 }
 
@@ -84,7 +86,7 @@ function accShow(mode){
       '<label>Κωδικός πρόσβασης<input id="ac_c" type="password" autocomplete="current-password" autocapitalize="none" value="'+esc(exp?(a.c||""):"")+'"></label>'+
       '<div class="small" id="ac_msg"></div><button class="mini prim" id="ac_ok" style="width:100%;height:48px;margin-top:6px;font-size:16px">Σύνδεση</button>'+
       (exp ? '' : '<button class="ledreset" id="ac_totrial" style="margin-top:10px">Νέος χρήστης; Δοκίμασε 14 ημέρες δωρεάν</button>'+
-      '<div class="small" style="margin-top:8px">Ξέχασες τον κωδικό; Στείλε μήνυμα στο '+PAY.phone+'.</div>');
+      '<div class="small" style="margin-top:8px">Ξέχασες τον κωδικό; <a href="#" id="ac_forgot">Στείλε μας email</a> – το μήνυμα είναι έτοιμο.</div>');
   }
   var d = document.createElement("div"); d.id = "accask"; d.className = "taov";
   d.innerHTML = '<div class="tabox card" role="dialog" aria-modal="true" aria-labelledby="acch">'+body+'</div>';
@@ -122,6 +124,8 @@ function accPanel(){
 }
 
 document.addEventListener("click", function(e){
+  var fg = e.target.closest("#ac_forgot");
+  if(fg){ e.preventDefault(); var uu = ((document.getElementById("ac_u")||{}).value||"").trim(); location.href = accMail("Ξέχασα τον κωδικό", ["Γεια σας,", "", "Ξέχασα τον κωδικό πρόσβασης στο CheckAir.", "", "Όνομα χρήστη / κινητό: "+uu, "Ονοματεπώνυμο: ", "", "Ευχαριστώ"]); return; }
   var b = e.target.closest("#ac_ok,#ac_reg,#ac_go,#ac_tologin,#ac_totrial,#ac_out,#ac_del,#mn_acc,#ac_renew,#ac_barx"); if(!b) return;
   if(b.id==="mn_acc" || b.id==="ac_renew"){ var bar = document.getElementById("accbar"); if(bar) bar.remove(); if(typeof movOpen==="function") movOpen("👤 Λογαριασμός", accPanel()); return; }
   if(b.id==="ac_barx"){ try{ sessionStorage.setItem("vl_accbar","1"); }catch(x){} var br = document.getElementById("accbar"); if(br) br.remove(); return; }
@@ -132,7 +136,7 @@ document.addEventListener("click", function(e){
   if(b.id==="ac_del"){
     var a = accGet(); if(!a) return;
     if(!confirmDel()) return;
-    accCall("CADEL", a.u, a.c).then(function(j){ if(j && j.ok){ accSet(null); location.reload(); } else { var m = document.getElementById("ac_dmsg"); if(m) m.textContent = "Δεν έγινε η διαγραφή – δοκίμασε με internet ή στείλε μήνυμα στο "+PAY.phone+"."; } })
+    accCall("CADEL", a.u, a.c).then(function(j){ if(j && j.ok){ accSet(null); location.reload(); } else { var m = document.getElementById("ac_dmsg"); if(m) m.textContent = "Δεν έγινε η διαγραφή – δοκίμασε με internet ή στείλε email στο "+PAY.email+"."; } })
       .catch(function(){ var m = document.getElementById("ac_dmsg"); if(m) m.textContent = "Χρειάζεται internet για τη διαγραφή."; });
     return;
   }

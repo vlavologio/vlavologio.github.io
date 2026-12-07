@@ -194,7 +194,9 @@ function pipeForm(){
   setH += '<label class="small">Πρόσθετα kg φρέον (CF εσωτερικών, πίνακας ⓑ, BC κ.λπ. – αν τα ζητά το manual)<input id="pp_xkg" class="ppv" inputmode="decimal" value="'+esc(PS.xkg||"")+'" placeholder="0"></label>';
   h += '<details class="dmore" id="pp_set" style="margin-top:8px"'+(pRerender.setOpen?' open':'')+'><summary>⚙️ '+(PS.unit==="btu"?'BTU/h':'kW')+' · '+(PS.inch==="in"?'ίντσες':'mm')+' · υψομετρική '+esc(PS.H||"0")+' m'+(pNum(PS.xkg)>0?' · +'+esc(PS.xkg)+' kg':'')+' (αλλαγή)</summary>'+setH+'</details>';
   h += '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="mini" data-ppundo="1">↶ Αναίρεση</button><button class="mini" data-ppnew="1">🆕 Νέο σχέδιο</button></div>';
-  h += '<div class="small" style="margin-top:8px">➕ Πάτα τα + στο σχέδιο για να προσθέσεις εκεί που θέλεις · πάτα ένα στοιχείο για να το αλλάξεις · κράτα πατημένο και σύρε στο ✕ για διαγραφή.</div>';
+  h += '<div class="small pphint" style="margin-top:8px">➕ Πάτα τα + στο σχέδιο για να προσθέσεις εκεί που θέλεις · πάτα ένα στοιχείο για να το αλλάξεις · κράτα πατημένο και σύρε στο ✕ για διαγραφή.</div>';
+  h += '<details class="dmore" id="pp_qd" style="margin-top:10px"'+(PS.qOpen!==false?' open':'')+'><summary>📝 Λίστα μονάδων – γρήγορη συμπλήρωση</summary><div id="pp_list"></div></details>';
+  h += '<div class="pplegend"><span><i></i>Αέριο'+(D.kind==="hr"?' / αναρρόφηση':'')+'</span><span><i class="l"></i>Υγρό</span><span>Ø σε '+(PS.inch==="in"?'ίντσες':'mm')+' · μήκη σε m</span></div>';
   h += '<div id="pp_svg"></div><div id="pp_act"></div>';
   h += '<div id="pp_out_box"></div><details class="dmore" style="margin-top:6px"><summary>ℹ️ Πηγή & σημειώσεις</summary><div class="small">'+esc(D.idxNote)+(D.indNote?' '+esc(D.indNote):'')+'<br>Πηγή: '+esc(D.src)+'<br>Γράμματα όπως στην LG: A κύρια σωλήνα, B/C/… μεταξύ διακλαδώσεων, a/b/c… προς τις εσωτερικές.</div></details></div>';
   return h;
@@ -249,43 +251,55 @@ function pJlab(id){ return PJL[id] || "Δ"; }
 var PSV_W = 340;
 function pSvgOpen(H){ return '<svg class="ppsvg" viewBox="0 0 '+PSV_W+' '+H+'" width="100%" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg" font-size="11" font-family="system-ui,sans-serif" role="img" aria-label="Σωληνόγραμμα">'; }
 function pSzTxt(sz){ return (sz||[]).map(function(v){ var x = pD(v); return /^[0-9.]+$/.test(x) ? "Ø"+x : x; }).join(" / "); }
+// διατομές με χρώμα: υγρό (μπλε), αέριο/αναρρόφηση (πορτοκαλί), 3η σωλήνα HR (μωβ)
+function pSzCol(sz, off){ var c = ["ppszl","ppszg","ppszh"]; off = off||0; return (sz||[]).map(function(v,i){ i += off; var x = pD(v); return '<tspan class="'+(c[i]||"ppszh")+'">'+esc(/^[0-9.]+$/.test(x) ? "Ø"+x : x)+'</tspan>'; }).join('<tspan class="pplen"> / </tspan>'); }
+// σωλήνας ως ζεύγος γραμμών: αέριο (χοντρή) + υγρό (λεπτή, μετατοπισμένη)
+function pPipePath(d, d2, cls, sel){ return '<path d="'+d+'" class="ppgas'+cls+sel+'" fill="none"/><path d="'+d2+'" class="ppliq'+cls+sel+'" fill="none"/>'; }
+function pFan(x, y, r){ return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" class="ppfan"/><path d="M'+x+' '+(y-r*0.75)+' Q'+(x+r*0.5)+' '+(y-r*0.2)+' '+x+' '+y+' Q'+(x-r*0.5)+' '+(y+r*0.2)+' '+x+' '+(y+r*0.75)+' M'+(x-r*0.75)+' '+y+' Q'+(x-r*0.2)+' '+(y-r*0.5)+' '+x+' '+y+' Q'+(x+r*0.2)+' '+(y+r*0.5)+' '+(x+r*0.75)+' '+y+'" class="ppfanb"/><circle cx="'+x+'" cy="'+y+'" r="'+(r*0.16)+'" class="ppfanh"/>'; }
 function pSvgTree(D, info){
-  var W = PSV_W, rows = [], maxD = 0;
+  var W = PSV_W, rows = [], maxD = 0, O = 4; // O = απόσταση γραμμής υγρού από τη γραμμή αερίου
   (function walk(id, d){ var n = pN(id) || {id:0, t:"o"}, ks = pKids(id); rows.push({id:id, d:d, n:n}); maxD = Math.max(maxD, d);
     ks.forEach(function(k){ walk(k.id, d+1); });
     if(n.t==="h" || (n.t==="j" && ks.length < 2) || (n.t==="o" && !ks.length)){ rows.push({id:"p"+id, d:d+1, plus:true, p:id}); maxD = Math.max(maxD, d+1); } })(0, 0);
-  var IND = Math.max(12, Math.min(26, (W - 250) / Math.max(1, maxD))), AX = function(d){ return 22 + d*IND; };
-  var RH = {o:46, j:46, h:46, i:54}, y = 6, at = {};
+  var IND = Math.max(12, Math.min(26, (W - 262) / Math.max(1, maxD))), AX = function(d){ return 24 + d*IND; };
+  var RH = {o:58, j:48, h:48, i:60}, y = 6, at = {};
   rows.forEach(function(r){ var h = r.plus ? 40 : RH[r.n.t] || 50; r.y = y; r.ay = y + h/2; r.h = h; r.ax = AX(r.d); at[r.id] = r; y += h; });
   var H = y + 8, s = pSvgOpen(H), sel = function(id){ return PS.sel===id ? ' ppsel' : ''; };
-  var trunk = function(r){ return {x:r.ax, y:r.ay + (r.n.t==="o" ? 16 : r.n.t==="h" ? 6 : 7)}; }, left = function(r){ return r.plus ? r.ax-13 : r.n.t==="j" ? r.ax-7 : r.ax-6; };
-  // σωλήνες
-  rows.forEach(function(r){ if(r.d===0) return; var P = at[r.plus ? r.p : r.n.p], t = trunk(P), d = 'M'+t.x+' '+t.y+' V'+r.ay+' H'+left(r);
+  var trunk = function(r){ return {x:r.ax, y:r.ay + (r.n.t==="o" ? 20 : r.n.t==="h" ? 6 : 9)}; }, left = function(r){ return r.plus ? r.ax-13 : r.n.t==="j" ? r.ax-10 : r.n.t==="h" ? r.ax-6 : r.ax-6; };
+  // σωλήνες (αέριο + υγρό)
+  rows.forEach(function(r){ if(r.d===0) return; var P = at[r.plus ? r.p : r.n.p], t = trunk(P), d = 'M'+t.x+' '+t.y+' V'+r.ay+' H'+left(r), d2 = 'M'+(t.x+O)+' '+t.y+' V'+(r.ay+O)+' H'+left(r);
     if(r.plus){ s += '<path d="'+d+'" class="ppdash" fill="none"/>'; return; }
-    s += '<path d="'+d+'" class="'+(r.n.t!=="i"||r.n.p===0?'ppln':'ppln2')+sel(r.id)+'" fill="none"/><path d="'+d+'" class="pphit" data-pn="'+r.id+'"/>'; });
+    s += pPipePath(d, d2, r.n.t==="i" && r.n.p!==0 ? ' ppbr' : '', sel(r.id)) + '<path d="'+d+'" class="pphit" data-pn="'+r.id+'"/>'; });
   // στοιχεία
   rows.forEach(function(r){ var x = r.ax, cy = r.ay, I = info[r.id]||{}, n = r.n;
-    var pipe = function(tx){ return '<text x="'+tx+'" y="'+(cy+15)+'" class="ppsz"><tspan class="pplet">'+esc(I.let||"")+'</tspan>'+(I.man?' ✎':'')+' '+esc(pSzTxt(I.sz))+' <tspan class="pplen">· '+pFmt(pNum(n.L))+' m</tspan></text>'; };
+    var lenTag = function(tx, ty){ var L = pFmt(pNum(n.L)); return '<text x="'+tx+'" y="'+ty+'" class="pplen">'+L+' m</text>'; };
+    var pipeTxt = function(tx){ return '<text x="'+tx+'" y="'+(cy+16)+'" class="ppsz"><tspan class="pplet">'+esc(I.let||"")+'</tspan>'+(I.man?' ✎':'')+' '+pSzCol(I.sz)+'</text>'+lenTag(tx, cy+29); };
     if(r.plus){ s += '<g data-ppplus="'+r.p+':in" class="pptap ppplus"><circle cx="'+x+'" cy="'+cy+'" r="13"/><text x="'+x+'" y="'+(cy+6)+'" text-anchor="middle">+</text></g><text x="'+(x+20)+'" y="'+(cy+4)+'" class="pplen">'+(pN(r.p)&&pN(r.p).t==="h"?'πρόσθεσε εσωτερική':'πρόσθεσε')+'</text>'; return; }
-    if(n.t==="o"){ s += '<g data-pn="0" class="pptap"><rect x="'+(x-12)+'" y="'+(cy-16)+'" width="150" height="32" rx="7" class="ppbox'+sel(0)+'"/><text x="'+(x+63)+'" y="'+(cy+4)+'" text-anchor="middle" class="pptx">Εξωτερική '+esc(pOL(D,PS.out).replace(/\s*\(.*$/,'').replace(/\s*≈.*$/,''))+'</text></g>'; return; }
+    if(n.t==="o"){ var ol = pOL(D,PS.out).replace(/\s*≈.*$/,''), om = ol.match(/^(.*?)\s*\((.*)\)\s*$/);
+      s += '<g data-pn="0" class="pptap"><rect x="'+(x-14)+'" y="'+(cy-22)+'" width="178" height="44" rx="8" class="ppbox ppodu'+sel(0)+'"/>'+pFan(x+6, cy, 15)+
+        '<text x="'+(x+28)+'" y="'+(cy-3)+'" class="pptx">Εξωτερική '+esc(om ? om[1] : ol)+'</text><text x="'+(x+28)+'" y="'+(cy+12)+'" class="pplen">'+esc(om ? om[2] : (D.refr||D.brand))+'</text></g>'; return; }
     var kit = String(I.kit||"").replace(/\s*\(.*\)/,"").replace(/^κολεκτέρ: .*/,"κολεκτέρ");
-    if(n.t==="j"){ s += '<g data-pn="'+r.id+'" class="pptap"><circle cx="'+x+'" cy="'+cy+'" r="18" fill="transparent" class="pphitc"/><circle cx="'+x+'" cy="'+cy+'" r="7" class="ppj'+sel(r.id)+'"/><text x="'+(x+14)+'" y="'+(cy+1)+'" class="pptx">'+esc(pJlab(r.id))+' <tspan class="ppkit">'+esc(kit)+'</tspan></text></g>'+pipe(x+14); return; }
-    if(n.t==="h"){ s += '<g data-pn="'+r.id+'" class="pptap"><rect x="'+(x-8)+'" y="'+(cy-14)+'" width="50" height="30" fill="transparent" class="pphitc"/><rect x="'+(x-6)+'" y="'+(cy-6)+'" width="40" height="12" rx="3" class="ppj'+sel(r.id)+'"/><text x="'+(x+42)+'" y="'+(cy+1)+'" class="pptx">'+esc(pJlab(r.id))+' <tspan class="ppkit">'+esc(kit)+'</tspan></text></g>'+pipe(x+42); return; }
-    var bw = 104, bx = x-6, P = n.p===0 ? null : pN(n.p);
-    s += '<g data-pn="'+r.id+'" class="pptap"><rect x="'+bx+'" y="'+(cy-20)+'" width="'+bw+'" height="40" rx="7" class="ppbox'+sel(r.id)+'"/><g class="ppico">'+pIco(n.ty||"wall", bx+5, cy-14, 26)+'</g><text x="'+(bx+35)+'" y="'+(cy+4)+'" class="pptx">'+esc(I.no+': '+pSL(D,n.m)+(D.kw&&PS.unit!=="btu"?" kW":""))+'</text></g>';
-    var sz = (I.sz||[]).map(function(v){ var q = pD(v); return /^[0-9.]+$/.test(q) ? "Ø"+q : q; });
-    s += '<text x="'+(bx+bw+8)+'" y="'+(cy-8)+'" class="ppsz"><tspan class="pplet">'+esc(I.let||"")+'</tspan>'+(I.man?' ✎':'')+' '+esc(sz[0]||"")+'</text><text x="'+(bx+bw+8)+'" y="'+(cy+6)+'" class="ppsz">'+esc(sz.slice(1).join(" / "))+'</text><text x="'+(bx+bw+8)+'" y="'+(cy+20)+'" class="pplen">'+pFmt(pNum(n.L))+' m'+(I.bs?' · '+esc(I.bs):'')+'</text>';
-    if(!(P && P.t==="h")) s += '<g data-ppplus="'+r.id+':by" class="pptap ppplus sm" aria-label="Πρόσθεσε δίπλα"><circle cx="'+(W-16)+'" cy="'+cy+'" r="12"/><text x="'+(W-16)+'" y="'+(cy+5)+'" text-anchor="middle">+</text></g>';
+    if(n.t==="j"){ s += '<g data-pn="'+r.id+'" class="pptap"><circle cx="'+x+'" cy="'+cy+'" r="20" fill="transparent" class="pphitc"/><rect x="'+(x-10)+'" y="'+(cy-9)+'" width="20" height="18" rx="5" class="ppjb'+sel(r.id)+'"/><path d="M'+(x-5)+' '+(cy-4)+' L'+x+' '+cy+' L'+(x+5)+' '+(cy-4)+' M'+x+' '+cy+' V'+(cy+5)+'" class="ppjy"/>'+
+        '<text x="'+(x+16)+'" y="'+(cy+1)+'" class="pptx">'+esc(pJlab(r.id))+' <tspan class="ppkit">'+esc(kit)+'</tspan></text></g>'+pipeTxt(x+16); return; }
+    if(n.t==="h"){ s += '<g data-pn="'+r.id+'" class="pptap"><rect x="'+(x-8)+'" y="'+(cy-14)+'" width="50" height="30" fill="transparent" class="pphitc"/><rect x="'+(x-6)+'" y="'+(cy-6)+'" width="40" height="12" rx="3" class="ppjb'+sel(r.id)+'"/><path d="M'+(x)+' '+(cy+6)+' v5 M'+(x+9)+' '+(cy+6)+' v5 M'+(x+18)+' '+(cy+6)+' v5 M'+(x+27)+' '+(cy+6)+' v5" class="ppjy"/><text x="'+(x+42)+'" y="'+(cy+1)+'" class="pptx">'+esc(pJlab(r.id))+' <tspan class="ppkit">'+esc(kit)+'</tspan></text></g>'+pipeTxt(x+42); return; }
+    var bw = 118, bx = x-6, P = n.p===0 ? null : pN(n.p), kw = pSL(D,n.m)+(D.kw&&PS.unit!=="btu"?" kW":""), room = String(n.room||"").trim();
+    s += '<g data-pn="'+r.id+'" class="pptap"><rect x="'+bx+'" y="'+(cy-23)+'" width="'+bw+'" height="46" rx="8" class="ppbox'+sel(r.id)+'"/><g class="ppico">'+pIco(n.ty||"wall", bx+6, cy-16, 26)+'</g>'+
+      '<text x="'+(bx+37)+'" y="'+(cy-4)+'" class="pptx">'+esc('Μ'+(I.no||"")+' · '+kw)+'</text><text x="'+(bx+37)+'" y="'+(cy+11)+'" class="pplen">'+esc(pTrim(room || pTyName(n.ty), 13))+'</text></g>';
+    var tx = bx+bw+7;
+    s += '<text x="'+tx+'" y="'+(cy-9)+'" class="ppsz"><tspan class="pplet">'+esc(I.let||"")+'</tspan>'+(I.man?' ✎':'')+'</text>';
+    var sz = I.sz||[]; s += '<text x="'+(tx+12)+'" y="'+(cy-9)+'" class="ppsz">'+pSzCol(sz.slice(0,1))+'</text><text x="'+tx+'" y="'+(cy+5)+'" class="ppsz">'+pSzCol(sz.slice(1), 1)+'</text>'+lenTag(tx, cy+19)+(I.bs?'<text x="'+(tx+34)+'" y="'+(cy+19)+'" class="ppkit">'+esc(I.bs)+'</text>':'');
+    if(!(P && P.t==="h")) s += '<g data-ppplus="'+r.id+':by" class="pptap ppplus sm" aria-label="Πρόσθεσε δίπλα"><circle cx="'+(W-14)+'" cy="'+cy+'" r="11"/><text x="'+(W-14)+'" y="'+(cy+5)+'" text-anchor="middle">+</text></g>';
   });
   return s+'</svg>';
 }
+function pTrim(t, n){ t = String(t||""); return t.length > n ? t.slice(0, n-1)+"…" : t; }
 function pSvgStar(D, A, units, box){
   var W = PSV_W, top = 60, by = top + 44, y0 = by + 40, RH = 54, Hh = y0 + units.length*RH + 10, s = pSvgOpen(Hh), tx = 34;
   s += '<g data-pn="0" class="pptap"><rect x="10" y="8" width="150" height="32" rx="7" class="ppbox'+(PS.sel===0?' ppsel':'')+'"/><text x="85" y="28" text-anchor="middle" class="pptx">Εξωτερική '+esc(D.kw?pSL(D,PS.out):String(PS.out))+'</text></g>';
-  s += '<line x1="'+tx+'" y1="40" x2="'+tx+'" y2="'+by+'" class="ppln'+(PS.sel==="A"?' ppsel':'')+'"/><text x="'+(tx+10)+'" y="'+(top+2)+'" class="ppsz"><tspan class="pplet">A</tspan> '+esc(pSzJ(A.sz))+'</text><text x="'+(tx+10)+'" y="'+(top+16)+'" class="pplen">'+(A.L?pFmt(A.L)+' m':'')+'</text><line x1="'+tx+'" y1="40" x2="'+tx+'" y2="'+by+'" class="pphit" data-pn="A"/>';
+  s += pPipePath('M'+tx+' 40 V'+by, 'M'+(tx+4)+' 40 V'+by, '', PS.sel==="A"?' ppsel':'')+'<text x="'+(tx+10)+'" y="'+(top+2)+'" class="ppsz"><tspan class="pplet">A</tspan> '+esc(pSzJ(A.sz))+'</text><text x="'+(tx+10)+'" y="'+(top+16)+'" class="pplen">'+(A.L?pFmt(A.L)+' m':'')+'</text><line x1="'+tx+'" y1="40" x2="'+tx+'" y2="'+by+'" class="pphit" data-pn="A"/>';
   s += '<g data-pn="0" class="pptap"><rect x="10" y="'+by+'" width="'+(W-20)+'" height="30" rx="7" class="ppbox2"/><text x="'+(W/2)+'" y="'+(by+19)+'" text-anchor="middle" class="pptx">'+esc(box)+'</text></g>';
   units.forEach(function(u, k){ var cy = y0 + k*RH + RH/2, sel = PS.sel===u.id ? ' ppsel' : '', d = 'M'+tx+' '+(by+30)+' V'+cy+' H54';
-    s += '<path d="'+d+'" class="ppln2'+sel+'" fill="none"/><path d="'+d+'" class="pphit" data-pn="'+u.id+'"/>';
+    s += pPipePath(d, 'M'+(tx+4)+' '+(by+30)+' V'+(cy+4)+' H54', ' ppbr', sel)+'<path d="'+d+'" class="pphit" data-pn="'+u.id+'"/>';
     s += '<g data-pn="'+u.id+'" class="pptap"><rect x="54" y="'+(cy-20)+'" width="104" height="40" rx="7" class="ppbox'+sel+'"/><g class="ppico">'+pIco(u.ty||"wall", 59, cy-14, 26)+'</g><text x="89" y="'+(cy+4)+'" class="pptx">'+(k+1)+': '+esc(u.lab)+'</text></g>';
     s += '<text x="166" y="'+(cy-6)+'" class="ppkit">'+esc(u.port)+'</text><text x="166" y="'+(cy+8)+'" class="ppsz">'+esc(u.szl[0]+pD(u.szv[0])+' '+u.szl[1]+pD(u.szv[1]))+'</text><text x="166" y="'+(cy+21)+'" class="pplen">'+(u.L?pFmt(u.L)+' m':'')+'</text>';
   });
@@ -348,14 +362,14 @@ function pipeCalc(){
         if(hr){ I.bs = pPick(D.bs1, ix)[1]; I.sz2 = pInd(D,c,ix); bsL.push(I.bs); }
         pBom(I.sz, Lc, D, hr?3:2); if(hr) pKit(I.bs);
         if(I.sz.up && !I.man) msg.push('ℹ️ Τμήμα '+I.let+' ('+pFmt(Lc)+' m > '+I.sz.up+' m): '+(D.indNote||'μεγαλωμένη διατομή κατά το manual')+' – υπολογίστηκε ήδη.');
-        rows.push([I.let+(I.man?' ✎':'')+(I.sz.up?' ↑':'')+' · '+from(p)+' → μονάδα '+no+' ('+pUnitName(c)+')'+(hr?' (3 σωλήνες ως το '+I.bs+', μετά 2)':''), pFmt(ix), pSzJ(I.sz)+(hr?' → '+pSzJ(I.sz2):''), hr?I.bs:'—', Lc]); runs.push([I.sz[0], Lc]);
+        rows.push([I.let+(I.man?' ✎':'')+(I.sz.up?' ↑':'')+' · '+from(p)+' → μονάδα '+no+' ('+(c.room?String(c.room).trim()+' · ':'')+pUnitName(c)+')'+(hr?' (3 σωλήνες ως το '+I.bs+', μετά 2)':''), pFmt(ix), pSzJ(I.sz)+(hr?' → '+pSzJ(I.sz2):''), hr?I.bs:'—', Lc]); runs.push([I.sz[0], Lc]);
       } });
     var far = 0, afterMax = 0, minAfter = 1e9, bmax = 0;
     lv.forEach(function(u){ far = Math.max(far, dist[u.id]); if(firstJ!=null){ var a = dist[u.id]-dist[firstJ]; afterMax = Math.max(afterMax, a); minAfter = Math.min(minAfter, a); } if(u.p!==0) bmax = Math.max(bmax, pNum(u.L)); });
     farC = far;
     if(svb) svb.innerHTML = '<div class="ppscroll">'+pSvgTree(D, info)+'</div>';
     html += pTable(D, rows, hr?(D.colLab||['Υγρό','Αναρρόφηση','Υψ./χαμ.']):null);
-    var kc = pKitChoice(); if(kc) html += '<details class="dmore ppfold"><summary>🔧 Joint ή κολεκτέρ σε κάθε διακλάδωση (αλλαγή)</summary>'+kc.replace(/^<div class="lbl"[^>]*>[^<]*<\/div>/,'')+'</details>';
+    var kc = pKitChoice(); if(kc) html += '<details class="dmore ppfold ppkcd"><summary>🔧 Joint ή κολεκτέρ σε κάθε διακλάδωση (αλλαγή)</summary>'+kc.replace(/^<div class="lbl"[^>]*>[^<]*<\/div>/,'')+'</details>';
     if(L){ pChk(msg, ok, far, L.L1, 'Πιο μακρινή εσωτερική από την εξωτερική (πραγματικό)', L.L1eq?'Ισοδύναμο ≤ '+L.L1eq+' m – πρόσθεσε τις καμπύλες.':'');
       var afL = (L.afterH && H > L.afterH[0]) ? L.afterH[1] : L.after;
       if(L.dL && firstJ!=null) pChk(msg, ok, afterMax-minAfter, L.dL, 'Διαφορά πιο μακρινής – πλησιέστερης εσωτερικής από την 1η διακλάδωση');
@@ -426,21 +440,31 @@ function pipeCalc(){
   var bad = msg.filter(function(m){ return /^(⛔|⚠)/.test(m); }), inf = msg.filter(function(m){ return !/^(⛔|⚠)/.test(m); });
   if(PHDR_SRC[PS.sys] && PS.tree.n.some(function(x){ return x.t==="h"; })) inf.push('ℹ️ Κολεκτέρ: '+PHDR_SRC[PS.sys]);
   var vH = bad.length ? bad.map(function(m){ return '<div class="pver'+(m[0]==='⛔'?' bad':' mid')+'">'+esc(m)+'</div>'; }).join("") : '<div class="pver good">✅ Σύμφωνα με το manual: διατομές και όρια εντάξει'+(inf.length?' – οι διατομές προσαρμόστηκαν όπου χρειάζεται (δες «Γιατί»)':'')+'.</div>';
-  html = vH + html;
+  var chH = pCharge(D, runs, {out:out, tot:tot, n:n, far:farC, idx:idxL, bs:bsL, u:lv}), kgM = chH.replace(/<[^>]+>/g," ").match(/Σύνολο[^0-9]*([0-9]+[,.]?[0-9]*)\s*kg/);
+  html = vH + pSumHtml(D, out, lv, kgM) + html;
   var unlbl = function(x){ return String(x||'').replace(/^<div class="lbl"[^>]*>[^<]*<\/div>/,''); };
   var fold = function(t, b, open){ b = unlbl(b); return b ? '<details class="dmore ppfold"'+(open?' open':'')+'><summary>'+t+'</summary>'+b+'</details>' : ''; };
   html += fold('ℹ️ Γιατί αυτές οι διατομές ('+inf.length+')', inf.map(function(m){ return '<div class="small" style="margin:4px 0">'+esc(m.replace(/^ℹ️\s*/,''))+'</div>'; }).join(""));
   html += fold('✅ Έλεγχοι ορίων του manual ('+ok.length+')', ok.length ? '<div class="small">✅ '+ok.map(esc).join('<br>✅ ')+'</div>' : '');
-  var chH = pCharge(D, runs, {out:out, tot:tot, n:n, far:farC, idx:idxL, bs:bsL, u:lv}), kgM = chH.replace(/<[^>]+>/g," ").match(/Σύνολο[^0-9]*([0-9]+[,.]?[0-9]*)\s*kg/);
   html += fold('📦 Λίστα υλικών', pBomHtml());
   html += fold('🧪 Συμπληρωματικό φρέον'+(kgM?': '+kgM[1]+' kg':''), chH);
   html += fold('📐 Μηχανήματα (διαστάσεις, βάρος, ρεύμα)', pUnitsHtml(D, lv, out));
-  html += '<div style="margin-top:10px"><button class="mini" data-ppprint="1">🖨️ Εκτύπωση / PDF για τον πελάτη</button></div>';
+  html += '<div class="pqfoot" style="margin-top:12px"><label class="small">Έργο / πελάτης (μπαίνει στην εκτύπωση)<input id="pp_proj" class="dv" value="'+esc(PS.proj||"")+'" placeholder="π.χ. Κατοικία Παπαδόπουλου"></label><button class="mini prim" data-ppprint="1">🖨️ Εκτύπωση / PDF</button></div>';
   html += '<div class="small">Οι διατομές σε mm (εξωτερική διάμετρος). Τα μήκη είναι πραγματικά: για ισοδύναμο μήκος πρόσθεσε καμπύλες και κιτ διακλάδωσης όπως λέει το manual.</div>';
   box.innerHTML = html;
+  pList();
 }
+// σύνοψη: ό,τι χρειάζεται ο τεχνικός με μια ματιά (εξωτερική, σωλήνες, κιτ, φρέον)
+function pSumHtml(D, out, lv, kgM){
+  var by = {}, ord = []; Object.keys(BOM).forEach(function(k){ var a = k.split("|")[0]; if(!(a in by)){ by[a] = 0; ord.push(a); } by[a] += BOM[k]; });
+  var kits = Object.keys(KIT).map(function(k){ return (KIT[k]>1?KIT[k]+'× ':'')+k; }).join(" · ");
+  var h = '<div class="ppsum"><div><small>Εξωτερική</small><b>'+esc(pOL(D,out).replace(/\s*≈.*$/,''))+'</b></div><div><small>Εσωτερικές</small><b>'+lv.length+'</b></div>'+
+    ord.map(function(a){ return '<div><small>Σωλήνας: '+esc(a.toLowerCase())+'</small><b>'+pFmt(by[a])+' m</b></div>'; }).join("")+(ord.length%2?'<div></div>':'')+
+    '<div class="w"><small>🧪 Συμπληρωματικό φρέον ('+esc(D.refr||(PCHG[PS.sys]&&PCHG[PS.sys].refr)||(/R32/.test(D.name)?'R32':'R410A'))+')</small><b>'+(kgM ? kgM[1]+' kg' : 'δες παρακάτω')+'</b></div>'+
+    (kits ? '<div class="w"><small>Κιτ διακλάδωσης</small><b style="font-size:14px">'+esc(kits)+'</b></div>' : '')+'</div>';
+  return h; }
 function pUnitsHtml(D, lv, out){ var P = typeof PUNIT!=="undefined" && PUNIT[D.brand], h = '<div class="lbl" style="margin-top:10px">📐 Μηχανήματα</div><div class="ppscroll"><table class="pptab"><tr><th>#</th><th>Τύπος / απόδοση</th><th>Μοντέλο · διαστάσεις Π×Υ×Β · βάρος · αέρας · στατική</th></tr>';
-  lv.forEach(function(u,i){ var r = pUinfo(D,u); h += '<tr><td>'+(i+1)+'</td><td>'+esc(pUnitName(u))+'<br><b>'+esc(pML(D,u.m))+'</b></td><td>'+(r ? esc(pUtxt(r)) : '<span class="small">'+(P?(pUrows(D,u)?'δεν υπάρχει αυτή η απόδοση στον τύπο':'δεν έχω ακόμα επίσημα στοιχεία για αυτόν τον τύπο '+esc(D.brand)):'δεν έχω ακόμα επίσημα στοιχεία για '+esc(D.brand))+'</span>')+'</td></tr>'; });
+  lv.forEach(function(u,i){ var r = pUinfo(D,u); h += '<tr><td>'+(i+1)+'</td><td>'+(u.room?'<b>'+esc(u.room)+'</b><br>':'')+esc(pUnitName(u))+'<br><b>'+esc(pML(D,u.m))+'</b></td><td>'+(r ? esc(pUtxt(r)) : '<span class="small">'+(P?(pUrows(D,u)?'δεν υπάρχει αυτή η απόδοση στον τύπο':'δεν έχω ακόμα επίσημα στοιχεία για αυτόν τον τύπο '+esc(D.brand)):'δεν έχω ακόμα επίσημα στοιχεία για '+esc(D.brand))+'</span>')+'</td></tr>'; });
   h += '</table></div>'; if(P) h += '<div class="small">Πηγή: '+esc(P.src)+(P.ind?' · '+esc(P.ind):'')+'</div>';
   var O = typeof POUT!=="undefined" && POUT[PS.sys], o = O && (O.rows[out] || O.rows[String(+out)]);
   h += '<div class="lbl" style="margin-top:10px">🔌 Παροχή ρεύματος εξωτερικής</div>';
@@ -482,7 +506,7 @@ document.addEventListener("click", function(e){
   if(t.id==="pp_unsel"){ PS.sel = null; pipeCalc(); pAct(); return; }
   if(t.hasAttribute("data-ppst")){ var s5 = pN(PS.sel); if(s5){ s5.st = t.getAttribute("data-ppst"); pFitModel(PIPE[PS.sys], s5); } pSave(); pipeCalc(); pAct(); return; }
   if(t.hasAttribute("data-ppdl") || t.hasAttribute("data-ppdg")){ var s6 = pN(PS.sel); if(s6){ var kL = t.hasAttribute("data-ppdl"), v6 = t.getAttribute(kL?"data-ppdl":"data-ppdg"); if(kL) s6.oL = v6||null; else s6.oG = v6||null; if(!s6.oL) delete s6.oL; if(!s6.oG) delete s6.oG; } pSave(); pipeCalc(); pAct(); return; }
-  if(t.hasAttribute("data-ppprint")){ PS.sel = null; pipeCalc(); pAct(); document.body.classList.add("ppprint"); setTimeout(function(){ try{ window.print(); }catch(er){} setTimeout(function(){ document.body.classList.remove("ppprint"); }, 800); }, 60); return; }
+  if(t.hasAttribute("data-ppprint")){ PS.sel = null; pipeCalc(); pAct(); pPrint(); return; }
   if(t.hasAttribute("data-ppundo")){ if(pUndo()){ pSave(); pipeCalc(); pAct(); } else repToast("Δεν υπάρχει κάτι για αναίρεση"); return; }
   if(t.hasAttribute("data-ppdn")){ var di = +t.getAttribute("data-ppdn"), dn = pN(di); if(!dn) return;
     var needOk = dn.t!=="i" && pSub(di).some(function(x){ return pN(x).t==="i"; });
@@ -671,3 +695,52 @@ document.addEventListener("click", function(e){ var t = e.target.closest && e.ta
   if(t.hasAttribute("data-ppgo")){ e.stopPropagation(); var b = t.getAttribute("data-ppgo").split(":"); pPlusDo(+b[0], b[1], b[2], b[3]); return; }
   if(t.hasAttribute("data-ppx") || (t.classList.contains("pppop") && e.target===t)) pPlusClose(); }, true);
 document.addEventListener("keydown", function(e){ if(e.key==="Escape") pPlusClose(); });
+
+// --- Λίστα μονάδων: γρήγορη συμπλήρωση χωρίς να πατάς στο σχέδιο ---
+function pList(force){
+  var el = document.getElementById("pp_list"); if(!el) return;
+  if(!force && el.contains(document.activeElement)) return;
+  var D = PIPE[PS.sys], lv = pLeaves(), star = !!PS.tree.star;
+  var o = function(v,l,sel){ return '<option value="'+esc(v)+'"'+(String(sel)===String(v)?' selected':'')+'>'+esc(l)+'</option>'; };
+  var h = '<div class="small">Γράψε κάθε εσωτερική με τη σειρά, από την πιο κοντινή στην εξωτερική ως την πιο μακρινή. Το σχέδιο, οι διατομές και το φρέον βγαίνουν μόνα τους.</div><div class="pqlist">';
+  lv.forEach(function(u, i){ var ty = u.ty==="cas1" ? "cas4" : (u.ty||"wall");
+    h += '<div class="pqrow"><div class="pqr1"><b>Μ'+(i+1)+'</b><input data-pq="room" data-pqi="'+u.id+'" value="'+esc(u.room||"")+'" placeholder="Χώρος (π.χ. Σαλόνι)" maxlength="24" aria-label="Χώρος μονάδας '+(i+1)+'">'+
+      (lv.length>1?'<button class="mini pqdel" data-pqdel="'+u.id+'" aria-label="Αφαίρεση μονάδας '+(i+1)+'">🗑️</button>':'')+'</div>'+
+      '<div class="pqr2"><select data-pq="ty" data-pqi="'+u.id+'" aria-label="Τύπος">'+PTY.map(function(t){ return o(t[0], t[1], ty); }).join("")+'</select>'+
+      '<select data-pq="m" data-pqi="'+u.id+'" aria-label="Απόδοση">'+pModelsFor(D, u).map(function(m){ var c = pCapLab(D,m); return o(m, c[0]+(c[1]?' ('+c[1]+')':''), u.m); }).join("")+'</select>'+
+      '<input data-pq="L" data-pqi="'+u.id+'" inputmode="decimal" value="'+esc(u.L)+'" aria-label="Μέτρα σωλήνα" placeholder="m"></div></div>'; });
+  h += '</div><div class="pqfoot"><button class="mini prim" data-pqadd="1">➕ Πρόσθεσε μονάδα</button>';
+  var first = star ? null : pKids(0)[0];
+  if(star) h += '<label class="small">Εξωτερική → '+(D.kind==="bc"?'BC':'BS')+' (m)<input data-pq="A" class="dv" inputmode="decimal" value="'+esc(PS.A)+'"></label>';
+  else if(first && first.t!=="i") h += '<label class="small">Εξωτερική → 1η διακλάδωση (m)<input data-pq="first" data-pqi="'+first.id+'" class="dv" inputmode="decimal" value="'+esc(first.L)+'"></label>';
+  h += '</div><div class="small" style="margin-top:6px">Μέτρα = σωλήνας από την προηγούμενη διακλάδωση ως τη μονάδα. Για αποστάσεις ανάμεσα σε διακλαδώσεις ή για κολεκτέρ, πάτα πάνω στο σχέδιο.</div>';
+  el.innerHTML = h;
+}
+document.addEventListener("input", function(e){ var t = e.target; if(!t.getAttribute) return; var k = t.getAttribute("data-pq"); if(!k) return;
+  var id = +t.getAttribute("data-pqi"), u = pN(id);
+  if(k==="A"){ PS.A = t.value; } else if(!u) return; else if(k==="room"){ u.room = t.value; } else if(k==="L" || k==="first"){ u.L = t.value; } else return;
+  pSave(); pipeCalc(); });
+document.addEventListener("change", function(e){ var t = e.target; if(!t.getAttribute) return; var k = t.getAttribute("data-pq"); if(k!=="ty" && k!=="m") return;
+  var u = pN(+t.getAttribute("data-pqi")); if(!u) return; pSnap();
+  if(k==="ty"){ u.ty = t.value; pFitModel(PIPE[PS.sys], u); } else u.m = t.value;
+  pSave(); pipeCalc(); pAct(); pList(true); });
+document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest("[data-pqadd],[data-pqdel]"); if(!t) return;
+  pSnap();
+  if(t.hasAttribute("data-pqadd")){ var lv = pLeaves(), last = lv[lv.length-1]; var u = pAddUnit(last ? last.id : null, "wall"); u.L = "5"; repToast("Μπήκε η μονάδα Μ"+(pLeaves().indexOf(u)+1)); }
+  else { var id = +t.getAttribute("data-pqdel"); pDelNode(id); PS.sel = null; }
+  pSave(); pipeCalc(); pAct(); pList(true); });
+document.addEventListener("toggle", function(e){ if(e.target && e.target.id==="pp_qd"){ PS.qOpen = e.target.open; pSave(); } }, true);
+
+// --- Εκτύπωση / PDF: ανοίγουν όλα τα αναδιπλούμενα, μπαίνει κεφαλίδα με έργο και ημερομηνία ---
+function pPrint(){
+  var w = document.querySelector(".pcalcw"); if(!w) return;
+  var ds = [].slice.call(w.querySelectorAll("details")).filter(function(d){ return d.id!=="pp_qd" && d.id!=="pp_set"; }), was = ds.map(function(d){ return d.open; });
+  ds.forEach(function(d){ d.open = true; });
+  var D = PIPE[PS.sys], hd = document.createElement("div"); hd.className = "ppphead"; var dt = new Date();
+  hd.innerHTML = '<div><b>Σωληνόγραμμα '+esc(D.brand)+'</b> – '+esc(D.name)+'</div><div>'+(PS.proj?'Έργο: <b>'+esc(PS.proj)+'</b> · ':'')+'Ημερομηνία: '+dt.toLocaleDateString("el-GR")+'</div>';
+  w.insertBefore(hd, w.firstChild);
+  var done = function(){ document.body.classList.remove("ppprint"); if(hd.parentNode) hd.remove(); ds.forEach(function(d,i){ d.open = was[i]; }); window.removeEventListener("afterprint", done); };
+  document.body.classList.add("ppprint"); window.addEventListener("afterprint", done);
+  setTimeout(function(){ try{ window.print(); }catch(er){} setTimeout(function(){ if(document.body.classList.contains("ppprint") && !window.matchMedia("print").matches) done(); }, 1500); }, 80);
+}
+document.addEventListener("input", function(e){ if(e.target && e.target.id==="pp_proj"){ PS.proj = e.target.value; pSave(); } });

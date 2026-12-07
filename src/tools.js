@@ -113,7 +113,7 @@ document.addEventListener("change", function(e){ if(e.target.classList && e.targ
 
 function hmSet(open){
   var hm=document.getElementById("hmenu"), bk=document.getElementById("hmback"), mb=document.getElementById("menubtn");
-  if(hm) hm.hidden=!open; if(bk) bk.hidden=!open; if(mb) mb.setAttribute("aria-expanded", String(!!open));
+  if(hm) hm.hidden=!open; if(bk) bk.hidden=!open; var hd=hm&&hm.closest("header"); if(hd) hd.classList.toggle("hmopen", !!open); if(mb) mb.setAttribute("aria-expanded", String(!!open));
   if(open){ var v=document.getElementById("hmver"); if(v && !v.textContent){ var m=document.querySelector('meta[name="vl-ver"]'); v.textContent=m?"Έκδοση "+m.content.replace("vl-v",""):""; } }
 }
 document.addEventListener("keydown", function(e){ if(e.key==="Escape"){ var hm=document.getElementById("hmenu"); if(hm && !hm.hidden) hmSet(false); } });

@@ -360,6 +360,8 @@ function pipeCalc(){
         if(c.t==="j" && PCHG[PS.sys] && PCHG[PS.sys].jEq) runs.push([I.sz[0], PCHG[PS.sys].jEq]);
       } else { var no = lv.indexOf(c)+1, ix = pIdx(D,c.m); I.no = no;
         I.sz = p===0 ? main : hr ? pPick(D.bsUp || D.branch, ix).slice(1) : pInd(D,c,ix);
+        if(p!==0 && info[p] && info[p].sz && !isNaN(parseFloat(I.sz[0]))){ var capd = pCap(I.sz, info[p].sz); if(String(capd) !== String(I.sz)){ var was = pSzJ(I.sz); capd.up = I.sz.up; I.sz = capd; I.capped = true;
+            msg.push('ℹ️ Μονάδα '+no+': η διατομή της ('+was+') έβγαινε μεγαλύτερη από τη σωλήνα πριν από τη διακλάδωση '+PJL[p]+' ('+pSzJ(info[p].sz)+') – κρατήθηκε ίση με αυτή. Μετά από διακλάδωση η σωλήνα δεν μεγαλώνει.'); } }
         if(!isNaN(parseFloat(I.sz[0]))) ovr();
         if(hr){ I.bs = pPick(D.bs1, ix)[1]; I.sz2 = pInd(D,c,ix); bsL.push(I.bs); }
         pBom(I.sz, Lc, D, hr?3:2); if(hr) pKit(I.bs);

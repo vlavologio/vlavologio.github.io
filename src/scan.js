@@ -727,6 +727,8 @@ function instCalc(){
   S.instB = bn;
   if(!B){ o.innerHTML = ""; return; }
   if(k.length<4){ o.innerHTML = '<div class="small" style="margin-top:8px">Γράψε το μοντέλο από το ταμπελάκι.</div>'; return; }
+  var hp = null; (B.hp||[]).forEach(function(x){ if(!hp && x[0].test(k)) hp = x; });
+  if(hp){ o.innerHTML = '<div class="pwarn" style="margin-top:8px">'+esc(hp[1])+'</div><div class="small" style="margin-top:6px">Πηγή: '+esc(hp[2])+'</div>'; return; }
   if(B.multi && B.multi.test(k)){ o.innerHTML = '<div class="pwarn" style="margin-top:8px">Αυτό μοιάζει με εξωτερική multi. Οι σωλήνες σε multi εξαρτώνται από κάθε εσωτερική (και συχνά θέλουν συστολές) – δες το manual της multi.</div>'; return; }
   var cap = B.cap(k);
   if(cap==null){ o.innerHTML = '<div class="small" style="margin-top:8px">Δεν αναγνώρισα την ισχύ από το μοντέλο ('+esc(B.capLbl)+'). Έλεγξε ότι γράφτηκε σωστά.</div>'; return; }

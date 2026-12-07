@@ -594,7 +594,7 @@ function ductCalc(){
   if(res.some(function(x){ return x.sr; })) bom.push("Plenum επιστροφής στην αναρρόφηση της μονάδας με "+res.length+" λαιμούς (τα κανάλια επιστροφής είναι μέσα στα μέτρα καναλιού πιο πάνω) + φίλτρο: "+mu+" τεμ.");
   h += '<div class="psec"><div class="pst">🧾 Λίστα υλικών'+(mu>1?' (για '+mu+' μηχανήματα)':'')+'</div><div class="psb">'+bom.map(function(b){ return "• "+esc(b); }).join("<br>")+
     (noLen ? '<br><span class="plwarn">Γράψε μήκη καναλιών για να βγουν τα μέτρα.</span>' : '')+'</div></div>';
-  h += '<div class="row4" style="margin-top:8px"><button class="btn" id="d_share" type="button">📤 Στείλε τη μελέτη (Viber / email)</button><button class="btn" id="d_copy" type="button">📋 Αντιγραφή</button></div>';
+  h += '<div class="row4" style="margin-top:8px"><button class="btn" id="d_share" type="button">📤 Στείλε τη μελέτη (Viber / email)</button><button class="btn" id="d_copy" type="button">📋 Αντιγραφή</button></div><div class="row4" style="margin-top:6px"><button class="btn" id="d_pdf" type="button">📄 PDF της μελέτης</button><span></span></div><div class="small" id="d_pdfmsg"></div>';
   O.innerHTML = h; dFold(O);
   var txt = function(){ var L = ["ΜΕΛΕΤΗ ΚΑΝΑΛΙΩΝ ΚΑΝΑΛΑΤΟΥ"]; if(U) L.push("Μονάδα: "+(DSt.b||"")+" "+U.m+" – "+f0(Q)+" m³/h");
     res.forEach(function(x){ L.push("Στόμιο "+(x.i+1)+" ("+x.rt.n+"): "+f0(x.q)+" m³/h · κανάλι "+(x.d.n>1?x.d.n+"×":"")+"Φ"+x.d.D+" · στόμιο "+(x.g && x.g.slot ? dLab(x.g)+(x.sr?" + "+String(x.sr.Lm).replace(".",",")+" m επιστροφή":"")+" ("+x.g.k+" λαιμοί Φ"+x.g.D+", "+dNCTxt(x.g)+", ρίψη ~"+f1(x.g.x)+" m)" : x.g ? dLab(x.g)+" ("+dNCTxt(x.g)+", ρίψη ~"+f1(x.g.x)+" m"+(x.g.df?", πτερύγια "+String(x.g.df).replace(".",",")+"°":"")+")" : x.two ? "2×"+dLab(x.two) : "–")); });
@@ -602,6 +602,9 @@ function ductCalc(){
     var sv = ([].slice.call(O.querySelectorAll(".plnote")).map(function(n){ return n.innerText; }).filter(function(t){ return /Χρειάζονται/.test(t); })[0]); if(sv) L.push("Στατική: "+sv.replace(/\s+/g," ").trim());
     L.push(""); L.push("Υλικά:"); bom.forEach(function(b){ L.push("• "+b); }); L.push(""); L.push("CheckAir – εκτίμηση, επιβεβαίωσε με καταλόγους κατασκευαστών."); return L.join("\n"); };
   var bs = document.getElementById("d_share"), bc = document.getElementById("d_copy");
+  var bp = document.getElementById("d_pdf"); if(bp) bp.onclick = function(){ bp.disabled = true; var mm = document.getElementById("d_pdfmsg"); if(mm) mm.textContent = "Ετοιμάζω το PDF…";
+    docPdf({title:"Μελέτη καναλιών", info:[["Μονάδα", U ? (DSt.b||"")+" "+U.m+" – "+f0(Q)+" m³/h" : f0(Q)+" m³/h"], ["Κανάλι", DSt.ch==="exp"?"Εμφανής στρογγυλός (σπιράλ)":"Κρυφό με εύκαμπτα"]], svg:O.querySelector("svg"), from:O})
+    .then(function(b){ bp.disabled = false; docShare(b, docName("Meleti_kanalion", ""), "Μελέτη καναλιών", document.getElementById("d_pdfmsg")); }).catch(function(){ bp.disabled = false; if(mm) mm.textContent = "Δεν έγινε το PDF."; }); };
   if(bs) bs.onclick = function(){ var t = txt(); if(navigator.share){ navigator.share({title:"Μελέτη καναλιών", text:t}).catch(function(){}); } else { try{ navigator.clipboard.writeText(t); bs.textContent = "✅ Αντιγράφηκε"; }catch(e){} } };
   if(bc) bc.onclick = function(){ try{ navigator.clipboard.writeText(txt()).then(function(){ bc.textContent = "✅ Αντιγράφηκε"; }); }catch(e){} };
 }
@@ -634,6 +637,8 @@ function dTake(t, ch){
   else if(map[t.id]){ DSt[map[t.id]] = t.value; if(t.id==="d_b"){ DSt.m = ""; re = true; } if(t.id==="d_m" && t.value!==""){ DSt.ed = 0; re = true; } if(t.id==="d_gt" || t.id==="d_sr") re = true; if(t.id==="d_m" || t.id==="d_t" || t.id==="d_gh") re = re || false; if(t.id==="d_n" && ch) re = true; }
   dSave();
   if(re){ var w = document.getElementById("dcw"); if(w){ var tmp = document.createElement("div"); tmp.innerHTML = ductForm(); w.parentNode.replaceChild(tmp.querySelector("#dcw"), w); } }
+  // «change» μετά από πληκτρολόγηση: ο υπολογισμός έγινε ήδη στο «input» – μην ξαναχτίζεις τα αποτελέσματα (χανόταν το πάτημα σε κουμπί)
+  if(ch && !re && t.tagName === "INPUT") return;
   ductCalc();
 }
 PARTS.push({id:"duct", icon:"🌀", name:"Κανάλια καναλάτου (διάμετροι & στόμια)", body:[

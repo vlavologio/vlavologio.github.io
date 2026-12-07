@@ -282,7 +282,7 @@ function pSvgTree(D, info){
     if(n.t==="j"){ s += '<g data-pn="'+r.id+'" class="pptap"><circle cx="'+x+'" cy="'+cy+'" r="20" fill="transparent" class="pphitc"/><rect x="'+(x-10)+'" y="'+(cy-9)+'" width="20" height="18" rx="5" class="ppjb'+sel(r.id)+'"/><path d="M'+(x-5)+' '+(cy-4)+' L'+x+' '+cy+' L'+(x+5)+' '+(cy-4)+' M'+x+' '+cy+' V'+(cy+5)+'" class="ppjy"/>'+
         '<text x="'+(x+16)+'" y="'+(cy+1)+'" class="pptx">'+esc(pJlab(r.id))+' <tspan class="ppkit">'+esc(kit)+'</tspan></text></g>'+pipeTxt(x+16); return; }
     if(n.t==="h"){ s += '<g data-pn="'+r.id+'" class="pptap"><rect x="'+(x-8)+'" y="'+(cy-14)+'" width="50" height="30" fill="transparent" class="pphitc"/><rect x="'+(x-6)+'" y="'+(cy-6)+'" width="40" height="12" rx="3" class="ppjb'+sel(r.id)+'"/><path d="M'+(x)+' '+(cy+6)+' v5 M'+(x+9)+' '+(cy+6)+' v5 M'+(x+18)+' '+(cy+6)+' v5 M'+(x+27)+' '+(cy+6)+' v5" class="ppjy"/><text x="'+(x+42)+'" y="'+(cy+1)+'" class="pptx">'+esc(pJlab(r.id))+' <tspan class="ppkit">'+esc(kit)+'</tspan></text></g>'+pipeTxt(x+42); return; }
-    var bw = 118, bx = x-6, P = n.p===0 ? null : pN(n.p), kw = pSL(D,n.m)+(D.kw&&PS.unit!=="btu"?" kW":""), room = String(n.room||"").trim();
+    var bw = 118, bx = x-6, P = n.p===0 ? null : pN(n.p), kw = D.kw ? pSL(D,n.m)+(PS.unit!=="btu"?" kW":"") : (pKwOf(D,n.m) ? (PS.unit==="btu" ? Math.round(pKwOf(D,n.m)*BTU/1000)+"k BTU" : pFmt(pKwOf(D,n.m))+" kW") : pSL(D,n.m)), room = String(n.room||"").trim();
     s += '<g data-pn="'+r.id+'" class="pptap"><rect x="'+bx+'" y="'+(cy-23)+'" width="'+bw+'" height="46" rx="8" class="ppbox'+sel(r.id)+'"/><g class="ppico">'+pIco(n.ty||"wall", bx+6, cy-16, 26)+'</g>'+
       '<text x="'+(bx+37)+'" y="'+(cy-4)+'" class="pptx">'+esc('Μ'+(I.no||"")+' · '+kw)+'</text><text x="'+(bx+37)+'" y="'+(cy+11)+'" class="pplen">'+esc(pTrim(room || pTyName(n.ty), 13))+'</text></g>';
     var tx = bx+bw+7;
@@ -449,7 +449,7 @@ function pipeCalc(){
   html += fold('📦 Λίστα υλικών', pBomHtml());
   html += fold('🧪 Συμπληρωματικό φρέον'+(kgM?': '+kgM[1]+' kg':''), chH);
   html += fold('📐 Μηχανήματα (διαστάσεις, βάρος, ρεύμα)', pUnitsHtml(D, lv, out));
-  html += '<div class="pqfoot" style="margin-top:12px"><label class="small">Έργο / πελάτης (μπαίνει στην εκτύπωση)<input id="pp_proj" class="dv" value="'+esc(PS.proj||"")+'" placeholder="π.χ. Κατοικία Παπαδόπουλου"></label><button class="mini prim" data-ppprint="1">🖨️ Εκτύπωση / PDF</button></div>';
+  html += '<div class="pqfoot" style="margin-top:12px"><label class="small">Έργο / πελάτης (μπαίνει στην εκτύπωση)<input id="pp_proj" class="dv" value="'+esc(PS.proj||"")+'" placeholder="π.χ. Κατοικία Παπαδόπουλου"></label><button class="mini prim" data-pppdf="1">📄 PDF – αποστολή</button><button class="mini" data-ppprint="1">🖨️ Εκτύπωση</button></div><div class="small" id="pp_pdfmsg"></div>';
   html += '<div class="small">Οι διατομές σε mm (εξωτερική διάμετρος). Τα μήκη είναι πραγματικά: για ισοδύναμο μήκος πρόσθεσε καμπύλες και κιτ διακλάδωσης όπως λέει το manual.</div>';
   box.innerHTML = html;
   pList();
@@ -744,3 +744,11 @@ function pPrint(){
   setTimeout(function(){ try{ window.print(); }catch(er){} setTimeout(function(){ if(document.body.classList.contains("ppprint") && !window.matchMedia("print").matches) done(); }, 1500); }, 80);
 }
 document.addEventListener("input", function(e){ if(e.target && e.target.id==="pp_proj"){ PS.proj = e.target.value; pSave(); } });
+
+// --- PDF σωληνογράμματος (αποστολή με WhatsApp / Viber / Email) ---
+document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest("[data-pppdf]"); if(!t) return;
+  var D = PIPE[PS.sys]; PS.sel = null; pipeCalc(); pAct(); t.disabled = true; var m = document.getElementById("pp_pdfmsg"); if(m) m.textContent = "Ετοιμάζω το PDF…";
+  docPdf({title:"Σωληνόγραμμα", info:[["Έργο / πελάτης", PS.proj||""], ["Σύστημα", D.brand+" – "+D.name], ["Εξωτερική", pOL(D, PS.out)], ["Μονάδες", "mm διατομές (εξωτ. διάμετρος) · μήκη σε m · πορτοκαλί = αέριο, μπλε = υγρό"]],
+    svg:document.querySelector("#pp_svg svg"), from:document.getElementById("pp_out_box"), foot:"Πηγή διατομών και ορίων: "+D.src+". Τα μήκη είναι πραγματικά· για ισοδύναμο μήκος πρόσθεσε καμπύλες και κιτ όπως λέει το manual."})
+  .then(function(b){ t.disabled = false; docShare(b, docName("Solinogramma", PS.proj), "Σωληνόγραμμα"+(PS.proj?" – "+PS.proj:""), document.getElementById("pp_pdfmsg")); })
+  .catch(function(){ t.disabled = false; if(m) m.textContent = "Δεν έγινε το PDF – δοκίμασε την «Εκτύπωση»."; }); });

@@ -214,6 +214,7 @@ function pAct(){
   var lv = pLeaves(), no = lv.indexOf(s)+1, title, h = '<div class="ppact">';
   if(s.t==="o") title = "Εξωτερική"; else if(s.t==="A") title = "Σωλήνα εξωτερική → "+(D.kind==="bc"?"BC":"BS"); else if(s.t==="j") title = "Διακλάδωση Y "+pJlab(s.id); else if(s.t==="h") title = "Κολεκτέρ "+pJlab(s.id); else title = "Εσωτερική "+no+" – "+pTyName(s.ty);
   h += '<div class="lbl">'+esc(title)+' <button class="mini" id="pp_unsel" style="float:right">✕</button></div>';
+  h += pBadHtml(s.t==="o" ? 0 : s.id);
   if(s.t==="j"||s.t==="h") h += '<div class="small">Τι μπαίνει σε αυτό το σημείο;</div>'+pKitBtns(s.id, s.t);
   if(s.t==="i"){ h += '<div class="small">Τύπος</div><div class="pptyg">'+PTY.map(function(t){ return '<button class="ppty'+((s.ty||"wall")===t[0]?' on':'')+'" data-ppty="'+t[0]+'">'+pIcoBtn(t[0])+esc(t[1])+'</button>'; }).join("")+'</div>';
     if((s.ty||"wall")==="duct") h += '<div class="small" style="margin-top:8px">Στατική πίεση καναλάτου</div><div class="pchips">'+PST.map(function(x){ return '<button class="pc'+((s.st||"mid")===x[0]?' on':'')+'" data-ppst="'+x[0]+'">'+esc(x[1])+'</button>'; }).join("")+'</div>';
@@ -269,21 +270,21 @@ function pSvgTree(D, info){
   // σωλήνες (αέριο + υγρό)
   rows.forEach(function(r){ if(r.d===0) return; var P = at[r.plus ? r.p : r.n.p], t = trunk(P), d = 'M'+t.x+' '+t.y+' V'+r.ay+' H'+left(r), d2 = 'M'+(t.x+O)+' '+t.y+' V'+(r.ay+O)+' H'+left(r);
     if(r.plus){ s += '<path d="'+d+'" class="ppdash" fill="none"/>'; return; }
-    s += pPipePath(d, d2, r.n.t==="i" && r.n.p!==0 ? ' ppbr' : '', sel(r.id)) + '<path d="'+d+'" class="pphit" data-pn="'+r.id+'"/>'; });
+    var bl = pBadLvl(r.id); s += pPipePath(d, d2, (r.n.t==="i" && r.n.p!==0 ? ' ppbr' : '')+(bl?' pp'+bl:''), sel(r.id)) + '<path d="'+d+'" class="pphit" data-pn="'+r.id+'"/>'; });
   // στοιχεία
   rows.forEach(function(r){ var x = r.ax, cy = r.ay, I = info[r.id]||{}, n = r.n;
-    var lenTag = function(tx, ty){ var L = pFmt(pNum(n.L)); return '<text x="'+tx+'" y="'+ty+'" class="pplen">'+L+' m</text>'; };
+    var lenTag = function(tx, ty){ var L = pFmt(pNum(n.L)), cg = pChg(r.id); return '<text x="'+tx+'" y="'+ty+'" class="pplen">'+L+' m'+(cg?'<tspan class="ppchg"> ↺ ήταν '+esc(cg.from)+'</tspan>':'')+'</text>'; };
     var pipeTxt = function(tx){ return '<text x="'+tx+'" y="'+(cy+16)+'" class="ppsz"><tspan class="pplet">'+esc(I.let||"")+'</tspan>'+(I.man?' ✎':'')+' '+pSzCol(I.sz)+'</text>'+lenTag(tx, cy+29); };
     if(r.plus){ s += '<g data-ppplus="'+r.p+':in" class="pptap ppplus"><circle cx="'+x+'" cy="'+cy+'" r="13"/><text x="'+x+'" y="'+(cy+6)+'" text-anchor="middle">+</text></g><text x="'+(x+20)+'" y="'+(cy+4)+'" class="pplen">'+(pN(r.p)&&pN(r.p).t==="h"?'πρόσθεσε εσωτερική':'πρόσθεσε')+'</text>'; return; }
     if(n.t==="o"){ var ol = pOL(D,PS.out).replace(/\s*≈.*$/,''), om = ol.match(/^(.*?)\s*\((.*)\)\s*$/);
-      s += '<g data-pn="0" class="pptap"><rect x="'+(x-14)+'" y="'+(cy-22)+'" width="178" height="44" rx="8" class="ppbox ppodu'+sel(0)+'"/>'+pFan(x+6, cy, 15)+
+      s += '<g data-pn="0" class="pptap"><rect x="'+(x-14)+'" y="'+(cy-22)+'" width="178" height="44" rx="8" class="ppbox ppodu'+(pBadLvl(0)?' pp'+pBadLvl(0):'')+sel(0)+'"/>'+pBang(0, x+158, cy-22)+''+pFan(x+6, cy, 15)+
         '<text x="'+(x+28)+'" y="'+(cy-3)+'" class="pptx">Εξωτερική '+esc(om ? om[1] : ol)+'</text><text x="'+(x+28)+'" y="'+(cy+12)+'" class="pplen">'+esc(om ? om[2] : (D.refr||D.brand))+'</text></g>'; return; }
     var kit = String(I.kit||"").replace(/\s*\(.*\)/,"").replace(/^κολεκτέρ: .*/,"κολεκτέρ");
-    if(n.t==="j"){ s += '<g data-pn="'+r.id+'" class="pptap"><circle cx="'+x+'" cy="'+cy+'" r="20" fill="transparent" class="pphitc"/><rect x="'+(x-10)+'" y="'+(cy-9)+'" width="20" height="18" rx="5" class="ppjb'+sel(r.id)+'"/><path d="M'+(x-5)+' '+(cy-4)+' L'+x+' '+cy+' L'+(x+5)+' '+(cy-4)+' M'+x+' '+cy+' V'+(cy+5)+'" class="ppjy"/>'+
+    if(n.t==="j"){ s += '<g data-pn="'+r.id+'" class="pptap"><circle cx="'+x+'" cy="'+cy+'" r="20" fill="transparent" class="pphitc"/><rect x="'+(x-10)+'" y="'+(cy-9)+'" width="20" height="18" rx="5" class="ppjb'+(pBadLvl(r.id)?' pp'+pBadLvl(r.id):'')+sel(r.id)+'"/>'+pBang(r.id, x+9, cy-11)+'<path d="M'+(x-5)+' '+(cy-4)+' L'+x+' '+cy+' L'+(x+5)+' '+(cy-4)+' M'+x+' '+cy+' V'+(cy+5)+'" class="ppjy"/>'+
         '<text x="'+(x+16)+'" y="'+(cy+1)+'" class="pptx">'+esc(pJlab(r.id))+' <tspan class="ppkit">'+esc(kit)+'</tspan></text></g>'+pipeTxt(x+16); return; }
-    if(n.t==="h"){ s += '<g data-pn="'+r.id+'" class="pptap"><rect x="'+(x-8)+'" y="'+(cy-14)+'" width="50" height="30" fill="transparent" class="pphitc"/><rect x="'+(x-6)+'" y="'+(cy-6)+'" width="40" height="12" rx="3" class="ppjb'+sel(r.id)+'"/><path d="M'+(x)+' '+(cy+6)+' v5 M'+(x+9)+' '+(cy+6)+' v5 M'+(x+18)+' '+(cy+6)+' v5 M'+(x+27)+' '+(cy+6)+' v5" class="ppjy"/><text x="'+(x+42)+'" y="'+(cy+1)+'" class="pptx">'+esc(pJlab(r.id))+' <tspan class="ppkit">'+esc(kit)+'</tspan></text></g>'+pipeTxt(x+42); return; }
+    if(n.t==="h"){ s += '<g data-pn="'+r.id+'" class="pptap"><rect x="'+(x-8)+'" y="'+(cy-14)+'" width="50" height="30" fill="transparent" class="pphitc"/><rect x="'+(x-6)+'" y="'+(cy-6)+'" width="40" height="12" rx="3" class="ppjb'+(pBadLvl(r.id)?' pp'+pBadLvl(r.id):'')+sel(r.id)+'"/>'+pBang(r.id, x+33, cy-8)+'<path d="M'+(x)+' '+(cy+6)+' v5 M'+(x+9)+' '+(cy+6)+' v5 M'+(x+18)+' '+(cy+6)+' v5 M'+(x+27)+' '+(cy+6)+' v5" class="ppjy"/><text x="'+(x+42)+'" y="'+(cy+1)+'" class="pptx">'+esc(pJlab(r.id))+' <tspan class="ppkit">'+esc(kit)+'</tspan></text></g>'+pipeTxt(x+42); return; }
     var bw = 118, bx = x-6, P = n.p===0 ? null : pN(n.p), kw = D.kw ? pSL(D,n.m)+(PS.unit!=="btu"?" kW":"") : (pKwOf(D,n.m) ? (PS.unit==="btu" ? Math.round(pKwOf(D,n.m)*BTU/1000)+"k BTU" : pFmt(pKwOf(D,n.m))+" kW") : pSL(D,n.m)), room = String(n.room||"").trim();
-    s += '<g data-pn="'+r.id+'" class="pptap"><rect x="'+bx+'" y="'+(cy-23)+'" width="'+bw+'" height="46" rx="8" class="ppbox'+sel(r.id)+'"/><g class="ppico">'+pIco(n.ty||"wall", bx+6, cy-16, 26)+'</g>'+
+    s += '<g data-pn="'+r.id+'" class="pptap"><rect x="'+bx+'" y="'+(cy-23)+'" width="'+bw+'" height="46" rx="8" class="ppbox'+(pBadLvl(r.id)?' pp'+pBadLvl(r.id):'')+sel(r.id)+'"/>'+pBang(r.id, bx+bw-2, cy-23)+'<g class="ppico">'+pIco(n.ty||"wall", bx+6, cy-16, 26)+'</g>'+
       '<text x="'+(bx+37)+'" y="'+(cy-4)+'" class="pptx">'+esc('Μ'+(I.no||"")+' · '+kw)+'</text><text x="'+(bx+37)+'" y="'+(cy+11)+'" class="pplen">'+esc(pTrim(room || pTyName(n.ty), 13))+'</text></g>';
     var tx = bx+bw+7;
     s += '<text x="'+tx+'" y="'+(cy-9)+'" class="ppsz"><tspan class="pplet">'+esc(I.let||"")+'</tspan>'+(I.man?' ✎':'')+'</text>';
@@ -292,6 +293,7 @@ function pSvgTree(D, info){
   });
   return s+'</svg>';
 }
+function pBang(id, x, y){ var l = pBadLvl(id); return l ? '<g class="ppbang '+l+'"><circle cx="'+x+'" cy="'+y+'" r="8"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle">!</text></g>' : ''; }
 function pTrim(t, n){ t = String(t||""); return t.length > n ? t.slice(0, n-1)+"…" : t; }
 function pSvgStar(D, A, units, box){
   var W = PSV_W, top = 60, by = top + 44, y0 = by + 40, RH = 54, Hh = y0 + units.length*RH + 10, s = pSvgOpen(Hh), tx = 34;
@@ -309,7 +311,7 @@ function pSvgStar(D, A, units, box){
 function pipeCalc(){
   var box = document.getElementById("pp_out_box"), svb = document.getElementById("pp_svg"); if(!box) return;
   var D = PIPE[PS.sys], out = pNum(PS.out), msg = [], ok = [], rows = [], L = D.lim; BOM = {}; KIT = {};
-  var lv = pLeaves(), n = lv.length;
+  var lv = pLeaves(), n = lv.length; PBAD = {}; pFixable.out = false;
   if(PS.outAuto!==false && !D.outInput && n){ var s0 = pSuggest(D, lv.reduce(function(a,u){ return a + pIdx(D,u.m); }, 0)); if(s0.val!=null && String(s0.val)!==String(PS.out)){ PS.out = String(s0.val); out = pNum(PS.out); pSave(); }
     var op0 = document.querySelector('#pp_out option[value="auto"]'); if(op0) op0.textContent = "Αυτόματα: "+pOL(D,PS.out); }
   if(D.limOver && D.nMax && D.nMax[out] && n > D.nMax[out][0]) L = Object.assign({}, L, D.limOver);
@@ -338,22 +340,22 @@ function pipeCalc(){
     preorder.forEach(function(c){ var p = c.p, Lc = pNum(c.L); total += Lc; var I = info[c.id] = {};
       I.let = p===0 ? "A" : c.t!=="i" ? pLet(++bL, true) : pLet(lv.indexOf(c), false);
       var ovr = function(){ if(!c.oL && !c.oG) return; var upA = I.sz.up; I.auto = I.sz.slice(); I.sz = I.sz.slice(); if(c.oL) I.sz[0] = c.oL; if(c.oG) I.sz[1] = c.oG; I.man = true;
-        [0,1].forEach(function(k){ if(parseFloat(I.sz[k]) < parseFloat(I.auto[k]) - 0.2) msg.push('⚠️ Τμήμα '+I.let+': '+(k?'αέριο':'υγρό')+' '+pD(I.sz[k])+' μικρότερο από του manual ('+pD(I.auto[k])+(upA?' – η σωλήνα είναι '+pFmt(Lc)+' m, πάνω από '+upA+' m, και το manual τη μεγαλώνει':'')+').'); }); };
+        [0,1].forEach(function(k){ if(parseFloat(I.sz[k]) < parseFloat(I.auto[k]) - 0.2) pBad(c.id, 'warn', (k?'Αέριο':'Υγρό')+' '+pD(I.sz[k])+' (χειροκίνητο) μικρότερο από του manual ('+pD(I.auto[k])+').', 'Το «Διόρθωσε αυτόματα» το γυρίζει στη διατομή του manual.'); if(parseFloat(I.sz[k]) < parseFloat(I.auto[k]) - 0.2) msg.push('⚠️ Τμήμα '+I.let+': '+(k?'αέριο':'υγρό')+' '+pD(I.sz[k])+' μικρότερο από του manual ('+pD(I.auto[k])+(upA?' – η σωλήνα είναι '+pFmt(Lc)+' m, πάνω από '+upA+' m, και το manual τη μεγαλώνει':'')+').'); }); };
       if(c.t==="j" || c.t==="h"){ var dn = down[c.id], nk = pKids(c.id).length;
         I.sz = p===0 ? main : pCap(pPick(D.branch, dn).slice(1), main); ovr();
         PKV[c.id] = {j: c.id===firstJ ? (D.firstSame ? pPick(D.joint, dn)[1] : pPick(D.first, out)[1]) : pPick(D.joint, dn)[1], h: PHDR[PS.sys] ? PHDR[PS.sys](dn, nk, I.sz) : null, hk: !!PHDR[PS.sys], nk: nk, dn: dn, sub: pKids(c.id).some(function(k){ return k.t!=="i"; })};
 
         if(c.t==="j"){ I.kit = c.id===firstJ ? (D.firstSame ? pPick(D.joint, dn)[1] : pPick(D.first, out)[1]) : pPick(D.joint, dn)[1];
-          if(nk!==2) msg.push('⚠️ Η διακλάδωση '+PJL[c.id]+' έχει '+nk+' '+(nk===1?'έξοδο':'εξόδους')+' – μια Y διακλάδωση έχει 2.'); }
+          if(nk!==2){ msg.push('⚠️ Η διακλάδωση '+PJL[c.id]+' έχει '+nk+' '+(nk===1?'έξοδο':'εξόδους')+' – μια Y διακλάδωση έχει 2.'); pBad(c.id, 'warn', 'Η Y διακλάδωση έχει '+nk+' '+(nk===1?'έξοδο':'εξόδους')+' – θέλει ακριβώς 2.', nk===1 ? 'Το «Διόρθωσε αυτόματα» τη βγάζει και ενώνει τη σωλήνα.' : 'Κάν\'την κολεκτέρ ή μοίρασε τις μονάδες σε 2 διακλαδώσεις.'); } }
         else { var hk = PHDR[PS.sys] ? PHDR[PS.sys](dn, nk, I.sz) : null; I.kit = hk || "κολεκτέρ: μοντέλο από το manual";
           if(!PHDR[PS.sys]) msg.push('ℹ️ Κολεκτέρ '+PJL[c.id]+': δεν έχω επίσημο πίνακα κολεκτέρ για αυτή τη σειρά – διάλεξε μοντέλο από το manual (ανάλογα με το σύνολο '+pFmt(dn)+' και '+nk+' εξόδους).');
-          else if(!hk) msg.push('⛔ Κολεκτέρ '+PJL[c.id]+': '+nk+' έξοδοι / σύνολο '+pFmt(dn)+' – δεν υπάρχει κατάλληλο μοντέλο στον πίνακα του manual.');
+          else if(!hk){ msg.push('⛔ Κολεκτέρ '+PJL[c.id]+': '+nk+' έξοδοι / σύνολο '+pFmt(dn)+' – δεν υπάρχει κατάλληλο μοντέλο στον πίνακα του manual.'); pBad(c.id, 'bad', 'Δεν υπάρχει κολεκτέρ για '+nk+' εξόδους και σύνολο '+pFmt(dn)+' στον πίνακα του manual.', 'Βάλε joint (Y) αντί για κολεκτέρ ή μοίρασε τις μονάδες σε δύο κολεκτέρ.'); }
           if(nk<2) msg.push('⚠️ Το κολεκτέρ '+PJL[c.id]+' έχει '+nk+' έξοδο – πρόσθεσε εσωτερικές.');
           if(PS.sys==="daikin_hp" && pKids(c.id).some(function(k){ return k.t==="i" && +k.m>=250; })) msg.push('⛔ Κολεκτέρ '+PJL[c.id]+': μονάδα κλάσης 250 δεν συνδέεται μετά από refnet header (Daikin) – βάλε joint.');
           if(PS.sys==="toshiba_smms"){ pKids(c.id).forEach(function(k){ if(down[k.id] > 6) msg.push('⛔ Κολεκτέρ '+PJL[c.id]+': έξοδος με '+pFmt(down[k.id])+' HP – έως 6 HP ανά έξοδο (Toshiba).'); }); if(c.id===firstJ && pOutCap(D,out) > 26) msg.push('⛔ Toshiba: με εξωτερικές πάνω από 26 HP η 1η διακλάδωση δεν γίνεται με κολεκτέρ.'); }
           if(PS.sys==="daikin_hp" && nk>8) msg.push('⛔ Κολεκτέρ '+PJL[c.id]+': έως 8 έξοδοι στο refnet header.');
           var sub = []; (function w(id){ pKids(id).forEach(function(k){ if(k.t!=="i") sub.push(k); w(k.id); }); })(c.id);
-          if(sub.length) msg.push('⛔ Μετά από κολεκτέρ ('+PJL[c.id]+') δεν μπαίνει άλλη διακλάδωση ή κολεκτέρ – συνδέεις μόνο εσωτερικές.'); }
+          if(sub.length){ msg.push('⛔ Μετά από κολεκτέρ ('+PJL[c.id]+') δεν μπαίνει άλλη διακλάδωση ή κολεκτέρ – συνδέεις μόνο εσωτερικές.'); pBad(c.id, 'bad', 'Μετά από κολεκτέρ δεν μπαίνει άλλη διακλάδωση.', 'Κάνε το '+PJL[c.id]+' joint (Y) ή σύνδεσε απευθείας εσωτερικές στο κολεκτέρ.'); } }
         rows.push([I.let+(I.man?' ✎':'')+' · '+from(p)+' → '+PJL[c.id], pFmt(dn), pSzJ(I.sz), I.kit, Lc]); pBom(I.sz, Lc, D, hr?3:2); pKit(I.kit); runs.push([I.sz[0], Lc]);
         if(c.t==="j" && PCHG[PS.sys] && PCHG[PS.sys].jEq) runs.push([I.sz[0], PCHG[PS.sys].jEq]);
       } else { var no = lv.indexOf(c)+1, ix = pIdx(D,c.m); I.no = no;
@@ -380,12 +382,21 @@ function pipeCalc(){
     else if(D.upTot) ok.push('Υγρό + αέριο ≈ '+pFmt(2*total)+' m < '+D.upTot+' m (χωρίς τις καμπύλες) – η κύρια μένει στη βασική διατομή. Με πολλές καμπύλες κοντά στα '+D.upTot+' m, μέτρα και το ισοδύναμο μήκος.');
     if(k0.length===1) msg.push('ℹ️ Στην εξωτερική η κύρια (A) ξεκινά με υγρό '+pD(main[0])+' / αέριο '+pD(main[1])+'. Αν το ρακόρ της μονάδας είναι διαφορετικό, βάλε συστολή ή διαστολή αμέσως μετά το ρακόρ – η διατομή του πίνακα ισχύει για τη σωλήνα.');
     if(D.ratio){ var rr = Math.round(tot/pOutCap(D,out)*100), nx = D.nMax && D.nMax[out];
+      pFixable.out = (rr > D.ratio[1] || rr < D.ratio[0]) && sg.val!=null && String(sg.val)!==String(PS.out);
       if(rr > D.ratio[1]) msg.push('⛔ Αναλογία σύνδεσης '+rr+'% > '+D.ratio[1]+'% – δεν επιτρέπεται (manual).'); else if(rr < D.ratio[0]) msg.push('⛔ Αναλογία σύνδεσης '+rr+'% < '+D.ratio[0]+'%.'); else ok.push('Αναλογία σύνδεσης '+rr+'% (επιτρέπεται '+D.ratio[0]+'–'+D.ratio[1]+'%'+(rr>100?', πάνω από 100% μόνο αν δεν λειτουργούν όλες μαζί':'')+')');
       if(nx){ if(n > nx[1]) msg.push('⛔ '+n+' εσωτερικές > μέγιστο '+nx[1]+' για αυτή την εξωτερική.'); else if(n > nx[0]) msg.push('⚠️ '+n+' εσωτερικές > προτεινόμενες '+nx[0]+' (μέγιστο '+nx[1]+').'); else ok.push('Εσωτερικές: '+n+' ≤ '+nx[0]+' προτεινόμενες'); }
       if(D.recL && (far > D.recL[0] || total > D.recL[1]) && (rr > 100 || (nx && n > nx[0]))) msg.push('⚠️ Πιο μακρινή > '+D.recL[0]+' m ή σύνολο > '+D.recL[1]+' m: το manual προτείνει αναλογία ≤ 100% και όχι πάνω από τις προτεινόμενες εσωτερικές.'); }
     var A1 = firstJ!=null ? pNum(pN(firstJ).L) : far;
     if(upL) msg.push(pUpMsg(D, main0, main, D.upMain ? A10 : far0));
     if(upME) msg.push('ℹ️ PUHY-P'+out+': πιο μακρινή εσωτερική '+pFmt(far0)+' m ≥ '+D.mainUpME[out][0]+' m → υγρό κύριας (A) '+D.mainUpME[out][1]+' mm – υπολογίστηκε ήδη.');
+    if(L){ var afL2 = (L.afterH && H > L.afterH[0]) ? L.afterH[1] : L.after;
+      lv.forEach(function(u){ var no = lv.indexOf(u)+1, d = dist[u.id];
+        if(L.L1 && d > L.L1) pBad(u.id, 'bad', 'Η μονάδα είναι '+pFmt(d)+' m από την εξωτερική – το manual επιτρέπει ως '+L.L1+' m.', 'Μίκρυνε τη διαδρομή κατά '+pFmt(d-L.L1)+' m (πιο κοντά εξωτερική ή πιο σύντομη όδευση).');
+        if(afL2!=null && firstJ!=null && d - dist[firstJ] > afL2) pBad(u.id, 'warn', 'Από την 1η διακλάδωση ως εδώ: '+pFmt(d-dist[firstJ])+' m – το manual δίνει ως '+afL2+' m'+(D.after90?' (ως 90 m μόνο με τις προϋποθέσεις του manual)':'')+'.', 'Πήγαινε την 1η διακλάδωση πιο κοντά στις μονάδες (μεγαλύτερο το A, μικρότερα τα επόμενα) ή μίκρυνε τη διαδρομή κατά '+pFmt(d-dist[firstJ]-afL2)+' m.');
+        if(L.indMax && u.p!==0 && pNum(u.L) > L.indMax) pBad(u.id, 'bad', 'Σωλήνα διακλάδωση → μονάδα '+pFmt(pNum(u.L))+' m – το manual επιτρέπει ως '+L.indMax+' m.', 'Βάλε τη διακλάδωση πιο κοντά στη μονάδα (≤ '+L.indMax+' m).'); });
+      if(L.dL && firstJ!=null && afterMax-minAfter > L.dL){ var fu = lv.filter(function(u){ return dist[u.id]-dist[firstJ] === afterMax; })[0]; if(fu) pBad(fu.id, 'bad', 'Η πιο μακρινή και η πιο κοντινή μονάδα (από την 1η διακλάδωση) διαφέρουν '+pFmt(afterMax-minAfter)+' m – όριο '+L.dL+' m.', 'Φέρε τις διακλαδώσεις πιο κοντά σε αυτή τη μονάδα ή μοίρασε αλλιώς.'); }
+      if(L.total && total > L.total) pBad(0, 'bad', 'Συνολικό μήκος σωληνώσεων '+pFmt(total)+' m > '+L.total+' m.', 'Λιγότερα/κοντύτερα μήκη ή δεύτερο σύστημα.'); }
+    pSzTrack(info, lv); pipeCalc.info = info;
   } else {
     var U = lv.map(function(u){ return {id:u.id, m:u.m, b:u.L, ty:u.ty}; });
     if(D.kind==="hr"){
@@ -437,9 +448,11 @@ function pipeCalc(){
   }
   if(D.outInfo){ var oi = D.outInfo(out); if(oi){ html += '<div class="small">🔗 '+esc(oi[0])+'</div>'; if(oi[1]) pKit(oi[1]); } }
   if(D.limNote) msg.push('ℹ️ '+D.limNote);
+  if(!star){ msg.forEach(function(m){ if(/^⛔/.test(m) && !/Διακλάδωση|Κολεκτέρ|Τμήμα|Η διακλάδωση|Μονάδα \d/.test(m) && !/μακρινή εσωτερική|Συνολικό μήκος/.test(m)) pBad(0, 'bad', m.replace(/^⛔\s*/,''), ''); });
+    if(svb && pipeCalc.info) svb.innerHTML = '<div class="ppscroll">'+pSvgTree(D, pipeCalc.info)+'</div>'; }
   var bad = msg.filter(function(m){ return /^(⛔|⚠)/.test(m); }), inf = msg.filter(function(m){ return !/^(⛔|⚠)/.test(m); });
   if(PHDR_SRC[PS.sys] && PS.tree.n.some(function(x){ return x.t==="h"; })) inf.push('ℹ️ Κολεκτέρ: '+PHDR_SRC[PS.sys]);
-  var vH = bad.length ? bad.map(function(m){ return '<div class="pver'+(m[0]==='⛔'?' bad':' mid')+'">'+esc(m)+'</div>'; }).join("") : '<div class="pver good">✅ Σύμφωνα με το manual: διατομές και όρια εντάξει'+(inf.length?' – οι διατομές προσαρμόστηκαν όπου χρειάζεται (δες «Γιατί»)':'')+'.</div>';
+  var nBad = Object.keys(PBAD).length, fixN = pFixable().length; var vH = bad.length ? (nBad ? '<div class="pver bad">🔴 Δες τα κόκκινα/πορτοκαλί σημεία στο σχέδιο – πάτα το καθένα για να δεις γιατί και τι να κάνεις.'+(fixN?' <button class="mini" data-ppfix="1">🔧 Διόρθωσε αυτόματα ('+fixN+')</button>':'')+'</div>' : '')+bad.map(function(m){ return '<div class="pver'+(m[0]==='⛔'?' bad':' mid')+'">'+esc(m)+'</div>'; }).join("") : '<div class="pver good">✅ Σύμφωνα με το manual: διατομές και όρια εντάξει'+(inf.length?' – οι διατομές προσαρμόστηκαν όπου χρειάζεται (δες «Γιατί»)':'')+'.</div>';
   var chH = pCharge(D, runs, {out:out, tot:tot, n:n, far:farC, idx:idxL, bs:bsL, u:lv}), kgM = chH.replace(/<[^>]+>/g," ").match(/Σύνολο[^0-9]*([0-9]+[,.]?[0-9]*)\s*kg/);
   html = vH + pSumHtml(D, out, lv, kgM) + html;
   var unlbl = function(x){ return String(x||'').replace(/^<div class="lbl"[^>]*>[^<]*<\/div>/,''); };
@@ -699,7 +712,7 @@ document.addEventListener("keydown", function(e){ if(e.key==="Escape") pPlusClos
 // --- Λίστα μονάδων: γρήγορη συμπλήρωση χωρίς να πατάς στο σχέδιο ---
 function pList(force){
   var el = document.getElementById("pp_list"); if(!el) return;
-  if(!force && el.contains(document.activeElement)) return;
+  if(!force && el.contains(document.activeElement)){ [].slice.call(el.querySelectorAll('[data-pqw]')).forEach(function(w){ w.innerHTML = pBadHtml(+w.getAttribute('data-pqw')); }); return; }
   var D = PIPE[PS.sys], lv = pLeaves(), star = !!PS.tree.star;
   var o = function(v,l,sel){ return '<option value="'+esc(v)+'"'+(String(sel)===String(v)?' selected':'')+'>'+esc(l)+'</option>'; };
   var h = '<div class="small">Γράψε κάθε εσωτερική με τη σειρά, από την πιο κοντινή στην εξωτερική ως την πιο μακρινή. Το σχέδιο, οι διατομές και το φρέον βγαίνουν μόνα τους.</div><div class="pqlist">';
@@ -708,7 +721,7 @@ function pList(force){
       (lv.length>1?'<button class="mini pqdel" data-pqdel="'+u.id+'" aria-label="Αφαίρεση μονάδας '+(i+1)+'">🗑️</button>':'')+'</div>'+
       '<div class="pqr2"><select data-pq="ty" data-pqi="'+u.id+'" aria-label="Τύπος">'+PTY.map(function(t){ return o(t[0], t[1], ty); }).join("")+'</select>'+
       '<select data-pq="m" data-pqi="'+u.id+'" aria-label="Απόδοση">'+pModelsFor(D, u).map(function(m){ var c = pCapLab(D,m); return o(m, c[0]+(c[1]?' ('+c[1]+')':''), u.m); }).join("")+'</select>'+
-      '<input data-pq="L" data-pqi="'+u.id+'" inputmode="decimal" value="'+esc(u.L)+'" aria-label="Μέτρα σωλήνα" placeholder="m"></div></div>'; });
+      '<div class="pqlen"><button class="mini" data-pqstep="'+u.id+':-1" aria-label="Ένα μέτρο λιγότερο">−</button><input data-pq="L" data-pqi="'+u.id+'" inputmode="decimal" value="'+esc(u.L)+'" aria-label="Μέτρα σωλήνα" placeholder="m"><button class="mini" data-pqstep="'+u.id+':1" aria-label="Ένα μέτρο περισσότερο">+</button></div></div><div class="pqwhy" data-pqw="'+u.id+'">'+pBadHtml(u.id)+'</div></div>'; });
   h += '</div><div class="pqfoot"><button class="mini prim" data-pqadd="1">➕ Πρόσθεσε μονάδα</button>';
   var first = star ? null : pKids(0)[0];
   if(star) h += '<label class="small">Εξωτερική → '+(D.kind==="bc"?'BC':'BS')+' (m)<input data-pq="A" class="dv" inputmode="decimal" value="'+esc(PS.A)+'"></label>';
@@ -752,3 +765,33 @@ document.addEventListener("click", function(e){ var t = e.target.closest && e.ta
     svg:document.querySelector("#pp_svg svg"), from:document.getElementById("pp_out_box"), foot:"Πηγή διατομών και ορίων: "+D.src+". Τα μήκη είναι πραγματικά· για ισοδύναμο μήκος πρόσθεσε καμπύλες και κιτ όπως λέει το manual."})
   .then(function(b){ t.disabled = false; docShare(b, docName("Solinogramma", PS.proj), "Σωληνόγραμμα"+(PS.proj?" – "+PS.proj:""), document.getElementById("pp_pdfmsg")); })
   .catch(function(){ t.disabled = false; if(m) m.textContent = "Δεν έγινε το PDF – δοκίμασε την «Εκτύπωση»."; }); });
+
+// --- Προβλήματα ανά σημείο του σχεδίου (κόκκινο = δεν δουλεύει, πορτοκαλί = προσοχή) ---
+var PBAD = {}, PINFO = {}, PSZPREV = {}, PSZCH = {};
+function pBad(id, lvl, why, fix){ (PBAD[id] = PBAD[id] || []).push({lvl:lvl, why:why, fix:fix||""}); }
+function pBadLvl(id){ var a = PBAD[id]; if(!a) return ""; return a.some(function(x){ return x.lvl==="bad"; }) ? "bad" : "warn"; }
+function pBadHtml(id){ var a = PBAD[id]; if(!a || !a.length) return "";
+  return '<div class="ppwhy '+pBadLvl(id)+'">'+a.map(function(x){ return '<div><b>'+(x.lvl==="bad"?'⛔ ':'⚠️ ')+esc(x.why)+'</b>'+(x.fix?'<br>👉 '+esc(x.fix):'')+'</div>'; }).join("")+'</div>'; }
+// αλλαγή διατομής μετά από αλλαγή μήκους – δείχνεται στο σχέδιο για λίγα δευτερόλεπτα
+function pSzTrack(info, lv){ var ch = [], now = Date.now();
+  Object.keys(info).forEach(function(id){ var I = info[id]; if(!I || !I.sz) return; var k = I.sz.map(pD).join("/");
+    if(PSZPREV[id] && PSZPREV[id] !== k){ PSZCH[id] = {from:PSZPREV[id], t:now}; ch.push((I.let||"")+": "+PSZPREV[id]+" → "+k); }
+    PSZPREV[id] = k; });
+  PINFO = info; pSzTrack.n = ch.length;
+  if(ch.length && ch.length <= 4 && typeof repToast==="function") repToast("Άλλαξε διατομή – "+ch.join(" · "));
+  else if(ch.length > 4 && typeof repToast==="function") repToast("Άλλαξαν "+ch.length+" διατομές (δες το σχέδιο)"); }
+function pChg(id){ var c = PSZCH[id]; return c && Date.now() - c.t < 9000 ? c : null; }
+// ό,τι διορθώνεται αυτόματα χωρίς να αλλάξει η πραγματική διαδρομή
+function pFixable(){ var a = [];
+  PS.tree.n.forEach(function(x){ var I = PINFO[x.id]; if(I && I.man && I.auto && [0,1].some(function(k){ return parseFloat(I.sz[k]) < parseFloat(I.auto[k]) - 0.2; })) a.push({t:"ovr", id:x.id, txt:"τμήμα "+(I.let||"")+": διατομή του manual"});
+    if(x.t==="j" && pKids(x.id).length===1) a.push({t:"j1", id:x.id, txt:"διακλάδωση με 1 έξοδο → αφαιρέθηκε"}); });
+  if(pFixable.out) a.push({t:"out", txt:"εξωτερική: αυτόματη επιλογή από το σύνολο"});
+  return a; }
+document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest("[data-ppfix]"); if(!t) return;
+  var a = pFixable(); if(!a.length) return; pSnap();
+  a.forEach(function(f){ var x = pN(f.id); if(f.t==="ovr" && x){ delete x.oL; delete x.oG; } else if(f.t==="j1"){ pDelBranch(f.id); } else if(f.t==="out"){ PS.outAuto = true; } });
+  PS.sel = null; pSave(); pRerender();
+  var left = Object.keys(PBAD).length; repToast("🔧 Διορθώθηκαν: "+a.map(function(f){ return f.txt; }).join(" · ")+(left ? " – όσα μένουν κόκκινα θέλουν αλλαγή στα μέτρα (πάτα τα για οδηγίες). ↶ Αναίρεση αν δεν σου αρέσει." : " ✅")); });
+document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest("[data-pqstep]"); if(!t) return;
+  var a = t.getAttribute("data-pqstep").split(":"), u = pN(+a[0]); if(!u) return; var v = Math.max(0.5, Math.round((pNum(u.L) + (+a[1]))*10)/10);
+  u.L = String(v); var inp = document.querySelector('[data-pq="L"][data-pqi="'+u.id+'"]'); if(inp) inp.value = u.L; pSzTrack.n = 0; pSave(); pipeCalc(); pAct(); if(!pSzTrack.n && typeof repToast==="function") repToast("Μ"+(pLeaves().indexOf(u)+1)+": "+pFmt(v)+" m – οι διατομές μένουν ίδιες"+(PBAD[u.id]?" (αλλά δες το κόκκινο)":" ✓")); });

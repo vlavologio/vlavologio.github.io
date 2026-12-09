@@ -180,14 +180,14 @@ try{ ["vl_use","vl_iid","vl_since","vl_pingday","vl_lasth","vl_noping"].forEach(
 function vlUse(){}
 // ===== Αρχική: «πάνελ ημέρας» =====
 var HERO_TIPS = [
-  ["📷","Φωτογράφισε την <b>ταμπέλα</b> της μονάδας – βρίσκω μάρκα, μοντέλο και εργοστάσιο."],
-  ["🎙","Στη φόρμα επίσκεψης πάτα το <b>μικρόφωνο</b> και υπαγόρευσε τι έκανες."],
-  ["📅","Βάλε <b>υπενθύμιση συντήρησης</b> στον πελάτη – με ένα πάτημα του στέλνεις SMS ή WhatsApp."],
-  ["🏷️","Τύπωσε <b>QR αυτοκόλλητο</b> για τη μονάδα: την επόμενη φορά το σκανάρεις και βλέπεις όλο το ιστορικό."],
-  ["🧭","Το <b>σωληνόγραμμα VRF</b> δίνει διατομές, κιτ διακλάδωσης, όρια και πρόσθετο φρέον από το manual."],
-  ["🧾","Από την επίσκεψη βγάζεις <b>δελτίο εργασίας με ΦΠΑ</b> και φωτογραφίες, έτοιμο για τον πελάτη."],
-  ["💾","Κάνε <b>αντίγραφο ασφαλείας</b> από το μενού ⋯ – οι πελάτες σου μένουν μόνο στο κινητό σου."],
-  ["🚦","Στα <b>λαμπάκια</b> της εσωτερικής γράψε πώς αναβοσβήνουν – βρίσκω τον κωδικό."]
+  ["📷","Φωτογράφισε την <b>ταμπέλα</b> της μονάδας – βρίσκω μάρκα, μοντέλο και εργοστάσιο.","plate"],
+  ["🎙","Στη φόρμα επίσκεψης πάτα το <b>μικρόφωνο</b> και υπαγόρευσε τι έκανες.","visit"],
+  ["📅","Βάλε <b>υπενθύμιση συντήρησης</b> στον πελάτη – με ένα πάτημα του στέλνεις SMS ή WhatsApp.","maint"],
+  ["🏷️","Τύπωσε <b>QR αυτοκόλλητο</b> για τη μονάδα: την επόμενη φορά το σκανάρεις και βλέπεις όλο το ιστορικό.","visit"],
+  ["🧭","Το <b>σωληνόγραμμα VRF</b> δίνει διατομές, κιτ διακλάδωσης, όρια και πρόσθετο φρέον από το manual.","pipe"],
+  ["🧾","Από την επίσκεψη βγάζεις <b>δελτίο εργασίας με ΦΠΑ</b> και φωτογραφίες, έτοιμο για τον πελάτη.","visit"],
+  ["💾","Κάνε <b>αντίγραφο ασφαλείας</b> από το μενού ⋯ – οι πελάτες σου μένουν μόνο στο κινητό σου.","bak"],
+  ["🚦","Στα <b>λαμπάκια</b> της εσωτερικής γράψε πώς αναβοσβήνουν – βρίσκω τον κωδικό.","led"]
 ];
 function heroHtml(){
   var d = new Date(), h = d.getHours(), g = (h >= 5 && h < 12) ? "Καλημέρα" : "Καλησπέρα";
@@ -199,7 +199,7 @@ function heroHtml(){
   var st = hist.length ? '<div class="hstats"><span><b>'+fixed+'</b> βλάβες λύθηκαν</span><span><b>'+Object.keys(cust).length+'</b> πελάτες</span>'+(due?'<span style="border-color:var(--hot)"><b>'+due+'</b> συντηρήσεις</span>':'')+'</div>' : '';
   return '<p class="hg">'+g+' 👋</p><div class="hd">'+esc(ds.charAt(0).toUpperCase()+ds.slice(1))+' · τι έχουμε σήμερα;</div><div class="tbar"></div>'+st+
     '<div class="hacts"><button data-hx="plate"><span class="hi">'+mini('camera')+'</span>Ταμπέλα</button><button data-hx="pipe"><span class="hi">'+mini('pipe')+'</span>Σωλήνες VRF</button><button data-hx="visit"><span class="hi">'+mini('plus')+'</span>Νέα επίσκεψη</button><button data-hx="maint"><span class="hi">'+mini('bell')+'</span>Συντηρήσεις'+(due?'<span class="bd">'+due+'</span>':'')+'</button></div>'+
-    '<div class="htip"><span>'+tip[0]+'</span><span><b>Ήξερες ότι…</b> '+tip[1]+'</span></div>';
+    (tip[2]?'<button type="button" class="htip htipb" data-hx="'+tip[2]+'"><span>'+tip[0]+'</span><span><b>Ήξερες ότι…</b> '+tip[1]+' <b class="htgo">Δοκίμασέ το ›</b></span></button>':'<div class="htip"><span>'+tip[0]+'</span><span><b>Ήξερες ότι…</b> '+tip[1]+'</span></div>');
 }
 function heroRender(){
   var el = document.getElementById("hero"); if(!el) return;
@@ -220,6 +220,8 @@ function vlBuzz(){ try{ if(navigator.vibrate) navigator.vibrate(8); }catch(x){} 
       else if(x==="pipe"){ document.getElementById("toolsbtn").click(); setTimeout(function(){ var p = document.querySelector('[data-pc="pipe"]'); if(p) p.click(); }, 60); }
       else if(x==="visit") histOpen("form");
       else if(x==="maint") histOpen("maint");
+      else if(x==="bak"){ var bk = document.getElementById("mn_bak"); if(bk) bk.click(); }
+      else if(x==="led"){ var lb = document.querySelector('#srcbox [data-s="led"]'); if(lb){ lb.click(); if(lb.scrollIntoView) lb.scrollIntoView({behavior:"smooth", block:"center"}); } }
       return; }
     if(e.target.closest && e.target.closest("#bnav button,.br,.cat,.srcbox button")) vlBuzz();
     setTimeout(function(){ try{ heroRender(); }catch(x){} }, 0);

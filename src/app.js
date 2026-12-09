@@ -1137,7 +1137,10 @@ function presCalc(){
   var o=[], f1=function(x){return (Math.round(x*10)/10).toFixed(1);}, pu=function(bar){ return u==="psi"? (bar*14.5038).toFixed(0)+' psi' : bar.toFixed(1)+' bar'; };
   if(md==="heat" && ty!=="vrf") o.push('<div class="small info">ℹ️ Σε θέρμανση, στα split η βαλβίδα service (σωλήνας αερίου) δείχνει την ΥΨΗΛΗ πίεση. Γράψ\' την στο «Υψηλή πίεση».</div>');
   var te=isNaN(lp)?NaN:satT(ref,lp), tc=isNaN(hp)?NaN:satT(ref,hp,"b");
-  var eLo,eHi,cLo,cHi;
+  var eLo,eHi,cLo,cHi, tinN=isNaN(tin), toutN=isNaN(tout);
+  if(tinN) tin=md==="cool"?25:20; if(toutN) tout=md==="cool"?33:7;
+  if(tinN||toutN) o.push('<div class="small info">ℹ️ Δεν έγραψες '+(tinN&&toutN?'θερμοκρασία χώρου και έξω':tinN?'θερμοκρασία χώρου':'θερμοκρασία έξω')+' – για τον έλεγχο παίρνω '+(tinN?'χώρο '+tin+'°C':'')+(tinN&&toutN?', ':'')+(toutN?'έξω '+tout+'°C':'')+'. Γράψε τις πραγματικές για σωστή κρίση.</div>');
+  if(md==="cool" && ty!=="vrf" && !isNaN(te) && te>20) o.push(V('bad','<b>Αυτή δεν είναι χαμηλή πίεση.</b> '+pu(lp)+' '+esc(ref)+' αντιστοιχεί σε '+f1(te)+'°C – σε ψύξη η αναρρόφηση δίνει περίπου 0…15°C. Πιθανές αιτίες:<br>• η μονάδα είναι στη <b>θέρμανση</b> (ή σε ξεπάγωμα) – τότε η βάνα αερίου δείχνει την ΥΨΗΛΗ πίεση,<br>• το μανόμετρο είναι σε λάθος σημείο (βάνα υγρού ή check-valve υψηλής),<br>• λάθος μονάδα μέτρησης (psi ↔ bar) ή λάθος φρέον,<br>• ο συμπιεστής δεν δουλεύει: σταματημένη μονάδα δείχνει πίεση ίση με τη θερμοκρασία περιβάλλοντος ('+esc(ref)+' στους '+tout+'°C ≈ '+pu(satP(ref,tout))+').'));
   if(md==="cool"){ eLo=tin-24; eHi=tin-12; cLo=tout+8; cHi=tout+20; if(eLo<-2) eLo=-2; if(eHi<4) eHi=4; }
   else { cLo=tin+12; cHi=tin+30; eLo=tout-14; eHi=tout-3; }
   var exp='';
@@ -1177,7 +1180,11 @@ function presCalc(){
   el.innerHTML = o.join("");
 }
 function presGuide(){
-  return '<details class="mmg"><summary>🌡️ Πού βάζω τα θερμόμετρα (υπερθέρμανση – υπόψυξη)</summary>'+
+  return '<details class="mmg" open><summary>🔧 Πού βάζω το μανόμετρο σε split / multi</summary>'+
+  [["Ένα σημείο μέτρησης: η βάνα αερίου (χοντρός σωλήνας)","Στα οικιακά split και multi η μόνη βαλβίδα service (σχρέιντερ με καπάκι) είναι πάνω στη βάνα του ΧΟΝΤΡΟΥ σωλήνα (αερίου), στην εξωτερική μονάδα. Η βάνα του λεπτού σωλήνα (υγρού) συνήθως δεν έχει σχρέιντερ.\nΣύνδεσε εκεί τον ΜΠΛΕ σωλήνα του manifold (χαμηλή). Σε R32/R410A το σχρέιντερ είναι 5/16\" – χρειάζεσαι αντάπτορα· σε R22 είναι 1/4\"."],
+   ["Τι δείχνει ανάλογα με τη λειτουργία","ΨΥΞΗ: η βάνα αερίου είναι η αναρρόφηση → δείχνει τη ΧΑΜΗΛΗ πίεση. Γράψ' την στο «Χαμηλή πίεση».\nΘΕΡΜΑΝΣΗ: η 4οδη αντιστρέφει τη ροή και η ίδια βάνα δείχνει την ΥΨΗΛΗ πίεση. Γράψ' την στο «Υψηλή πίεση» – μην αφήσεις τον μπλε (χαμηλής) δείκτη να «χτυπήσει».\nΞΕΠΑΓΩΜΑ: η ένδειξη πέφτει απότομα για λίγα λεπτά – περίμενε να ξαναγυρίσει σε θέρμανση.\nΣΤΑΜΑΤΗΜΕΝΗ ΜΟΝΑΔΑ: δείχνει την πίεση που αντιστοιχεί στη θερμοκρασία περιβάλλοντος – δεν λέει τίποτα για την ποσότητα φρέον."],
+   ["Βήματα","1) Βάλε τη μονάδα σε ψύξη, θερμοκρασία στο ελάχιστο, ανεμιστήρα στο μέγιστο (ή test run / forced cooling).\n2) Περίμενε 10–15 λεπτά να σταθεροποιηθεί.\n3) Διάβασε την πίεση και βάλε τσιμπίδα στον χοντρό σωλήνα δίπλα στη βάνα για την υπερθέρμανση.\n4) Βγάζεις τον σωλήνα γρήγορα, με τη μονάδα σε λειτουργία, για να μη χάσεις φρέον, και ξαναβάζεις το καπάκι."]].map(function(g){ return '<div class="psec"><div class="pst">'+esc(g[0])+'</div><div class="psb">'+esc(g[1])+'</div></div>'; }).join("")+'</details>'+
+  '<details class="mmg"><summary>🌡️ Πού βάζω τα θερμόμετρα (υπερθέρμανση – υπόψυξη)</summary>'+
   [["Τι χρειάζεσαι","Μανόμετρα (ή ψηφιακό manifold) + 2 θερμόμετρα σωλήνα με τσιμπίδα (clamp). Καθάρισε τον σωλήνα στο σημείο, σφίξε την τσιμπίδα και τύλιξε από πάνω μόνωση/αφρώδες για να μη μετράει τον αέρα. Περίμενε να σταθεροποιηθεί η ένδειξη."],
    ["Υπερθέρμανση (σωλήνας αερίου – χοντρός)","Σε ΨΥΞΗ: τσιμπίδα στον χοντρό σωλήνα στην εξωτερική, ~15 cm πριν από τη βάνα service, ΜΑΖΙ με το μανόμετρο στη βάνα αερίου.\nΥπερθέρμανση = θερμοκρασία σωλήνα − θερμοκρασία εξάτμισης (από την πίεση).\nΣωστό: 2–8 K inverter με εκτονωτική, 4–12 K on/off με τριχοειδές."],
    ["Υπόψυξη (σωλήνας υγρού – λεπτός)","Σε ΨΥΞΗ: τσιμπίδα στον λεπτό σωλήνα στην έξοδο του στοιχείου εξωτερικής, πριν από την εκτονωτική/φίλτρο (ή κοντά στη βάνα υγρού).\nΧρειάζεσαι την ΥΨΗΛΗ πίεση: στα περισσότερα split δεν υπάρχει βαλβίδα υψηλής – τότε υπολόγισε τη συμπύκνωση ≈ θερμοκρασία εξωτερικής +10…15°C ή διάβασέ την από το service menu/checker.\nΥπόψυξη = θερμοκρασία συμπύκνωσης − θερμοκρασία σωλήνα υγρού. Σωστό: 3–10 K."],
@@ -1194,6 +1201,33 @@ function modelDiag(part){
 }
 // LG: ο κωδικός φαίνεται όπως στην οθόνη της μονάδας (CH05, CH60, CH230)
 function chCode(tb, k){ k = String(k); return tb && tb.ch && /^\d+$/.test(k) ? "CH"+(k.length < 2 ? "0"+k : k) : k; }
+// Αισθητήριο από κωδικό: ποιο είναι, πού βρίσκεται συνήθως, ποια γραμμή του υπολογιστή
+function sensKind(t){ t=String(t||"");
+  if(/κατάθλιψ|discharge|TP\b|TD\b|TH4/i.test(t)) return "dis";
+  if(/εξωτ(ερικού|\.)? αέρα|outdoor (air|ambient)|περιβάλλοντος|T4\b|\bTO\b/i.test(t)) return "oair";
+  if(/αέρα χώρου|χώρου|room|επιστροφής|T1\b|\bTA\b/i.test(t)) return "rair";
+  if(/συμπυκνωτ|στοιχείου? εξωτ|εξωτ[^ ]* στοιχ|condenser|T3\b|\bTE\b/i.test(t)) return "opipe";
+  if(/σωλήνα|στοιχείου?|εξατμιστ|evaporator|pipe|coil|T2|\bTC\b/i.test(t)) return "ipipe";
+  return ""; }
+var SENS_WHERE = {
+  rair:["Αισθητήριο αέρα χώρου (εσωτερική)","Στην εσωτερική, στον αέρα που μπαίνει: σε πλαστικό κλιπ μπροστά ή πάνω από το στοιχείο, πίσω από το φίλτρο. Το καλώδιο πάει στην πλακέτα εσωτερικής (φίσα συνήθως ROOM / T1 / AIR)."],
+  ipipe:["Αισθητήριο σωλήνα – στοιχείου εσωτερικής","Στην εσωτερική, μέσα σε μεταλλική θήκη (κάλυκα) κολλημένη πάνω σε σωλήνα του στοιχείου, συνήθως στο πλάι με τις καμπύλες. Φίσα στην πλακέτα εσωτερικής (συνήθως PIPE / TUBE / T2 / COIL)."],
+  oair:["Αισθητήριο εξωτερικού αέρα","Στην εξωτερική, σε πλαστικό κλιπ στο πίσω μέρος του στοιχείου, εκεί που μπαίνει ο αέρας. Φίσα στην πλακέτα εξωτερικής (συνήθως OUT AIR / T4 / AMB)."],
+  opipe:["Αισθητήριο σωλήνα – στοιχείου εξωτερικής","Στην εξωτερική, σε θήκη πάνω σε σωλήνα του στοιχείου (συχνά στην είσοδο/έξοδο του υγρού). Φίσα στην πλακέτα εξωτερικής (συνήθως PIPE / COIL / T3 / DEF)."],
+  dis:["Αισθητήριο κατάθλιψης συμπιεστή","Στην εξωτερική, πάνω στον σωλήνα που βγαίνει από την κορυφή του συμπιεστή, κάτω από μόνωση. Φίσα στην πλακέτα εξωτερικής (συνήθως EXHAUST / DIS / TP / TD)."]
+};
+function sensFocusBox(){
+  var f=S.sfz; if(!f) return "";
+  var k=sensKind(f.title), w=SENS_WHERE[k], b=brandObj();
+  return '<div class="focus"><div class="fz1">🎯 Κωδικός <span class="code">'+esc(chCode({ch: !!(b && b.own==="lg")}, f.code))+'</span> – '+esc(f.title)+'</div>'+
+    (w?'<div class="small"><b>Ποιο είναι:</b> '+esc(w[0])+'<br><b>Πού το βρίσκω:</b> '+esc(w[1])+'<br><i>Συνήθης θέση – επιβεβαίωσε από το όνομα της φίσας στην πλακέτα ή από το manual του μοντέλου.</i></div>':'<div class="small">Ο κωδικός δεν λέει ακριβώς ποιο αισθητήριο είναι· δες το όνομα της φίσας στην πλακέτα.</div>')+
+    '<div class="fzb"><button class="mini" id="fzback">← Πίσω στον κωδικό</button></div></div>';
+}
+function sensPick(L){
+  var k=S.sfz?sensKind(S.sfz.title):""; if(!k) return -1;
+  var rx={rair:/χώρου|αέρα|\bTA\b|T1/i, oair:/εξωτ\.? αέρα|αέρα|\bTO\b|T4/i, ipipe:/σωλήνα|στοιχείο|T2|\bTC\b/i, opipe:/σωλήνα|στοιχείο|T3|\bTE\b|συμπυκν/i, dis:/κατάθλιψ|TP|TD|TH4/i}[k];
+  for(var i=0;i<L.length;i++) if(rx.test(L[i].lab)) return i; return -1;
+}
 function focusHead(){
   var f = S.focus, b = brandObj(), P = partById(S.part);
   var pl = partPlats(), plat = pl.length===1 ? PLAT[pl[0]].name : "";
@@ -1228,7 +1262,7 @@ function renderParts(){
     if(S.part==="fan") hf += '<div id="fanw">'+fanWizard()+'</div>';
     if(S.part==="comp") hf += '<div class="pcalcw"><div class="lbl">🔎 Κωδικός συμπιεστή (ετικέτα πάνω στον συμπιεστή)</div><input id="pcomp" placeholder="π.χ. ASN98D22UFZ" autocapitalize="characters" spellcheck="false"><div id="pcompres"></div></div>';
     if(MEAS[S.part]) hf += measBox(S.part);
-    if(S.part==="sensor"){ S.focus = null; return renderParts(); }
+    if(S.part==="sensor"){ S.sfz = S.focus; S.focus = null; return renderParts(); }
     var ex0 = pl.map(function(p){ return PEXTRA[p] && PEXTRA[p][S.part] ? '<div class="pext">📘 <b>'+esc(PLAT[p].name)+':</b> '+esc(PEXTRA[p][S.part])+'</div>' : ''; }).join("");
     if(!d) hf += ex0;
     hf += '<details class="note"><summary>📖 Γενικές οδηγίες για '+esc(P0.name)+'</summary>'+invFilt(P0.body, function(x){ return x[0]; }).map(function(s){ return '<div class="psec"><div class="pst">'+esc(s[0])+'</div><div class="psb">'+esc(s[1])+'</div></div>'; }).join("")+'</details>';
@@ -1259,7 +1293,7 @@ function renderParts(){
   var P = partById(S.part);
   if(!P){ h += S.pmode==="tools" ? '' : '<div class="empty">Διάλεξε εξάρτημα. Θα δεις χρώματα καλωδίων, βήματα με το πολύμετρο και τιμές από τα manuals.</div>'; }
   else {
-    h += '<div id="ptop"></div>';
+    h += '<div id="ptop"></div>'+(P.id==="sensor"?sensFocusBox():'');
     if(!isTool(P)) h += '<div class="pwarn">⚡ Πριν ακουμπήσεις: κλείσε ρεύμα, περίμενε 5–10′ να αδειάσουν οι πυκνωτές της πλακέτας (μέτρα DC < 5V). Μετρήσεις «με ρεύμα» μόνο με μονωμένους ακροδέκτες.</div>';
     if(typeof atlasCard==="function") h += atlasCard(P.id);
     if(P.id==="fan"||P.id==="comp"||P.id==="cap") h += invNote();
@@ -1278,9 +1312,9 @@ function renderParts(){
     if(P.id==="pipe") h += pipeForm();
     if(P.id==="duct") h += ductForm();
     if(P.id==="sensor"){
-      var sl = sensList();
+      var sl = sensList(), spk = sensPick(sl.L);
       h += '<div class="pcalcw"><div class="lbl">🧮 Υπολογιστής αισθητηρίου</div>'+
-        '<select id="psel">'+sl.L.map(function(x,i){ return '<option value="'+i+'">'+esc(x.lab)+'</option>'; }).join("")+'</select>'+
+        '<select id="psel">'+sl.L.map(function(x,i){ return '<option value="'+i+'"'+(i===spk?' selected':'')+'>'+esc(x.lab)+'</option>'; }).join("")+'</select>'+
         '<div class="row2"><label>Θερμοκρασία °C<input id="ptemp" inputmode="decimal" value="'+esc(S.ptemp||"25")+'"></label><label>Μέτρησα kΩ<input id="pmeas" inputmode="decimal" placeholder="π.χ. 9,8"></label></div>'+
         '<div id="pcalc"></div>'+
         sl.src.map(function(d){ return '<div class="small" style="margin-top:6px">ℹ️ '+esc(d.note)+'<br>Πηγή: '+esc(d.src)+'</div>'; }).join("")+
@@ -1320,11 +1354,11 @@ document.addEventListener("input", function(e){
 document.addEventListener("change", function(e){ if(e.target.id==="psel") calcSens(); });
 document.addEventListener("click", function(e){
   var el = e.target.closest("[data-pc],[data-gopart],[data-mdel],#psave,#fzback,#fzall,[data-fcount]"); if(!el) return;
-  if(el.id==="fzback"){ S.focus=null; S.src="in"; renderSrc(); persist(); renderResults(); return; }
-  if(el.id==="fzall"){ S.focus=null; renderParts(); return; }
+  if(el.id==="fzback"){ S.focus=null; S.sfz=null; S.src="in"; renderSrc(); persist(); renderResults(); return; }
+  if(el.id==="fzall"){ S.focus=null; S.sfz=null; renderParts(); return; }
   if(el.hasAttribute("data-fcount")){ S.fcount = +el.getAttribute("data-fcount"); renderParts(); return; }
-  if(el.hasAttribute("data-pc")){ S.focus=null; S.part = el.getAttribute("data-pc"); persist(); try{ renderParts(); }catch(er){ if(window.vlErr) window.vlErr((er&&er.message)||er, "renderParts("+S.part+")\n"+(er&&er.stack||"")); } setTimeout(function(){ var w=document.getElementById("ptop")||document.querySelector(".pwarn"); if(w && w.scrollIntoView) w.scrollIntoView({behavior:"smooth", block:"start"}); }, 30); return; }
-  if(el.hasAttribute("data-gopart")){ S.part = el.getAttribute("data-gopart"); S.focus = el.hasAttribute("data-fcode") ? {part:S.part, code:el.getAttribute("data-fcode"), title:el.getAttribute("data-ftitle"), side:el.getAttribute("data-fside")} : null; S.fcount=0; S.src="parts"; renderSrc(); persist(); renderParts(); window.scrollTo({top:$("srcbox").getBoundingClientRect().top+window.scrollY-10,behavior:"smooth"}); return; }
+  if(el.hasAttribute("data-pc")){ S.focus=null; S.sfz=null; S.part = el.getAttribute("data-pc"); persist(); try{ renderParts(); }catch(er){ if(window.vlErr) window.vlErr((er&&er.message)||er, "renderParts("+S.part+")\n"+(er&&er.stack||"")); } setTimeout(function(){ var w=document.getElementById("ptop")||document.querySelector(".pwarn"); if(w && w.scrollIntoView) w.scrollIntoView({behavior:"smooth", block:"start"}); }, 30); return; }
+  if(el.hasAttribute("data-gopart")){ S.sfz=null; S.part = el.getAttribute("data-gopart"); S.focus = el.hasAttribute("data-fcode") ? {part:S.part, code:el.getAttribute("data-fcode"), title:el.getAttribute("data-ftitle"), side:el.getAttribute("data-fside")} : null; S.fcount=0; S.src="parts"; renderSrc(); persist(); renderParts(); window.scrollTo({top:$("srcbox").getBoundingClientRect().top+window.scrollY-10,behavior:"smooth"}); return; }
   if(el.hasAttribute("data-mdel")){ var id=+el.getAttribute("data-mdel"); meas = meas.filter(function(m){return m.id!==id;}); LS.set("vl_meas",meas); renderMine(); return; }
   if(el.id==="psave"){
     var k = mkey(S.model), v = ($("pval").value||"").trim();
@@ -1374,7 +1408,7 @@ document.addEventListener("click", function(e){
 
 $("bq").addEventListener("input", function(){
   var r = brandMatches(this.value);
-  $("bsug").innerHTML = this.value.trim() ? (r.length ? r.map(function(b){ return '<button class="bs" data-b="'+esc(b.n)+'">'+badge(b.n)+'<span class="bt"><b>'+esc(b.n)+'</b><small>'+esc(bSub(b))+'</small></span><span class="go">›</span></button>'; }).join("") : '<div class="small">Δεν βρέθηκε. Πάτα ☰ για όλη τη λίστα ή διάλεξε «Άλλη μάρκα…».</div>') : "";
+  $("bsug").innerHTML = this.value.trim() ? (r.length ? r.map(function(b){ return '<button class="bs" data-b="'+esc(b.n)+'">'+badge(b.n)+'<span class="bt"><b>'+esc(b.n)+'</b><small>'+esc(bSub(b))+'</small></span><span class="go">›</span></button>'; }).join("") : '<div class="small">Η μάρκα «'+esc(this.value.trim())+'» δεν είναι ακόμα στη λίστα. Συνέχισε ως «Άλλη μάρκα» και διάλεξε εργοστάσιο από το ταμπελάκι (Manufacturer / Made by) – ή πάτα ☰ για όλη τη λίστα.</div><button class="bs" data-b="Άλλη μάρκα…">'+badge("Άλλη μάρκα…")+'<span class="bt"><b>Συνέχεια ως «Άλλη μάρκα…»</b><small>'+esc(bSub(BRANDS.filter(function(x){return x.n==="Άλλη μάρκα…";})[0]))+'</small></span><span class="go">›</span></button>') : "";
 });
 $("bq").addEventListener("focus", function(){ this.select(); });
 $("bq").addEventListener("keydown", function(e){ if(e.key==="Enter"){ var f=$("bsug").querySelector("[data-b]"); if(f) f.click(); } });
@@ -1383,7 +1417,7 @@ $("q").addEventListener("input", function(){ S.q = this.value; renderResults(); 
 $("q").addEventListener("keydown", function(e){ if(e.key==="Enter"){ this.blur(); saveRecent(); } });
 renderRecent();
 function renderSrc(){ var bs=$("srcbox").querySelectorAll("[data-s]"); for(var i=0;i<bs.length;i++) bs[i].classList.toggle("on", bs[i].getAttribute("data-s")===S.src); var pp=S.src==="parts"||S.src==="sym"||S.src==="led"; document.querySelector(".sbox").style.display=pp?"none":""; $("recent").style.display=pp?"none":""; document.querySelector(".search").style.position=pp?"static":""; }
-$("srcbox").addEventListener("click", function(e){ var el=e.target.closest("[data-s]"); if(!el) return; S.focus=null; S.src=el.getAttribute("data-s"); renderSrc(); renderResults(); persist(); });
+$("srcbox").addEventListener("click", function(e){ var el=e.target.closest("[data-s]"); if(!el) return; S.focus=null; S.sfz=null; S.src=el.getAttribute("data-s"); renderSrc(); renderResults(); persist(); });
 renderSrc();
 document.addEventListener("click", function(e){
   var el = e.target.closest("[data-pi]"); if(!el) return;

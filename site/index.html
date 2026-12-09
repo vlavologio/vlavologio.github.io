@@ -448,6 +448,7 @@ html.field .srcbox button i .ic{width:24px;height:24px}
 .kind,.grp,.allh{text-transform:none;letter-spacing:0}
 @media (max-width:440px){header{gap:8px}h1{font-size:16px;line-height:1.15}.hbtn,#theme{width:36px;height:36px;border-radius:11px}.hbtn .ic,#theme .ic{width:20px;height:20px}.logo,.logo svg{width:38px;height:38px}}
 
+.wirew{margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px}.wbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.wbtn{display:inline-block;padding:8px 12px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:inherit;font-weight:600;font-size:14px}
 .instw{margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .instr{display:grid;grid-template-columns:42% 1fr;gap:10px;padding:9px 11px;border-top:1px solid var(--line);font-size:14px;align-items:baseline}
 .instr:first-child{border-top:0}.instr b{font-size:17px}.instr>span{color:var(--muted);font-size:13px}
@@ -7828,17 +7829,53 @@ function instForm(){
     '<div class="small" style="margin-top:8px">Μάρκες με στοιχεία από manual: '+esc(bs.join(", "))+'. Για τις υπόλοιπες δεν βρήκα ακόμα επίσημο πίνακα που να μπορώ να διαβάσω.</div></div>';
 }
 function instPipe(x){ return x ? '<b>'+x+'"</b> <span class="small">('+(INCH_MM[x]||"")+' mm)</span>' : '<span style="color:var(--warn)">Δεν βρέθηκε στο manual</span>'; }
+// ===== Ηλεκτρολογικό σχέδιο (wiring diagram) – μόνο σύνδεσμοι σε επίσημες πηγές =====
+var WIRE = {
+  "Daikin":{site:"daikin.eu", doc:"installation manual"},
+  "Mitsubishi Electric":{site:"library.mitsubishielectric.co.uk", portal:["Mitsubishi Electric – Library","https://library.mitsubishielectric.co.uk/"], doc:"service manual"},
+  "Toshiba":{site:"toshiba-aircon.co.uk", portal:["Toshiba – Manuals & downloads","https://www.toshiba-aircon.co.uk/en/manuals-and-downloads.html"], doc:"service manual"},
+  "Fujitsu":{site:"fujitsu-general.com", portal:["Fujitsu General – Document downloads","https://www.fujitsu-general.com/global/support/downloads/search/index.html"], doc:"installation manual"},
+  "Panasonic":{site:"panasonic.eu", portal:["Panasonic – Documents & Support","https://www.aircon.panasonic.eu/GB_en/downloads"], doc:"service manual", note:"Τα service manuals της Panasonic είναι στο PRO Club (δωρεάν εγγραφή τεχνικού)."},
+  "LG":{site:"lg.com", portal:["LG – Partner Portal","https://partner.lge.com/"], doc:"service manual", note:"Τα service manuals της LG είναι στο Partner Portal (εγγραφή τεχνικού)."},
+  "Samsung":{site:"samsung.com", doc:"service manual"},
+  "Mitsubishi Heavy":{site:"mhi-mth.co.jp", doc:"service manual"},
+  "Hitachi":{site:"hitachiaircon.com", doc:"service manual"},
+  "Gree":{site:"gree.com", doc:"service manual"},
+  "Midea":{site:"midea.com", doc:"service manual"},
+  "Hisense":{site:"hisense.com", doc:"service manual"},
+  "Haier":{site:"haier.com", doc:"service manual"},
+  "TCL":{site:"tcl.com", doc:"service manual"},
+  "Pitsos / Bosch":{site:"bosch-homecomfort.com", doc:"installation manual"},
+  "Inventor":{site:"inventor.ac", doc:"installation manual"}
+};
+function wireBlock(bn, raw){
+  var m = String(raw||"").trim().toUpperCase().replace(/\s+/g,"");
+  if(m.length<4) return "";
+  var W = WIRE[bn] || {}, q = '"'+m+'" wiring diagram '+(W.doc||"service manual");
+  var g = function(qq){ return "https://www.google.com/search?q="+encodeURIComponent(qq); };
+  var btn = function(lbl,url){ return '<a class="wbtn" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(lbl)+'</a>'; };
+  var b = [];
+  if(W.site) b.push(btn("🔎 Manual "+m+" στο "+W.site, g("site:"+W.site+" "+q)));
+  if(W.portal) b.push(btn("📚 "+W.portal[0], W.portal[1]));
+  if(!W.site) b.push(btn("🔎 Αναζήτηση manual "+m, g(q)));
+  return '<div class="wirew"><div class="lbl">🔌 Ηλεκτρολογικό σχέδιο πλακετών (εσωτερική & εξωτερική)</div>'+
+    '<div class="small">Το σχέδιο είναι <b>κολλημένο πάνω στη μονάδα</b>: στην εσωτερική πίσω από το μπροστινό καπάκι (ή στο καπάκι του ηλεκτρικού κουτιού)· στην εξωτερική στην εσωτερική πλευρά του καπακιού των κλέμων. Το ίδιο σχέδιο υπάρχει στο <b>service manual</b> (κεφάλαιο «Wiring diagram») του μοντέλου.</div>'+
+    '<div class="wbtns">'+b.join("")+'</div>'+
+    (W.note?'<div class="small" style="margin-top:6px">ℹ️ '+esc(W.note)+'</div>':'')+
+    '<div class="small" style="margin-top:6px">Τα σχέδια ανήκουν στον κατασκευαστή, γι\'αυτό δεν τα αντιγράφουμε στην εφαρμογή – σε στέλνουμε στο επίσημο έγγραφο. '+(W.site?'':'Έλεγξε ότι το PDF είναι από τον κατασκευαστή. ')+'Πάντα με το ρεύμα κλειστό και μέτρηση πριν πιάσεις την πλακέτα.</div></div>';
+}
 function instCalc(){
   var o = document.getElementById("inst_o"); if(!o) return;
   var bn = (document.getElementById("inst_b")||{}).value, B = INST[bn], k = instKey((document.getElementById("inst_m")||{}).value);
   S.instB = bn;
+  var WB = wireBlock(bn, (document.getElementById("inst_m")||{}).value);
   if(!B){ o.innerHTML = ""; return; }
   if(k.length<4){ o.innerHTML = '<div class="small" style="margin-top:8px">Γράψε το μοντέλο από το ταμπελάκι.</div>'; return; }
   var hp = null; (B.hp||[]).forEach(function(x){ if(!hp && x[0].test(k)) hp = x; });
-  if(hp){ o.innerHTML = '<div class="pwarn" style="margin-top:8px">'+esc(hp[1])+'</div><div class="small" style="margin-top:6px">Πηγή: '+esc(hp[2])+'</div>'; return; }
-  if(B.multi && B.multi.test(k)){ o.innerHTML = '<div class="pwarn" style="margin-top:8px">Αυτό μοιάζει με εξωτερική multi. Οι σωλήνες σε multi εξαρτώνται από κάθε εσωτερική (και συχνά θέλουν συστολές) – δες το manual της multi.</div>'; return; }
+  if(hp){ o.innerHTML = '<div class="pwarn" style="margin-top:8px">'+esc(hp[1])+'</div><div class="small" style="margin-top:6px">Πηγή: '+esc(hp[2])+'</div>'+WB; return; }
+  if(B.multi && B.multi.test(k)){ o.innerHTML = '<div class="pwarn" style="margin-top:8px">Αυτό μοιάζει με εξωτερική multi. Οι σωλήνες σε multi εξαρτώνται από κάθε εσωτερική (και συχνά θέλουν συστολές) – δες το manual της multi.</div>'+WB; return; }
   var cap = B.cap(k);
-  if(cap==null){ o.innerHTML = '<div class="small" style="margin-top:8px">Δεν αναγνώρισα την ισχύ από το μοντέλο ('+esc(B.capLbl)+'). Έλεγξε ότι γράφτηκε σωστά.</div>'; return; }
+  if(cap==null){ o.innerHTML = '<div class="small" style="margin-top:8px">Δεν αναγνώρισα την ισχύ από το μοντέλο ('+esc(B.capLbl)+'). Έλεγξε ότι γράφτηκε σωστά.</div>'+WB; return; }
   var rows = B.rows.filter(function(r){ return (!r.re || r.re.test(k)) && cap>=r.c[0] && cap<=r.c[1]; });
   var pr = null; rows.forEach(function(r){ if(!pr && (r.liq || r.gas || (r.liqBy && r.liqBy[cap]))) pr = r; });
   var lr = null; rows.forEach(function(r){ if(!lr && (r.len || (r.lenBy && r.lenBy[cap]))) lr = r; });
@@ -7866,7 +7903,7 @@ function instCalc(){
   if(B.srcEl && srcs.indexOf(B.srcEl)<0) srcs.push(B.srcEl);
   o.innerHTML = '<div class="instw">'+L.join("")+'</div>'+
     notes.map(function(n){ return '<div class="pext">ℹ️ '+esc(n)+'</div>'; }).join("")+
-    '<div class="small" style="margin-top:6px">Πηγή: '+srcs.map(esc).join(" · ")+'</div>';
+    '<div class="small" style="margin-top:6px">Πηγή: '+srcs.map(esc).join(" · ")+'</div>'+WB;
 }
 document.addEventListener("input", function(e){ var t=e.target; if(t && (t.id==="inst_m" || t.id==="inst_b")){ if(t.id==="inst_m") S.model = t.value; instCalc(); } });
 document.addEventListener("change", function(e){ var t=e.target; if(t && t.id==="inst_b") instCalc(); });

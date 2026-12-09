@@ -32,6 +32,7 @@ var PLAT = {
   lg:      {name:"LG",      split:["lg_all"], hp:["lg_therma","lg_all"], vrf:["lg_all"], vrfhr:["hr_lg","lg_all"]},
   samsung: {name:"Samsung", split:["samsung_all"], hp:["samsung_ehs","samsung_all"], vrf:["samsung_all"], vrfhr:["hr_samsung","samsung_all"]},
   sanyo:   {name:"Sanyo (σειρές εργοστασίου Sanyo)", split:["sanyo_split"]},
+  sanyo_pac:{name:"Sanyo PAC – επαγγελματικά (SPW-…)", split:["sanyo_pac"]},
   hitachi: {name:"Hitachi", split:["hitachi_all"], hp:["hitachi_all"], vrf:["hitachi_all"], vrfhr:["hitachi_all"]}
 };
 
@@ -108,7 +109,7 @@ var BRANDS = [
   {n:"Omnys", oem:"ελληνική μάρκα της Westnet Distribution Α.Ε. – το εργοστάσιο δεν αναφέρεται στα επίσημα έγγραφα· έχει όμως δικά της επίσημα εγχειρίδια με κωδικούς", own:"omnys", hint:"Δύο επίσημοι πίνακες: Lite Pro (WNC-..R26) με κωδικούς F1–FH από το εγχειρίδιο τοποθέτησης/επισκευής, και WNX-M22 / WNS-R23 με E1, E2, E6 από το εγχειρίδιο χρήσης. Δες το μοντέλο στο ταμπελάκι."},
   {n:"Xiaomi", fac:"Xiaomi – δικό της εργοστάσιο κλιματιστικών στη Wuhan από τον Οκτώβριο 2025· παλαιότερα μοντέλα από OEM", cands:GENERIC},
   {n:"Beko", fac:"Arçelik/Beko – κλιματιστικά από το εργοστάσιο Arçelik-LG Klima (Τουρκία, κοινοπραξία με LG)", cands:GENERIC},
-  {n:"Sanyo", fac:"Sanyo (Ιαπωνία) – το 2009–2011 πέρασε στην Panasonic· τα κλιματιστικά Sanyo δεν πωλούνται πια με αυτό το όνομα", cands:{split:["sanyo","gree"], vrf:["panasonic"], vrfhr:["panasonic"], hp:GENERIC.hp}, hint:"Sanyo: οι παλιές σειρές τοίχου SAP-KRV…EH (π.χ. SAP-KRV93EH/96EH) είναι εργοστασίου Sanyo με κωδικούς S01–S07 / E01–E13. Οι νεότερες SAP-KRV…AEH (π.χ. SAP-KRV9AEH) έχουν στο service manual πίνακα κωδικών τύπου Gree (E6, F1, F2, H6, U7, PH, PL…). Τα επαγγελματικά/VRF Sanyo ECO-i συνεχίστηκαν ως Panasonic ECOi – χρησιμοποίησε κωδικούς Panasonic (E01, P05…). Γράψε το μοντέλο από το ταμπελάκι και διαλέγω μόνος μου."},
+  {n:"Sanyo", fac:"Sanyo (Ιαπωνία) – το 2009–2011 πέρασε στην Panasonic· τα κλιματιστικά Sanyo δεν πωλούνται πια με αυτό το όνομα", cands:{split:["sanyo","gree","sanyo_pac"], vrf:["panasonic"], vrfhr:["panasonic"], hp:GENERIC.hp}, hint:"Sanyo: οι παλιές σειρές τοίχου SAP-KRV…EH (π.χ. SAP-KRV93EH/96EH) είναι εργοστασίου Sanyo με κωδικούς S01–S07 / E01–E13. Οι νεότερες SAP-KRV…AEH (π.χ. SAP-KRV9AEH) έχουν στο service manual πίνακα κωδικών τύπου Gree (E6, F1, F2, H6, U7, PH, PL…). Τα επαγγελματικά/VRF Sanyo ECO-i συνεχίστηκαν ως Panasonic ECOi – χρησιμοποίησε κωδικούς Panasonic (E01, P05…). Γράψε το μοντέλο από το ταμπελάκι και διαλέγω μόνος μου."},
   {n:"Sharp", fac:"Sharp – παράγει κλιματιστικά στο Sharp Appliances (Thailand)· δεν υπάρχει δημόσιο ευρωπαϊκό βλαβολόγιο", cands:GENERIC},
   {n:"Olimpia Splendid", cands:GENERIC},
   {n:"Crown", cands:GENERIC},
@@ -203,7 +204,7 @@ var OEMRX = [
   {b:null, re:/^(MSZ|MUZ|MSY|MUY|MFZ|MLZ|SEZ|SUZ|SLZ|SUHZ|PEAD|PEA|PKA|PLA|PCA|PSA|PUHZ|PUZ|PUMY|MXZ|PUD|EHST|EHPT|ERST|EHSD|ERSD|EHSC|ERSC|EHPX|ERPX|EHSE|PURY|PUHY|PQHY|PQRY|PEFY|PLFY|PKFY|PCFY|PMFY|PFFY|CMB)-?[A-Z0-9]/, o:"me", w:"Η ονομασία MSZ/MUZ, SEZ/SUZ, PEAD/PUHZ, MXZ, EHST/PUD, PURY/PUHY/PEFY είναι της Mitsubishi Electric."},
   {b:null, re:/^(SRK|SRC|SRF|SRR|SCM|FDC|FDT|FDTC|FDU|FDUM|FDE|FDK|FDF|FDFL|FDFW|FDCA|FDCS|FDTW|FDTQ|FDQ|FDUH|FDUT|FDKN|FDFU)-?\d/, o:"mhi", w:"Η ονομασία SRK/SRC, SCM, FDC/FDT/FDU/FDE είναι της Mitsubishi Heavy Industries."},
   {b:null, re:/^(AS[YEHT][AGH]|AO[YEH][AGH]|AU[XY][AG]|AR[XY]G|AB[YX]G|AG[YX]G|AJ[YH]|WS[YH][AGK]|WO[YH][AGK]|WG[YH][AGK]|AS[YE]A|AO[YE]A)\d/, o:"fujitsu", w:"Η ονομασία ASYG/AOYG, ASEH/AOEH, ARXG, AUXG, AJY, WSYG/WOYG είναι της Fujitsu (General)."},
-  {b:["Sanyo"], re:/^SPW-?[A-Z]{1,3}\d/, o:"", w:"Sanyo SPW-… = επαγγελματικές σειρές Sanyo (PAC/ECO-i: κασέτες, κανάλια, οροφής και οι εξωτερικές τους SPW-C…), με ενσύρματο χειριστήριο. ΔΕΝ ισχύουν ο πίνακας των σειρών τοίχου SAP-… ούτε ο πίνακας τύπου Gree. Δεν έχω ακόμα πίνακα κωδικών για αυτές από επίσημο service manual Sanyo – στείλε φωτογραφία της οθόνης του χειριστηρίου και του ταμπελακιού με την αναφορά."},
+  {b:["Sanyo"], re:/^SPW-?[A-Z]{1,3}\d/, o:"sanyo_pac", w:"Sanyo SPW-… = επαγγελματικές σειρές Sanyo (PAC: κασέτες, κανάλια, οροφής και οι εξωτερικές τους SPW-C…GH8), με ενσύρματο χειριστήριο. Δεν ισχύουν οι πίνακες των σειρών τοίχου SAP-…. Κωδικοί από το Sanyo service manual SM830033 (SPW-C253/363/483GH8) – μόνο όσοι εξηγούνται ρητά."},
   {b:null, re:/^SAP-?[KCF][A-Z]*\d{1,3}A[A-Z]*EH/, o:"gree", w:"Sanyo SAP-…AEH: το service manual (SAP-KRV9AEH/12AEH) έχει πίνακα κωδικών τύπου Gree (E6, F1, F2, H6, U7, PH, PL)."},
   {b:null, re:/^SAP-?[KCF]/, o:"sanyo", w:"Sanyo SAP-K…/SAP-C… (παλιές σειρές εργοστασίου Sanyo)."},
   {b:null, re:/^(CS|CU)-[A-Z]{0,4}\d|^KIT-[A-Z]{0,4}\d|^WH-(SDC|SXC|UD|MDC|ADC|SQC|UQ|MXC|WDG|WXG|UDZ|UX|SD|SX)|^S-\d{2,3}[A-Z]|^U-\d{1,3}[A-Z]/, o:"panasonic", w:"Η ονομασία CS-/CU-, KIT-, WH-SDC/WH-UD (Aquarea), S-…/U-… (PACi/ECOi) είναι της Panasonic."},
@@ -340,6 +341,12 @@ function search(q){
 
 // ===== 7-segment: χαρακτήρες που μπερδεύονται στην οθόνη =====
 var SEG7 = {"0":["O","D"],"O":["0","D"],"D":["0","O"],"5":["S"],"S":["5"],"8":["B"],"B":["8","6"],"6":["B"],"2":["Z"],"Z":["2"],"U":["V"],"V":["U"],"1":["I"],"I":["1"]};
+function unitPrefixCodes(q){ // «01H2» = UNIT No. 01 + κωδικός H02
+  var m = gr2lat(String(q)).toUpperCase().replace(/[\s\-\.\/_:]/g,"").match(/^(\d{1,3})([A-Z])(\d{1,2})$/); if(!m) return [];
+  var have = {}, out = []; activeTables().forEach(function(t){ t.tbl.codes.forEach(function(c){ c[0].forEach(function(k){ have[norm(k)] = k; }); }); });
+  [m[2]+(m[3].length<2?"0"+m[3]:m[3]), m[2]+m[3]].forEach(function(k){ var n=norm(k); if(have[n] && out.indexOf(have[n])<0) out.push(have[n]); });
+  return out;
+}
 function lookalikes(q){
   var raw = gr2lat(String(q)).toUpperCase().replace(/[\s\-\.\/_:]/g,"");
   if(!raw || raw.length>6) return [];
@@ -678,6 +685,7 @@ function renderResults(){
     if(r.mode==="none"){
       html += '<div class="empty">Ο κωδικός «'+esc(q)+'» δεν βρέθηκε για '+esc(b.n)+(multi?' (σε κανένα πιθανό εργοστάσιο)':'')+'.<br><span class="small">Έλεγξε κατηγορία μονάδας, γράμματα/αριθμούς (0 ↔ O, 1 ↔ I), ή αν η οθόνη δείχνει θερμοκρασία και όχι κωδικό.</span></div>';
       var op = otherPlats(q); if(op.length) html += '<div class="pver">🌍 Ο κωδικός υπάρχει σε άλλα εργοστάσια (μήπως το μηχάνημα είναι φτιαγμένο από άλλο εργοστάσιο; δες το ταμπελάκι):<ul>'+op.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul></div>';
+      var up = unitPrefixCodes(q); if(up.length) html += '<div class="pver">🔢 Στα επαγγελματικά με ενσύρματο χειριστήριο η οθόνη δείχνει δίπλα στον κωδικό και τον αριθμό μονάδας (UNIT No.). Αν το πρώτο νούμερο είναι ο αριθμός μονάδας, ο κωδικός είναι: '+up.map(function(k){ return '<button class="mini" data-q="'+esc(k)+'">'+esc(k)+'</button>'; }).join(' ')+'</div>';
       var la = lookalikes(q); if(la.length) html += '<div class="pver">🔎 Στην οθόνη 7 τμημάτων κάποια γράμματα μοιάζουν με αριθμούς (5↔S, 0↔O↔D, 8↔B↔6, 2↔Z, U↔V, 1↔I). Μήπως είναι: '+la.map(function(k){ return '<button class="mini" data-q="'+esc(k)+'">'+esc(k)+'</button>'; }).join(' ')+'</div>';
     } else {
       if(r.mode==="detail") html += '<div class="small info">Εμφανίζεται ο βασικός κωδικός '+esc(r.base)+' (ο υπόλοιπος αριθμός είναι λεπτομέρεια/μονάδα).</div>';

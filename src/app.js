@@ -203,6 +203,7 @@ var OEMRX = [
   {b:null, re:/^(MSZ|MUZ|MSY|MUY|MFZ|MLZ|SEZ|SUZ|SLZ|SUHZ|PEAD|PEA|PKA|PLA|PCA|PSA|PUHZ|PUZ|PUMY|MXZ|PUD|EHST|EHPT|ERST|EHSD|ERSD|EHSC|ERSC|EHPX|ERPX|EHSE|PURY|PUHY|PQHY|PQRY|PEFY|PLFY|PKFY|PCFY|PMFY|PFFY|CMB)-?[A-Z0-9]/, o:"me", w:"Η ονομασία MSZ/MUZ, SEZ/SUZ, PEAD/PUHZ, MXZ, EHST/PUD, PURY/PUHY/PEFY είναι της Mitsubishi Electric."},
   {b:null, re:/^(SRK|SRC|SRF|SRR|SCM|FDC|FDT|FDTC|FDU|FDUM|FDE|FDK|FDF|FDFL|FDFW|FDCA|FDCS|FDTW|FDTQ|FDQ|FDUH|FDUT|FDKN|FDFU)-?\d/, o:"mhi", w:"Η ονομασία SRK/SRC, SCM, FDC/FDT/FDU/FDE είναι της Mitsubishi Heavy Industries."},
   {b:null, re:/^(AS[YEHT][AGH]|AO[YEH][AGH]|AU[XY][AG]|AR[XY]G|AB[YX]G|AG[YX]G|AJ[YH]|WS[YH][AGK]|WO[YH][AGK]|WG[YH][AGK]|AS[YE]A|AO[YE]A)\d/, o:"fujitsu", w:"Η ονομασία ASYG/AOYG, ASEH/AOEH, ARXG, AUXG, AJY, WSYG/WOYG είναι της Fujitsu (General)."},
+  {b:["Sanyo"], re:/^SPW-?[A-Z]{1,3}\d/, o:"", w:"Sanyo SPW-… = επαγγελματικές σειρές Sanyo (PAC/ECO-i: κασέτες, κανάλια, οροφής και οι εξωτερικές τους SPW-C…), με ενσύρματο χειριστήριο. ΔΕΝ ισχύουν ο πίνακας των σειρών τοίχου SAP-… ούτε ο πίνακας τύπου Gree. Δεν έχω ακόμα πίνακα κωδικών για αυτές από επίσημο service manual Sanyo – στείλε φωτογραφία της οθόνης του χειριστηρίου και του ταμπελακιού με την αναφορά."},
   {b:null, re:/^SAP-?[KCF][A-Z]*\d{1,3}A[A-Z]*EH/, o:"gree", w:"Sanyo SAP-…AEH: το service manual (SAP-KRV9AEH/12AEH) έχει πίνακα κωδικών τύπου Gree (E6, F1, F2, H6, U7, PH, PL)."},
   {b:null, re:/^SAP-?[KCF]/, o:"sanyo", w:"Sanyo SAP-K…/SAP-C… (παλιές σειρές εργοστασίου Sanyo)."},
   {b:null, re:/^(CS|CU)-[A-Z]{0,4}\d|^KIT-[A-Z]{0,4}\d|^WH-(SDC|SXC|UD|MDC|ADC|SQC|UQ|MXC|WDG|WXG|UDZ|UX|SD|SX)|^S-\d{2,3}[A-Z]|^U-\d{1,3}[A-Z]/, o:"panasonic", w:"Η ονομασία CS-/CU-, KIT-, WH-SDC/WH-UD (Aquarea), S-…/U-… (PACi/ECOi) είναι της Panasonic."},
@@ -496,6 +497,7 @@ function renderOem(){
     if(hit && cs.indexOf(hit.oem)>=0){ S.oem = hit.oem; $("mapMsg").textContent = "Βρέθηκε στις αντιστοιχίες σου: "+hit.prefix+"… = "+PLAT[hit.oem].name; markChips(); renderCtx(); renderResults(); persist(); return; }
     var d = detectOem(b, v);
     if(d && cs.indexOf(d.o)>=0){ S.oem = d.o; $("mapMsg").innerHTML = '<span class="det">🔎 Εργοστάσιο: <b>'+esc(PLAT[d.o].name)+'</b></span> – '+esc(d.w); markChips(); renderCtx(); renderResults(); persist(); }
+    else if(d && !d.o){ $("mapMsg").innerHTML = 'ℹ️ '+esc(d.w); }
     else if(d && PLAT[d.o] && PLAT[d.o][S.cat]){ $("mapMsg").innerHTML = '<span class="det">🔎 Μοιάζει με '+esc(PLAT[d.o].name)+'</span> – '+esc(d.w)+' (δεν είναι στα συνήθη εργοστάσια της '+esc(b.n)+' σε αυτή την κατηγορία – έλεγξε το ταμπελάκι).'; }
     else $("mapMsg").textContent = v.length>=4 ? "Δεν αναγνωρίστηκε το εργοστάσιο από το μοντέλο – διάλεξέ το παρακάτω ή δες «Πώς βρίσκω το εργοστάσιο»." : "";
   });

@@ -33,7 +33,7 @@ function serInfo(t, cs){
   FW.pcb.forEach(function(x){ if(x[0].test(v)) out.push({o:x[1], w:x[2], k:"Κωδικός πλακέτας", src:x[3], pcb:1}); });
   SER.forEach(function(r){ var m = v.match(r.re); if(!m) return; var e = {o:r.o, w:r.w, k:r.k, src:r.src}; if(r.d) e.d = r.d(m); if(!ok(r.o)) e.w = Math.min(e.w,1), e.off = 1; out.push(e); });
   var b = brandObj();
-  if(b && !b.own){ var dm = detectOem(b, v); if(dm) out.push({o:dm.o, w:2, k:"Μοντέλο "+b.n, src:dm.w, model:1}); }
+  if(b && !b.own){ var dm = detectOem(b, v); if(dm) out.push({o:dm.o, w:dm.o?2:0, k:"Μοντέλο "+b.n, src:dm.w, model:1}); }
   else if(!b || b.n==="Άλλη μάρκα…"){ var gm = detectOem({n:""}, raw); if(gm) out.push({o:gm.o, w:2, k:"Μοντέλο "+(PLAT[gm.o]?PLAT[gm.o].name:gm.o), src:gm.w, model:1}); }
   serLearn.forEach(function(l){ if(b && l.b===b.n && v.indexOf(l.p)===0) out.push({o:l.o, w:3, k:"Δική σου αντιστοίχιση ("+l.p+"…)", src:"Το αποθήκευσες εσύ από προηγούμενη μονάδα."}); });
   return out;

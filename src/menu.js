@@ -217,3 +217,9 @@ function vlEnsureRep(){
 }
 document.addEventListener("click", function(){ setTimeout(vlEnsureRep, 60); });
 document.addEventListener("input", function(){ setTimeout(vlEnsureRep, 60); });
+
+// Σταθερό πλαίσιο κωδικού: συμπαγές όταν η σελίδα έχει κυλήσει κάτω από αυτό
+(function(){ var sn=document.getElementById("searchSentinel"), sb=document.querySelector(".search"); if(!sn||!sb||!("IntersectionObserver" in window)) return;
+  new IntersectionObserver(function(es){ es.forEach(function(e){ sb.classList.toggle("stuck", !e.isIntersecting && e.boundingClientRect.top<0); }); }).observe(sn); })();
+// Η κάρτα καλωσορίσματος κρύβεται μόλις ο χρήστης διαλέξει μάρκα
+document.addEventListener("click", function(e){ if(!e.target.closest("[data-b]")) return; var w=document.getElementById("welcome"); if(w && !w.hidden){ w.hidden=true; LS.set("vl_welcomed", true); } });

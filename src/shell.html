@@ -421,6 +421,13 @@ h1{font-size:19px;font-weight:800;letter-spacing:-.3px}
 #q{background:transparent;border:0;box-shadow:none;color:var(--dispx);text-shadow:0 0 10px var(--dispg),0 0 2px var(--dispg);font-size:30px;font-variant-numeric:tabular-nums;letter-spacing:4px;caret-color:var(--dispx);
  background-image:linear-gradient(transparent 50%,rgba(127,231,255,.025) 50%);background-size:100% 4px}
 #q:focus{box-shadow:none}
+/* σταθερό πλαίσιο κωδικού: μικραίνει όταν κυλάς για να φαίνεται το αποτέλεσμα */
+.search.stuck .ctx,.search.stuck .recent{display:none}
+.search.stuck #q{font-size:21px;padding:5px 8px;letter-spacing:3px}
+.search.stuck .sbox{padding:3px}
+.search.stuck .srcbox button{padding-top:4px;padding-bottom:4px}
+.search.stuck .srcbox button i{display:none}
+.search{transition:padding .15s}
 #q::placeholder{color:#4A7380;text-shadow:none;font-size:15px}
 #clr{background:#122027;border:1px solid #1F333C;color:#6FA9B8}
 .code{background:var(--disp);color:var(--dispx);border:0;text-shadow:0 0 8px var(--dispg);letter-spacing:.5px;font-variant-numeric:tabular-nums;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
@@ -837,6 +844,7 @@ header{backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate
   </div>
   <div id="catwrap" class="card" style="display:none"><label class="lbl step"><b>2</b> Με τι έχεις να κάνεις;</label><div class="cats" id="cats"></div></div>
   <div class="card" id="oembox" style="display:none"></div>
+  <div id="searchSentinel" aria-hidden="true" style="height:1px"></div>
   <div class="search"><div class="ctx" id="ctx"></div>
     <div class="srcbox" id="srcbox"><button data-s="in"><i><svg class="ic"><use href="#i-code"/></svg></i>Κωδικός</button><button data-s="led"><i><svg class="ic"><use href="#i-led"/></svg></i>Λυχνίες εσωτ.</button><button data-s="out"><i><svg class="ic"><use href="#i-board"/></svg></i>Πλακέτα εξωτ.</button><button data-s="sym"><i><svg class="ic"><use href="#i-steth"/></svg></i>Συμπτώματα</button><button data-s="parts"><i><svg class="ic"><use href="#i-book"/></svg></i>Γνώσεις</button></div>
     <div class="sbox">

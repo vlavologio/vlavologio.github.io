@@ -343,7 +343,7 @@ function search(q){
 var SEG7 = {"0":["O","D"],"O":["0","D"],"D":["0","O"],"5":["S"],"S":["5"],"8":["B"],"B":["8","6"],"6":["B"],"2":["Z"],"Z":["2"],"U":["V"],"V":["U"],"1":["I"],"I":["1"]};
 function unitPrefixCodes(q){ // «01H2» = UNIT No. 01 + κωδικός H02
   var m = gr2lat(String(q)).toUpperCase().replace(/[\s\-\.\/_:]/g,"").match(/^(\d{1,3})([A-Z])(\d{1,2})$/); if(!m) return [];
-  var have = {}, out = []; activeTables().forEach(function(t){ t.tbl.codes.forEach(function(c){ c[0].forEach(function(k){ have[norm(k)] = k; }); }); });
+  var have = {}, out = []; activeTables().forEach(function(t){ t.tbl.codes.forEach(function(c){ c[0].forEach(function(k){ if(!have[norm(k)]) have[norm(k)] = c[0][0]; }); }); });
   [m[2]+(m[3].length<2?"0"+m[3]:m[3]), m[2]+m[3]].forEach(function(k){ var n=norm(k); if(have[n] && out.indexOf(have[n])<0) out.push(have[n]); });
   return out;
 }

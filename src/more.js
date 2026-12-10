@@ -8,72 +8,6 @@
   function platName(p){ return (PLAT[p] && PLAT[p].name) || p; }
   window.moreCalc = function(){ var P = partById(S.part); if(P && P.calc) P.calc(); };
 
-  // ---------- 1. Τιμές αισθητηρίων ----------
-  var NTC_P = Object.keys(PSENS).filter(function(k){ return PSENS[k] && PSENS[k].list && k!=="inv_gree"; });
-  PARTS.push({id:"ntc", icon:"🌡️", name:"Τιμές αισθητηρίων (kΩ ανά °C)", body:[
-    ["Τι δείχνει","Πίνακα αντίστασης ανά 5°C για κάθε τύπο αισθητηρίου της μάρκας, από τα service manuals. Γράψε τη θερμοκρασία και τι μέτρησες – σου λέω αν είναι μέσα στα όρια."],
-    ["Πώς μετράς","Ρεύμα κλειστό, βγάζεις τη φίσα από την πλακέτα, πολύμετρο σε kΩ στα 2 pin. Θερμοκρασία: θερμόμετρο επαφής στο σημείο του αισθητηρίου ή άφησέ το 5′ στον αέρα."]
-  ], form:function(){
-    var cp = curPlat(), sel = S.ntcP || (PSENS[cp] ? cp : (cp==="inv_gree" ? "gree" : NTC_P[0]));
-    return '<div class="pcalcw"><div class="lbl">🌡️ Αισθητήριο NTC – μάρκα και τύπος</div>'+
-      '<div class="row4"><label class="small">Μάρκα / εργοστάσιο<select id="ntc_p" class="mrv">'+NTC_P.map(function(k){ return opt(k, platName(k), sel); }).join("")+'</select></label>'+
-      '<label class="small">Αισθητήριο<select id="ntc_s" class="mrv"></select></label></div>'+
-      '<div class="row4"><label>Θερμοκρασία °C<input id="ntc_t" class="mrv" inputmode="decimal" value="'+esc(S.ptemp||"25")+'"></label><label>Μέτρησα kΩ<input id="ntc_m" class="mrv" inputmode="decimal" placeholder="π.χ. 9,8"></label></div>'+
-      '<div id="ntc_out"></div><div id="ntc_tab"></div></div>';
-  }, calc:function(){
-    var ps = el("ntc_p"), ss = el("ntc_s"); if(!ps || !ss) return;
-    var d = PSENS[ps.value]; S.ntcP = ps.value; if(!d) return;
-    if(ss.getAttribute("data-p")!==ps.value){ ss.innerHTML = d.list.map(function(x,i){ return opt(String(i), x[0], "0"); }).join(""); ss.setAttribute("data-p", ps.value); }
-    var it = d.list[+ss.value||0], s = it[1], T = ival("ntc_t"), M = ival("ntc_m"), h = "";
-    if(!isNaN(T)){
-      var r = rAt(s, T), lo = r*(1-s.tol/100), hi = r*(1+s.tol/100);
-      h += '<div class="pexp">Στους '+f(T,1)+'°C: <b>'+fmtk(r)+' kΩ</b> <span class="small">(όρια '+fmtk(lo)+' – '+fmtk(hi)+' kΩ · '+(s.ok?'από πίνακα manual':'≈ υπολογισμός')+')</span></div>';
-      if(!isNaN(M)){ var ok = M>=lo && M<=hi;
-        h += '<div class="pver '+(ok?'good':(M<=0.05||M>5000?'bad':'mid'))+'">'+(ok?'✅ Εντάξει – μέσα στα όρια':M<=0.05?'⛔ Σχεδόν 0 Ω: βραχυκύκλωμα':M>5000?'⛔ Άπειρο/OL: κομμένο':(M<lo?'⚠️ Χαμηλότερη':'⚠️ Υψηλότερη')+' από το αναμενόμενο ('+f(100*(M/r-1),0)+'%). Ξαναμέτρα τη θερμοκρασία στο ίδιο σημείο· αν μένει → αλλαγή αισθητηρίου.')+'</div>'; }
-    }
-    var rows = []; for(var t=-20; t<=100; t+=5){ if(!s.p || (t>=s.p[0][0]-0.01 && t<=s.p[s.p.length-1][0]+0.01)) rows.push('<tr'+(Math.abs(t-T)<2.5?' class="hl"':'')+'><td>'+t+'°C</td><td><b>'+fmtk(rAt(s,t))+'</b> kΩ</td></tr>'); }
-    el("ntc_out").innerHTML = h;
-    el("ntc_tab").innerHTML = '<details class="mmg" open><summary>📋 Πίνακας ανά 5°C – '+esc(it[0])+'</summary><table class="ptab"><tr><th>Θερμοκρασία</th><th>Αντίσταση</th></tr>'+rows.join("")+'</table></details>'+
-      '<div class="small" style="margin-top:6px">ℹ️ '+esc(d.note)+'<br>Πηγή: '+esc(d.src)+'</div>';
-  }});
-
-  // ---------- 2. Ιστορικό βλαβών & κρυφές ενδείξεις ----------
-  function svcList(p){ var v = SVC[p]; if(typeof v==="string") v = SVC[v]; return v || null; }
-  var SVC_P = Object.keys(PLAT).filter(function(p){ return svcList(p) || (typeof INGUIDE!=="undefined" && INGUIDE[p]); });
-  PARTS.push({id:"svc", icon:"🕵️", name:"Ιστορικό βλαβών & κρυφές ενδείξεις", body:[
-    ["Τι δείχνει","Πώς βγάζεις από το τηλεχειριστήριο ή το ενσύρματο τον κωδικό που έχει κρατήσει η μονάδα (ακόμα κι αν τώρα δουλεύει), το ιστορικό βλαβών και – όπου υπάρχει – θερμοκρασίες και συχνότητα σε πραγματικό χρόνο. Μόνο από επίσημα manuals."],
-    ["Προσοχή","Τα κουμπιά αλλάζουν ανά τηλεχειριστήριο. Αν δεν αντιδρά, δες το manual του μοντέλου σου."]
-  ], form:function(){
-    var cp = curPlat(), sel = S.svcP || (SVC_P.indexOf(cp)>=0 ? cp : "daikin");
-    return '<div class="pcalcw"><div class="lbl">🕵️ Μάρκα / εργοστάσιο</div><select id="svc_p" class="mrv">'+SVC_P.map(function(p){ return opt(p, platName(p), sel); }).join("")+'</select><div id="svc_out" style="margin-top:8px"></div></div>';
-  }, calc:function(){
-    var p = el("svc_p"); if(!p) return; S.svcP = p.value;
-    var L = svcList(p.value), h = "";
-    if(L) h = L.map(function(x){ return '<div class="psec"><div class="pst">'+esc(x.k)+'</div><ol class="svcol">'+x.s.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join("")+'</ol><div class="small">Πηγή: '+esc(x.src)+'</div></div>'; }).join("");
-    var g = typeof INGUIDE!=="undefined" && INGUIDE[p.value];
-    if(g) h += '<div class="psec"><div class="pst">Όταν αναβοσβήνει λυχνία</div><div class="psb">'+esc(g)+'</div></div>';
-    if(!L) h += '<div class="pwarn">Δεν βρήκα επίσημη διαδικασία ιστορικού βλαβών για αυτή την πλατφόρμα – μόνο ό,τι δείχνει η οθόνη ή οι λυχνίες. Αν έχεις το service manual, στείλε μας τη σελίδα από την «Αναφορά λάθους».</div>';
-    el("svc_out").innerHTML = h;
-  }});
-
-  // ---------- 9. Ποιο εργοστάσιο; ----------
-  PARTS.push({id:"oem", icon:"🏭", name:"Ποιο εργοστάσιο; (μοντέλο → OEM)", body:[
-    ["Τι δείχνει","Γράψε μοντέλο από ταμπελάκι (εσωτερικής ή εξωτερικής): βλέπεις ποιο εργοστάσιο το φτιάχνει όπου αυτό αποδεικνύεται από επίσημα έγγραφα. Χρήσιμο για ανταλλακτικά, πλακέτες και πίνακα κωδικών."],
-    ["Όριο","Αν δεν βγει τίποτα, δεν σημαίνει ότι δεν είναι OEM – απλώς δεν υπάρχει επιβεβαιωμένος κανόνας. Δες «Manufacturer / Made by» στο ταμπελάκι της εξωτερικής."]
-  ], form:function(){
-    return '<div class="pcalcw"><div class="lbl">🏭 Μοντέλο</div><input id="oem_m" class="mrv" autocapitalize="characters" spellcheck="false" placeholder="π.χ. AW-YHDL035-H91" value="'+esc(S.oemM||S.model||"")+'"><div id="oem_out" style="margin-top:8px"></div></div>';
-  }, calc:function(){
-    var e = el("oem_m"); if(!e) return; S.oemM = e.value;
-    var v = gr2lat(String(e.value||"")).toUpperCase().replace(/\s/g,""), o = el("oem_out");
-    if(v.length<3){ o.innerHTML = '<div class="small">Γράψε τουλάχιστον 3 χαρακτήρες.</div>'; return; }
-    var seen = {}, hits = OEMRX.filter(function(r){ if(!r.re.test(v)) return false; var k = r.o+"|"+(r.b||[]).join(","); if(seen[k]) return false; seen[k] = 1; return true; });
-    if(!hits.length){ o.innerHTML = '<div class="pver mid">Δεν υπάρχει επιβεβαιωμένος κανόνας για «'+esc(v)+'». Δες «Manufacturer / Made by» στο ταμπελάκι της εξωτερικής ή φωτογράφισε την ταμπέλα από την αρχική.</div>'; return; }
-    o.innerHTML = hits.map(function(r){
-      var bn = r.b ? r.b.join(", ") : "κάθε μάρκα με αυτή την ονομασία";
-      return '<div class="pver good"><b>'+esc(platName(r.o))+'</b><div class="small" style="font-weight:400;margin-top:4px">'+esc(r.w||"")+'</div><div class="small" style="font-weight:400">Ισχύει για: '+esc(bn)+'</div></div>';
-    }).join("")+'<div class="small" style="margin-top:6px">Για τους κωδικούς: διάλεξε τη μάρκα στην αρχική και γράψε το ίδιο μοντέλο – ανοίγει ο σωστός πίνακας.</div>';
-  }});
-
   // ---------- 8. BTU χώρου ----------
   PARTS.push({id:"btu", icon:"📏", name:"Πόσα BTU θέλει ο χώρος", body:[
     ["Τι κάνει","Πρώτη εκτίμηση ισχύος από τα τετραγωνικά, με τον πίνακα της ENERGY STAR και τις διορθώσεις της (σκιά, ήλιος, άτομα, κουζίνα)."],
@@ -127,7 +61,7 @@
   }});
 
   // ---------- 10. Οδηγοί βήμα-βήμα ----------
-  PARTS.push({id:"steps", icon:"🧰", name:"Οδηγοί: κενό, άζωτο, R22 → R32", body:[
+  PARTS.push({id:"steps", icon:"🧰", name:"Οδηγοί: κενό & άζωτο", body:[
     ["Τι είναι","Βήματα από τα επίσημα εγχειρίδια εγκατάστασης, με σύντομο βίντεο για το καθένα. Οι τιμές (πίεση, χρόνος) διαφέρουν ανά μάρκα – υπερισχύει το manual του μηχανήματος."]
   ], form:function(){
     var k = S.stepK || "vac";
@@ -145,7 +79,7 @@
     MINI_P.btu = '<path d="M6 22 24 8l18 14v18H6Z" class="mf"/><rect x="19" y="27" width="10" height="13" rx="1" class="mn"/><path d="M8 45h32" class="ms"/>';
     MINI_P.flam = '<path d="M24 4c6 9 14 13 14 24a14 14 0 0 1-28 0c0-7 4-11 7-14 0 5 2 8 5 9-1-7 1-13 2-19Z" class="mr"/><path d="M24 26c3 4 6 6 6 10a6 6 0 0 1-12 0c0-3 3-6 6-10Z" class="mamber"/>';
   }
-  ["ntc","svc","oem","btu","flam","steps"].forEach(function(id){ if(TOOL_IDS.indexOf(id)<0) TOOL_IDS.push(id); });
+  ["btu","flam","steps"].forEach(function(id){ if(TOOL_IDS.indexOf(id)<0) TOOL_IDS.push(id); });
   document.addEventListener("input", function(e){ if(e.target.classList && e.target.classList.contains("mrv")) moreCalc(); });
   document.addEventListener("change", function(e){ if(e.target.classList && e.target.classList.contains("mrv")) moreCalc(); });
 
@@ -170,14 +104,6 @@
     txt(160,24,"24 ώρες · ~0,01 MPa/°C",4)+okm(300, 40, 5), "Άζωτο")};
   VS_CAP.n2 = ["Φιάλη ξηρού αζώτου – ποτέ οξυγόνο ή φρέον","Σύνδεσε τη φιάλη με μειωτή και μανόμετρο, βάνες εξωτερικής κλειστές","Ανέβασε πίεση (Daikin split: προτείνει 30 bar) – όχι πάνω από το «PS High»","Αφρός σε κάθε ένωση: φυσαλίδες = διαρροή ✖","Περίμενε – διόρθωσε για θερμοκρασία ~0,01 MPa ανά 1°C","Καμία πτώση, καμία φυσαλίδα ✔ – άδειασε το άζωτο, πάμε για κενό"];
   VS_FOC.n2 = {1:[95,85,30],2:[160,70,36],3:[260,80,30],4:[160,24,60]};
-  VS.r22 = {label:"R22 → R32 σε παλιές σωληνώσεις", steps:6, svg: sv(
-    '<rect x="20" y="40" width="80" height="70" rx="8" class="v-pcb" data-h="5"/>'+txt(60,30,"παλιό R22",0,5)+'<rect x="20" y="40" width="80" height="70" rx="8" class="v-cyl" style="fill:#2C7BE5" data-s="5"/>'+txt(60,30,"νέο R32",5)+
-    '<path d="M100 70 H320" class="v-gas"/><path d="M100 96 H320" class="v-liq"/>'+txt(210,130,"pump down",1,2)+
-    '<g data-s="2" data-h="4"><path d="M300 70 l20 0" class="v-flow"/>'+txt(260,58,"ξέπλυμα με άζωτο")+'</g>'+
-    '<g data-s="3" data-h="4"><circle cx="320" cy="150" r="14" style="fill:#4a3b10"/>'+txt(320,180,"λάδι;")+'</g>'+
-    txt(210,160,"νέες φλάντζες R32",4,null,"v-num")+okm(318, 24, 6), "R22")};
-  VS_CAP.r22 = ["Παλιό μηχάνημα R22 – ΠΟΤΕ δεν βάζεις R32 μέσα του, αλλάζεις όλο το μηχάνημα","Αν δουλεύει: ψύξη ~30′ και pump down (μαζεύεις φρέον και λάδι)","Βγάλε το παλιό και ξέπλυνε τους σωλήνες με άζωτο (Toshiba: 0,5 MPa)","Κοίτα το λάδι: σκούρο/πράσινο ή ρινίσματα → ΝΕΕΣ σωληνώσεις","Ξανακάνε όλες τις φλάντζες στις διαστάσεις R32/R410A με νέα ρακόρ","Βάλε το νέο R32 – μόνο αν το manual του επιτρέπει παλιές σωληνώσεις","Άζωτο, κενό, φρέον με ζυγαριά ✔"];
-  VS_FOC.r22 = {1:[60,75,44],2:[300,62,30],3:[320,150,22],4:[210,152,60]};
 })();
 
 // ===================== 5. Βιβλίο F‑gas σε PDF =====================
@@ -295,3 +221,44 @@ document.addEventListener("click", function(e){
 });
 document.addEventListener("change", function(e){ if(e.target.id==="qcamf" && e.target.files && e.target.files[0]) segUi(e.target.files[0]); });
 window.segDebug = {read: segRead};
+
+// ===================== Κρυφές ενδείξεις / ιστορικό βλαβών στη σελίδα της βλάβης (ανάλογα με τη μάρκα) =====================
+function svcFor(p){ var v = SVC[p]; if(typeof v==="string") v = SVC[v]; return v || null; }
+function svcUpd(){
+  var box = document.getElementById("svcbox"); if(!box) return; var b = brandObj(); if(!b){ box.innerHTML = ""; return; }
+  var pl = partPlats().filter(function(p){ return svcFor(p) || (typeof INGUIDE!=="undefined" && INGUIDE[p]); });
+  if(!pl.length){ box.innerHTML = ""; return; }
+  var many = pl.length>1, h = pl.map(function(p){ var L = svcFor(p), g = typeof INGUIDE!=="undefined" && INGUIDE[p];
+    return (many?'<div class="lbl" style="margin-top:8px">'+esc(PLAT[p].name)+'</div>':'')+
+      (L ? L.map(function(x){ return '<div class="psec"><div class="pst">'+esc(x.k)+'</div><ol class="svcol">'+x.s.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join("")+'</ol><div class="small">Πηγή: '+esc(x.src)+'</div></div>'; }).join("") : '')+
+      (g ? '<div class="psec"><div class="pst">Όταν αναβοσβήνει λυχνία</div><div class="psb">'+esc(g)+'</div></div>' : ''); }).join("");
+  box.innerHTML = '<details class="oemx"><summary>🕵️ Κρυφές ενδείξεις & ιστορικό βλαβών '+esc(b.n)+'</summary>'+h+'</details>';
+}
+
+// ===================== Τιμές αισθητηρίου: στη βλάβη αισθητηρίου και στο «πώς μετράμε αισθητήριο» =====================
+function sensTable(s, T, lab){
+  var rows = []; for(var t=-20; t<=100; t+=5){ if(!s.p || (t>=s.p[0][0]-0.01 && t<=s.p[s.p.length-1][0]+0.01)) rows.push('<tr'+(Math.abs(t-T)<2.5?' class="hl"':'')+'><td>'+t+'°C</td><td><b>'+fmtk(rAt(s,t))+'</b> kΩ</td></tr>'); }
+  return '<details class="mmg"><summary>📋 Πίνακας ανά 5°C'+(lab?' – '+esc(lab):'')+'</summary><table class="ptab"><tr><th>Θερμοκρασία</th><th>Αντίσταση</th></tr>'+rows.join("")+'</table></details>';
+}
+var SB_N = 0;
+function sensList2(plat){ var d = PSENS[plat] || PSENS[{inv_gree:"gree",inv_mc:"midea"}[plat]]; return d ? {L:d.list, d:d} : {L:PSENS_GENERIC.map(function(x){ return ["Γενικό NTC "+x[0], x[1]]; }), d:null}; }
+function sensBlock(c, plat){
+  if(!/αισθητήρι|θερμίστορ|sensor|thermistor/i.test(c[1]+" "+(c[2]||""))) return "";
+  var sl = sensList2(plat), id = "sb"+(++SB_N);
+  return '<details class="sbx" data-sbp="'+esc(plat)+'"><summary>🌡️ Τιμές αισθητηρίου – τι πρέπει να μετρήσεις</summary>'+
+    '<select class="sbv" data-f="s">'+sl.L.map(function(x,i){ return '<option value="'+i+'">'+esc(x[0])+'</option>'; }).join("")+'</select>'+
+    '<div class="row2"><label>Θερμοκρασία °C<input class="sbv" data-f="t" inputmode="decimal" value="25"></label><label>Μέτρησα kΩ<input class="sbv" data-f="m" inputmode="decimal" placeholder="π.χ. 9,8"></label></div>'+
+    '<div class="sbo"></div>'+(sl.d?'<div class="small">ℹ️ '+esc(sl.d.note)+'<br>Πηγή: '+esc(sl.d.src)+'</div>':'<div class="small">ℹ️ Δεν έχω επιβεβαιωμένο πίνακα για αυτό το εργοστάσιο – τυπικές καμπύλες NTC. Η τιμή στους 25°C συχνά είναι γραμμένη στο αισθητήριο ή στο service manual.</div>')+'</details>';
+}
+function sbCalc(box){
+  var sl = sensList2(box.getAttribute("data-sbp")), q = function(f){ return box.querySelector('[data-f="'+f+'"]'); };
+  var it = sl.L[+q("s").value||0], s = it[1], T = parseFloat(String(q("t").value).replace(",",".")), M = parseFloat(String(q("m").value).replace(",",".")), h = "";
+  if(!isNaN(T)){ var r = rAt(s,T), lo = r*(1-s.tol/100), hi = r*(1+s.tol/100);
+    h += '<div class="pexp">Στους '+T+'°C: <b>'+fmtk(r)+' kΩ</b> <span class="small">(όρια '+fmtk(lo)+' – '+fmtk(hi)+' · '+(s.ok?'από πίνακα manual':'≈ τυπική τιμή')+')</span></div>';
+    if(!isNaN(M)){ var ok = M>=lo && M<=hi; h += '<div class="pver '+(ok?'good':(M<=0.05||M>5000)?'bad':'mid')+'">'+(ok?'✅ Το αισθητήριο είναι εντάξει – ψάξε φίσα / πλακέτα.':M<=0.05?'⛔ ~0 Ω: βραχυκύκλωμα – αλλαγή αισθητηρίου.':M>5000?'⛔ OL: κομμένο – αλλαγή αισθητηρίου.':'⚠️ Έξω από τα όρια ('+Math.round(100*(M/r-1))+'%) – ξαναμέτρα· αν μένει, αλλαγή αισθητηρίου.')+'</div>'; }
+    h += sensTable(s, T, it[0]); }
+  box.querySelector(".sbo").innerHTML = h;
+}
+document.addEventListener("input", function(e){ if(e.target.classList && e.target.classList.contains("sbv")) sbCalc(e.target.closest(".sbx")); });
+document.addEventListener("change", function(e){ if(e.target.classList && e.target.classList.contains("sbv")) sbCalc(e.target.closest(".sbx")); });
+document.addEventListener("toggle", function(e){ if(e.target.classList && e.target.classList.contains("sbx") && e.target.open) sbCalc(e.target); }, true);

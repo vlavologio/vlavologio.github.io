@@ -489,7 +489,8 @@ function renderOem(){
     box.style.display = "block";
     box.innerHTML = (b.oem||b.fac ? '<div class="hint" style="margin:0 0 8px">🏭 '+esc((b.oem||b.fac).replace(/^./,function(c){return c.toUpperCase();}))+'.</div>' : "")+(b.hint ? '<div class="hint" style="margin:0 0 8px">'+esc(b.hint)+'</div>' : "")+
       (S.fw.ser ? '<div class="serbox"><div class="small"><b>Σειριακός:</b> '+esc(S.fw.ser)+' <button class="x" data-fwclr="ser">✕</button></div>'+serHtml(S.fw.ser, null)+'</div>' : '')+
-      '<details class="oemx"><summary>🏷️ Ετικέτα (ημερομηνία κατασκευής) & manuals '+esc(b.n)+'</summary><button class="mini scanbtn" data-scan="ser"><svg class="ic"><use href="#i-scan"/></svg> Σκάναρε το barcode της ετικέτας – ημερομηνία κατασκευής</button>'+manLinks(b)+'</details>';
+      '<details class="oemx"><summary>🏷️ Ετικέτα (ημερομηνία κατασκευής) & manuals '+esc(b.n)+'</summary><button class="mini scanbtn" data-scan="ser"><svg class="ic"><use href="#i-scan"/></svg> Σκάναρε το barcode της ετικέτας – ημερομηνία κατασκευής</button>'+manLinks(b)+'</details><div id="svcbox"></div>';
+    if(typeof svcUpd==="function") svcUpd();
     return;
     box.innerHTML = (b.oem||b.fac ? '<div class="hint">🏭 '+esc((b.oem||b.fac).replace(/^./,function(c){return c.toUpperCase();}))+'.</div>' : "")+(b.hint ? '<div class="hint">'+esc(b.hint)+'</div>' : "")+
       '<label class="lbl step"><b>3</b> Μοντέλο (από το ταμπελάκι – προαιρετικό)</label><input id="model" placeholder="π.χ. '+esc(b.n==="LG"?"S12EQ / HU071MR":b.n==="Daikin"?"FTXM35R":b.n==="Gree"?"GWH12ACC-K6DNA1D":"μοντέλο εσωτερικής ή εξωτερικής")+'" autocapitalize="characters" spellcheck="false">'+
@@ -511,9 +512,10 @@ function renderOem(){
     '<label class="lbl">Εργοστάσιο παραγωγής</label>'+
     '<div class="chips">'+(cs.length>1?'<button class="chip'+(S.oem==="__all"?' on':'')+'" data-o="__all">Σύγκριση όλων</button>':'')+
       cs.map(function(p){return '<button class="chip'+(S.oem===p?' on':'')+'" data-o="'+p+'">'+esc(PLAT[p].name)+'</button>';}).join("")+'</div>'+
-    '<div id="fwiz">'+fwizHtml(b, cs)+'</div>'+
+    '<div id="fwiz">'+fwizHtml(b, cs)+'</div><div id="svcbox"></div>'+
     '<details class="tip"><summary>Πώς βρίσκω το εργοστάσιο;</summary><p>'+esc(OEM_TIP)+'</p></details>'+
     (mine.length?'<div class="mymap"><div class="small"><b>Οι αντιστοιχίες μου για '+esc(b.n)+':</b></div>'+mine.map(function(m,i){return '<div class="mm"><span>'+esc(m.prefix)+'… → <b>'+esc(PLAT[m.oem]?PLAT[m.oem].name:m.oem)+'</b></span><button class="x" data-del="'+esc(m.prefix)+'">✕</button></div>';}).join("")+'</div>':'');
+  if(typeof svcUpd==="function") svcUpd();
   var mi = $("model");
   mi.value = S.model||"";
   mi.addEventListener("input", function(){
@@ -525,6 +527,10 @@ function renderOem(){
     if(d && cs.indexOf(d.o)>=0){ S.oem = d.o; $("mapMsg").innerHTML = '<span class="det">🔎 Εργοστάσιο: <b>'+esc(PLAT[d.o].name)+'</b></span> – '+esc(d.w); markChips(); renderCtx(); renderResults(); persist(); }
     else if(d && !d.o){ $("mapMsg").innerHTML = 'ℹ️ '+esc(d.w); }
     else if(d && PLAT[d.o] && PLAT[d.o][S.cat]){ $("mapMsg").innerHTML = '<span class="det">🔎 Μοιάζει με '+esc(PLAT[d.o].name)+'</span> – '+esc(d.w)+' (δεν είναι στα συνήθη εργοστάσια της '+esc(b.n)+' σε αυτή την κατηγορία – έλεγξε το ταμπελάκι).'; }
+    else if(!d && v.length>=4 && (function(){ var any = OEMRX.filter(function(r){ return r.o && r.re.test(v); })[0]; if(!any) return false;
+      if(cs.indexOf(any.o)>=0){ S.oem = any.o; $("mapMsg").innerHTML = '<span class="det">🔎 Εργοστάσιο: <b>'+esc(PLAT[any.o].name)+'</b></span> – '+esc(any.w); markChips(); renderCtx(); renderResults(); persist(); }
+      else $("mapMsg").innerHTML = '<span class="det">🔎 Η ονομασία μοιάζει με '+esc(PLAT[any.o]?PLAT[any.o].name:any.o)+'</span> – '+esc(any.w)+' Έλεγξε το ταμπελάκι.';
+      return true; })()){}
     else $("mapMsg").textContent = v.length>=4 ? "Δεν αναγνωρίστηκε το εργοστάσιο από το μοντέλο – διάλεξέ το παρακάτω ή δες «Πώς βρίσκω το εργοστάσιο»." : "";
   });
   $("saveMap").addEventListener("click", function(){
@@ -539,7 +545,7 @@ function renderOem(){
     $("mapMsg").textContent = "Αποθηκεύτηκε: "+b.n+" "+pre+"… = "+PLAT[S.oem].name+" (μόνο σε αυτή τη συσκευή).";
   });  if(mi.value && !S._detLock){ S._detLock=1; try{ mi.dispatchEvent(new Event("input")); }catch(e){} S._detLock=0; }
 }
-function markChips(){ var cs=$("oembox").querySelectorAll(".chip"); for(var i=0;i<cs.length;i++){ cs[i].classList.toggle("on", cs[i].getAttribute("data-o")===S.oem); } }
+function markChips(){ var cs=$("oembox").querySelectorAll(".chip"); for(var i=0;i<cs.length;i++){ cs[i].classList.toggle("on", cs[i].getAttribute("data-o")===S.oem); } if(typeof svcUpd==="function") svcUpd(); }
 
 function procBox(c, plat){
   var txt = c[1]+" "+(c[2]||""), out = "";
@@ -591,6 +597,7 @@ function card(r, showPlat){
     (c[3]?(typeof outRender==="function"?outRender(c[3]):'<div class="ro">📟 <b>Πλακέτα εξωτερικής:</b> '+esc(c[3])+'</div>'):'')+
     (typeof outBox==="function" ? outBox(t, c) : '')+
     procBox(c, t.plat)+
+    (typeof sensBlock==="function" ? sensBlock(c, t.plat) : '')+
     partLinks(c[1]+' '+(c[2]||''), c)+
     (typeof noteBox==="function" ? noteBox(t.key, c[0][0], c[1]) : '')+
     (typeof trButton==="function" ? trButton(t.key, c[0][0], t.plat) : '')+
@@ -790,6 +797,7 @@ function calcSens(){
     var ok = M>=lo && M<=hi, near = M>=r*0.8 && M<=r*1.25;
     h += '<div class="pver '+(ok?'good':near?'mid':'bad')+'">'+(ok?'✅ Εντάξει – μέσα στα όρια.':near?'⚠️ Λίγο έξω από τα όρια – ξαναμέτρα θερμοκρασία (θερμόμετρο επαφής στο σημείο) και κούνα το καλώδιο.':(M<0.05?'❌ Σχεδόν 0 → βραχυκύκλωμα.':'❌ Πολύ έξω από τα όρια → ελαττωματικό ή λάθος τύπος αισθητηρίου.'))+'</div>';
   }
+  if(typeof sensTable==='function') h += sensTable(it.s, T, it.lab);
   box.innerHTML = h;
 }
 function renderMine(){
@@ -1327,7 +1335,7 @@ function renderParts(){
     if(MEAS[S.part]) measUpdate();
     return;
   }
-  var TOOL_SUB = {ntc:["Τιμές αισθητηρίων","kΩ ανά °C, ανά μάρκα"], svc:["Ιστορικό βλαβών","κρυφά μενού τηλεχειριστηρίου"], oem:["Ποιο εργοστάσιο;","μοντέλο → OEM"], btu:["Πόσα BTU;","μέγεθος για τον χώρο"], flam:["R32 / R290","ελάχιστο εμβαδόν, ασφάλεια"], steps:["Κενό · άζωτο · R22","οδηγοί με βίντεο"], pipe:["Σωληνόγραμμα VRF","διατομές, κιτ, φρέον – κατά manual"], duct:["Κανάλια καναλάτου","διάμετροι, στόμια, θόρυβος dB(A)"], pres:["Πιέσεις φρέον","υπερθέρμανση / υπόψυξη"], pt:["Πίνακας P/T","στοιχεία ψυκτικών"], charge:["Επιπλέον φρέον","για μακριές σωληνώσεις"], fgas:["F-gas","πόσο συχνά έλεγχος διαρροής"], air:["Αέρας","ΔT & σημείο δρόσου"], conv:["Μετατροπές","bar/psi · °C/°F · BTU/kW"], inst:["Σωλήνες & καλώδια","ανά μοντέλο"]};
+  var TOOL_SUB = {btu:["Πόσα BTU;","μέγεθος για τον χώρο"], flam:["R32 / R290","ελάχιστο εμβαδόν, ασφάλεια"], steps:["Κενό & άζωτο","οδηγοί με βίντεο"], pipe:["Σωληνόγραμμα VRF","διατομές, κιτ, φρέον – κατά manual"], duct:["Κανάλια καναλάτου","διάμετροι, στόμια, θόρυβος dB(A)"], pres:["Πιέσεις φρέον","υπερθέρμανση / υπόψυξη"], pt:["Πίνακας P/T","στοιχεία ψυκτικών"], charge:["Επιπλέον φρέον","για μακριές σωληνώσεις"], fgas:["F-gas","πόσο συχνά έλεγχος διαρροής"], air:["Αέρας","ΔT & σημείο δρόσου"], conv:["Μετατροπές","bar/psi · °C/°F · BTU/kW"], inst:["Σωλήνες & καλώδια","ανά μοντέλο"]};
   var pcb = function(p){ return '<button class="pc'+(S.part===p.id?' on':'')+'" data-pc="'+p.id+'">'+(mini(p.id,'pcm')||p.icon)+' '+esc(p.name)+'</button>'; };
   var isTool = function(p){ return typeof TOOL_IDS!=="undefined" && TOOL_IDS.indexOf(p.id)>=0; };
   var cp0 = partById(S.part); if(cp0) S.pmode = isTool(cp0) ? "tools" : "kb";

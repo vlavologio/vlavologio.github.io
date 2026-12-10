@@ -247,10 +247,11 @@ function sensBlock(c, plat){
   var sl = sensList2(plat), id = "sb"+(++SB_N);
   var txt = c[1]+" "+(c[2]||""), pick = 0, want = /κατάθλιψ|discharge|TP|TD\b/i.test(txt) ? /κατάθλ|TH4|discharge/i : /σωλ|στοιχεί|coil|pipe|T2|T3|εναλλάκτ|απόψυξ/i.test(txt) ? /σωλ|στοιχ|τύπος a/i : /χώρου|αέρα|room|ambient|T1|T4/i.test(txt) ? /χώρου|αέρα/i : null;
   if(want){ var f1 = -1; sl.L.forEach(function(x,i){ if(f1<0 && want.test(x[0])) f1 = i; }); if(f1>=0) pick = f1; }
-  return '<details class="sbx pcalcw" data-sbp="'+esc(plat)+'"><summary>🌡️ Τιμές αισθητηρίου – μέτρησέ το εδώ</summary>'+
+  var it0 = sl.L[pick][1], r0 = rAt(it0, 25);
+  return '<details class="sbx pcalcw" open data-sbp="'+esc(plat)+'"><summary>🌡️ Τιμές αισθητηρίου – μέτρησέ το εδώ</summary>'+
     '<select class="sbv" data-f="s">'+sl.L.map(function(x,i){ return '<option value="'+i+'"'+(i===pick?' selected':'')+'>'+esc(x[0])+'</option>'; }).join("")+'</select>'+
     '<div class="row2"><label>Θερμοκρασία °C<input class="sbv" data-f="t" inputmode="decimal" value="25"></label><label>Μέτρησα kΩ<input class="sbv" data-f="m" inputmode="decimal" placeholder="π.χ. 9,8"></label></div>'+
-    '<div class="sbo"></div>'+(sl.d?'<div class="small">ℹ️ '+esc(sl.d.note)+'<br>Πηγή: '+esc(sl.d.src)+'</div>':'<div class="small">ℹ️ Δεν έχω επιβεβαιωμένο πίνακα για αυτό το εργοστάσιο – τυπικές καμπύλες NTC. Η τιμή στους 25°C συχνά είναι γραμμένη στο αισθητήριο ή στο service manual.</div>')+'</details>';
+    '<div class="sbo"><div class="pexp">Στους 25°C: <b>'+fmtk(r0)+' kΩ</b> <span class="small">(όρια '+fmtk(r0*(1-it0.tol/100))+' – '+fmtk(r0*(1+it0.tol/100))+' · '+(it0.ok?'από πίνακα manual':'≈ τυπική τιμή')+') – γράψε τι μέτρησες</span></div></div>'+(sl.d?'<div class="small">ℹ️ '+esc(sl.d.note)+'<br>Πηγή: '+esc(sl.d.src)+'</div>':'<div class="small">ℹ️ Δεν έχω επιβεβαιωμένο πίνακα για αυτό το εργοστάσιο – τυπικές καμπύλες NTC. Η τιμή στους 25°C συχνά είναι γραμμένη στο αισθητήριο ή στο service manual.</div>')+'</details>';
 }
 function sbCalc(box){
   var sl = sensList2(box.getAttribute("data-sbp")), q = function(f){ return box.querySelector('[data-f="'+f+'"]'); };

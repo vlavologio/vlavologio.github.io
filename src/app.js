@@ -22,6 +22,7 @@ var PLAT = {
   tcl:     {name:"TCL",     split:["tcl_split"]},
   kerosun: {name:"Kerosun", split:["kerosun_split"]},
   omnys:   {name:"Omnys", split:["omnys_litepro","omnys_wnx"]},
+  delonghi:{name:"De'Longhi", split:["delonghi_split","delonghi_pinguino","gree_split"]},
   zanussi: {name:"Zanussi (σειρά ZS…V70)", split:["zanussi_zs"]},
   daikin:  {name:"Daikin",  split:["daikin_split"], hp:["daikin_altherma"], vrf:["daikin_vrv"], vrfhr:["hr_daikin","daikin_vrv"]},
   me:      {name:"Mitsubishi Electric", split:["me_split"], hp:["me_ecodan","me_split"], vrf:["me_citymulti"], vrfhr:["hr_me","me_citymulti"]},
@@ -106,6 +107,7 @@ var BRANDS = [
   {n:"Coolstar", cands:GENERIC},
   {n:"United", cands:GENERIC},
   {n:"Intercool", cands:GENERIC},
+  {n:"De'Longhi", oem:"ιταλική εταιρία (Treviso)· τα split της (PLS/PLSI) έχουν τον ίδιο πίνακα κωδικών E1–E9/F1–F5 με τη Gree", own:"delonghi", hint:"Δύο επίσημοι πίνακες De'Longhi: split (PLS/PLSI – οι E είναι μόνο στα DC Inverter) και φορητά Pinguino (Lt, Lh, HL, PF, FI, F2, CF, LE). Ο πίνακας της Gree μπαίνει τρίτος, επειδή οι κωδικοί των split ταυτίζονται."},
   {n:"Omnys", oem:"ελληνική μάρκα της Westnet Distribution Α.Ε. – το εργοστάσιο δεν αναφέρεται στα επίσημα έγγραφα· έχει όμως δικά της επίσημα εγχειρίδια με κωδικούς", own:"omnys", hint:"Δύο επίσημοι πίνακες: Lite Pro (WNC-..R26) με κωδικούς F1–FH από το εγχειρίδιο τοποθέτησης/επισκευής, και WNX-M22 / WNS-R23 με E1, E2, E6 από το εγχειρίδιο χρήσης. Δες το μοντέλο στο ταμπελάκι."},
   {n:"Xiaomi", fac:"Xiaomi – δικό της εργοστάσιο κλιματιστικών στη Wuhan από τον Οκτώβριο 2025· παλαιότερα μοντέλα από OEM", cands:GENERIC},
   {n:"Beko", fac:"Arçelik/Beko – κλιματιστικά από το εργοστάσιο Arçelik-LG Klima (Τουρκία, κοινοπραξία με LG)", cands:GENERIC},
@@ -138,7 +140,7 @@ var ALIAS = {
  "Inventor":["ινβεντορ","ινβέντορ","inventor"], "Kerosun":["κεροσαν","κεροσάν","kero sun","kero-sun","κερο σαν"], "Aufit":["αουφιτ","άουφιτ","aufit"], "Argo":["αργκο","άργκο","αργο","άργο"], "Nobu":["νομπου","νόμπου","νομπού"], "Wellio":["γουελιο","γουέλιο"], "CHiQ":["τσικ","σικιου","changhong","τσανγκχονγκ"], "Sang":["σανγκ","σανκ"], "Toyotomi":["τογιοτομι","τογιοτόμι"], "Ballu":["μπαλου","μπάλου","μπαλλου"], "Dantex":["νταντεξ","ντάντεξ"], "Kentatsu":["κεντατσου","κεντάτσου"], "Lessar":["λεσσαρ","λεσαρ","λέσαρ"], "Neoclima":["νεοκλιμα","νεοκλίμα"], "Aeronik":["αερονικ","αέρονικ"], "Akvilon":["ακβιλον","ακουιλον"], "Pioneer":["πιονιερ","παϊονίρ","παιονιρ"], "JAX":["τζαξ","τζακς"], "General Climate":["τζενεραλ κλαιμετ","general clima"], "Green":["γκριν","γκρην"], "Quattroclima":["κουατροκλιμα","κουάτροκλιμα"], "Zanussi":["ζανουσι","ζανούσι","τζανουσι"], "Electrolux":["ηλεκτρολουξ","ελεκτρολουξ","ηλεκτρολούξ"], "Hyundai":["χιουνταϊ","χιουνται","χουνταϊ","χιούνταϊ","hiundai"], "Airwell":["εαργουελ","έαργουελ","ερουελ","airwel","αιργουελ"], "MDV":["εμντιβι","μντβ","μιντεα mdv"], "Makito":["μακιτο","μακίτο","makitto","μακιτω"], "Qualitair":["κουαλιτερ","κουάλιτερ","κουαλιταιρ","qualiter","κοβαλιτερ"], "Sendo":["σεντο","σέντο"], "Nexi (by Sendo)":["νεξι","νέξι"],
  "Juro-Pro":["τζουρο","τζούρο","τζουρο προ","juro"], "Morris":["μορις","μόρις"], "Tesla":["τεσλα","τέσλα"], "Pitsos":["πιτσος","πίτσος"], "Equation":["εκουεισιον","equation"],
  "F&U":["εφ εντ γιου","fu"], "Eurolamp":["ευρολαμπ","γιουρολαμπ"], "Primo":["πριμο","πρίμο"], "Philco":["φιλκο","φίλκο"], "Arielli":["αριελι","αριέλι"], "Finlux":["φινλουξ"],
- "Nuvelle":["νουβελ"], "Miyato":["μιγιατο","μιγιάτο"], "Coolstar":["κουλσταρ"], "United":["γιουνάιτεντ","γιουναιτεντ"], "Intercool":["ιντερκουλ"], "Omnys":["ομνις"],
+ "Nuvelle":["νουβελ"], "Miyato":["μιγιατο","μιγιάτο"], "Coolstar":["κουλσταρ"], "United":["γιουνάιτεντ","γιουναιτεντ"], "Intercool":["ιντερκουλ"], "Omnys":["ομνις"], "De'Longhi":["ντελονγκι","ντελόνγκι","ντελονγκη","delonghi","de longhi","pinguino","πινγκουινο"],
  "Xiaomi":["σιαομι","σιαόμι","ξιαομι"], "Beko":["μπεκο","μπέκο"], "Sharp":["σαρπ","σάρπ"], "Olimpia Splendid":["ολυμπια","ολίμπια","ολυμπια σπλεντιντ","ολιμπια σπλεντιντ"], "Crown":["κραουν"], "Eskimo":["εσκιμο","εσκιμώ"],
  "Izumi":["ιζουμι"], "Kumo":["κουμο"], "Telco":["τελκο"], "Winson":["γουινσον"]
 };

@@ -1003,7 +1003,7 @@ function balance(vals, range, unit){
   if(mn<=0.05 && !(range && range[1]<1)) return V('bad','❌ Μία τιμή ~0'+u+' → βραχυκύκλωμα.');
   if(mx>=1e6) return V('bad','❌ Μία τιμή είναι OL/άπειρο → κομμένη περιέλιξη.');
   if(mx/mn>1.1) return V('bad','❌ Οι τιμές διαφέρουν πάνω από 10% ('+mn+'–'+mx+u+') → χαλασμένη περιέλιξη.');
-  if(range && (mn<range[0]*0.9 || mx>range[1]*1.1)) return V('mid','⚠️ Ίσες μεταξύ τους, αλλά έξω από το '+range[0]+'–'+range[1]+u+'. Ξαναμέτρα (αφαίρεσε την αντίσταση των ακροδεκτών, σωστή θέση πολύμετρου).');
+  if(range && (mn<range[0]*0.9 || mx>range[1]*1.1)) return V('mid','⚠️ Ίσες μεταξύ τους, αλλά έξω από το '+range[0]+'–'+range[1]+u+'. Ξαναμέτρα (αφαίρεσε την αντίσταση των ακροδεκτών, σωστή θέση πολυμέτρου).');
   return V('good','✅ Εντάξει: ίσες μεταξύ τους'+(range?' και μέσα στο '+range[0]+'–'+range[1]+u:'')+'.');
 }
 var MEAS = {
@@ -1121,7 +1121,7 @@ function measUpdate(){
 document.addEventListener("input", function(e){ if(e.target.classList && e.target.classList.contains("mv")) measUpdate(); });
 document.addEventListener("change", function(e){ if(e.target.classList && e.target.classList.contains("mv")) measUpdate(); });
 
-// ===== Συμπτώματα & οδηγός πολύμετρου =====
+// ===== Συμπτώματα & οδηγός πολυμέτρου =====
 function mmGuide(open){
   return '<details class="mmg"'+(open?' open':'')+'><summary>'+epic('📘 Πρώτη φορά με πολύμετρο; Διάβασε εδώ (1 λεπτό)')+'</summary>'+MMGUIDE.map(function(g){ return '<div class="psec"><div class="pst">'+esc(g[0])+'</div><div class="psb">'+esc(g[1])+'</div></div>'; }).join("")+'</details>';
 }

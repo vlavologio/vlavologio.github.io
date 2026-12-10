@@ -524,11 +524,11 @@ function renderOem(){
     myMap.forEach(function(m){ if(m.brand===b.n && v && v.indexOf(m.prefix)===0 && (!hit || m.prefix.length>hit.prefix.length)) hit=m; });
     if(hit && cs.indexOf(hit.oem)>=0){ S.oem = hit.oem; $("mapMsg").textContent = "Βρέθηκε στις αντιστοιχίες σου: "+hit.prefix+"… = "+PLAT[hit.oem].name; markChips(); renderCtx(); renderResults(); persist(); return; }
     var d = detectOem(b, v);
-    if(d && cs.indexOf(d.o)>=0){ S.oem = d.o; $("mapMsg").innerHTML = '<span class="det">🔎 Εργοστάσιο: <b>'+esc(PLAT[d.o].name)+'</b></span> – '+esc(d.w); markChips(); renderCtx(); renderResults(); persist(); }
+    if(d && cs.indexOf(d.o)>=0){ S.oem = d.o; $("mapMsg").innerHTML = oemFound(PLAT[d.o].name, d.w); markChips(); renderCtx(); renderResults(); persist(); }
     else if(d && !d.o){ $("mapMsg").innerHTML = 'ℹ️ '+esc(d.w); }
     else if(d && PLAT[d.o] && PLAT[d.o][S.cat]){ $("mapMsg").innerHTML = '<span class="det">🔎 Μοιάζει με '+esc(PLAT[d.o].name)+'</span> – '+esc(d.w)+' (δεν είναι στα συνήθη εργοστάσια της '+esc(b.n)+' σε αυτή την κατηγορία – έλεγξε το ταμπελάκι).'; }
     else if(!d && v.length>=4 && (function(){ var any = OEMRX.filter(function(r){ return r.o && r.re.test(v); })[0]; if(!any) return false;
-      if(cs.indexOf(any.o)>=0){ S.oem = any.o; $("mapMsg").innerHTML = '<span class="det">🔎 Εργοστάσιο: <b>'+esc(PLAT[any.o].name)+'</b></span> – '+esc(any.w); markChips(); renderCtx(); renderResults(); persist(); }
+      if(cs.indexOf(any.o)>=0){ S.oem = any.o; $("mapMsg").innerHTML = oemFound(PLAT[any.o].name, any.w); markChips(); renderCtx(); renderResults(); persist(); }
       else $("mapMsg").innerHTML = '<span class="det">🔎 Η ονομασία μοιάζει με '+esc(PLAT[any.o]?PLAT[any.o].name:any.o)+'</span> – '+esc(any.w)+' Έλεγξε το ταμπελάκι.';
       return true; })()){}
     else $("mapMsg").textContent = v.length>=4 ? "Δεν αναγνωρίστηκε το εργοστάσιο από το μοντέλο – διάλεξέ το παρακάτω ή δες «Πώς βρίσκω το εργοστάσιο»." : "";
@@ -545,6 +545,7 @@ function renderOem(){
     $("mapMsg").textContent = "Αποθηκεύτηκε: "+b.n+" "+pre+"… = "+PLAT[S.oem].name+" (μόνο σε αυτή τη συσκευή).";
   });  if(mi.value && !S._detLock){ S._detLock=1; try{ mi.dispatchEvent(new Event("input")); }catch(e){} S._detLock=0; }
 }
+function oemFound(n, w){ return '<div class="oemhit"><div class="oemh1">🏭 Εργοστάσιο: <b>'+esc(n)+'</b></div><div class="small">'+esc(w||'')+'</div><div class="small">✔ Οι κωδικοί παρακάτω είναι πλέον αυτού του εργοστασίου.</div></div>'; }
 function markChips(){ var cs=$("oembox").querySelectorAll(".chip"); for(var i=0;i<cs.length;i++){ cs[i].classList.toggle("on", cs[i].getAttribute("data-o")===S.oem); } if(typeof svcUpd==="function") svcUpd(); }
 
 function procBox(c, plat){

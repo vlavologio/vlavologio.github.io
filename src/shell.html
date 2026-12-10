@@ -13,7 +13,14 @@
 <meta name="theme-color" content="#0B1521">
 <title>CheckAir – Βλάβες & εργαλεία κλιματισμού</title>
 <style>@font-face{font-family:"Commissioner";font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/commissioner-greek.woff2) format("woff2");unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
-@font-face{font-family:"Commissioner";font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/commissioner-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
+@font-face{font-family:"Commissioner";font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/commissioner-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}.segov{position:fixed;inset:0;z-index:16500;background:rgba(6,14,24,.7);display:none;align-items:center;justify-content:center;padding:12px}
+.segbox{background:var(--bg);box-shadow:0 20px 50px rgba(0,0,0,.4);color:var(--text);border-radius:16px;padding:12px;max-width:560px;width:100%;max-height:92vh;overflow:auto}
+.segwrap{position:relative;margin:8px 0;touch-action:none;line-height:0;overflow:hidden;border-radius:10px}.segwrap canvas{max-width:100%;border-radius:10px}
+#segrect{position:absolute;display:none;border:3px solid #E5372C;border-radius:6px;box-shadow:0 0 0 9999px rgba(0,0,0,.25);pointer-events:none}
+#qcam{background:none;border:0;font-size:20px;padding:0 6px;cursor:pointer;line-height:1}
+.ptab{width:100%;border-collapse:collapse;font-size:14px}.ptab td,.ptab th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}.ptab tr.hl td{background:rgba(229,55,44,.12)}
+.svcol{margin:6px 0 6px 18px;padding:0}.svcol li{margin:4px 0;line-height:1.4}
+</style>
 <style>
 :root{--bg:#0F1B25;--bg2:#0C161F;--card:#162532;--card2:#1C2E3D;--card3:#223748;--line:#28404F;--line2:#35505F;--text:#E8EEF2;--text2:#C3D0DA;--muted:#8FA2B1;--acc:#5AA2F0;--acc2:#3F8BE0;--accbg:rgba(90,162,240,.13);--acctx:#CFE4FC;--onacc:#06192C;--warn:#F2C230;--warnbg:rgba(242,194,48,.11);--warntx:#F8E2A0;--ok:#3FC98A;--okbg:rgba(63,201,138,.12);--oktx:#B5EED3;--bad:#FF5A67;--badbg:rgba(255,90,103,.12);--badtx:#FFD0D4;--lo:#5AA2F0;--hi:#FF5A67;--mid:#F2C230;--sh:0 1px 0 rgba(0,0,0,.25),0 6px 18px -8px rgba(0,0,0,.45);--r:16px;--disp:#081217;--dispx:#7FE7FF;--dispg:rgba(127,231,255,.45)}
 :root[data-theme=light]{--bg:#E4E9ED;--bg2:#DCE2E7;--card:#FFFFFF;--card2:#F2F5F7;--card3:#E8EDF1;--line:#D1D9DF;--line2:#B9C4CD;--text:#13232F;--text2:#2C3E4C;--muted:#5B6B78;--acc:#1E5AA8;--acc2:#17478A;--accbg:rgba(30,90,168,.09);--acctx:#163F78;--onacc:#fff;--warn:#A86F00;--warnbg:rgba(224,161,0,.13);--warntx:#5E3F00;--ok:#1F8A5B;--okbg:rgba(31,138,91,.11);--oktx:#135A3B;--bad:#C8283A;--badbg:rgba(200,40,58,.09);--badtx:#7A1220;--lo:#1E5AA8;--hi:#C8283A;--mid:#E0A100;--sh:0 1px 0 rgba(19,35,47,.04),0 2px 10px -4px rgba(19,35,47,.10)}
@@ -850,6 +857,7 @@ header{backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate
     <div class="srcbox" id="srcbox"><button data-s="in"><i><svg class="ic"><use href="#i-code"/></svg></i>Κωδικός</button><button data-s="led"><i><svg class="ic"><use href="#i-led"/></svg></i>Λυχνίες εσωτ.</button><button data-s="out"><i><svg class="ic"><use href="#i-board"/></svg></i>Πλακέτα εξωτ.</button><button data-s="sym"><i><svg class="ic"><use href="#i-steth"/></svg></i>Συμπτώματα</button><button data-s="parts"><i><svg class="ic"><use href="#i-book"/></svg></i>Γνώσεις</button></div>
     <div class="sbox">
       <span id="qpre" aria-hidden="true" hidden>CH</span><input id="q" placeholder="Κωδικός βλάβης ή λέξη" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="search">
+      <button id="qcam" aria-label="Φωτογράφισε τον κωδικό στην οθόνη" title="Φωτογράφισε τον κωδικό">📷</button><input type="file" id="qcamf" accept="image/*" capture="environment" hidden>
       <button id="clr" aria-label="Καθαρισμός">✕</button>
     </div>
     <div class="recent" id="recent"></div>

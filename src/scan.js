@@ -911,7 +911,7 @@ function fgBookHtml(){
       '<div><b>'+lab[st]+'</b>'+(u.m?' · κάθε '+u.m+' μήνες · '+(u.nolast?'δεν έχει καταγραφεί έλεγχος':'επόμενος: <b>'+esc(new Date(u.next).toLocaleDateString("el-GR"))+'</b>'):'')+'</div>'+
       '<div class="small">Επισκέψεις: '+u.ev.length+(add?' · σύνολο προσθηκών '+hfx(add,2)+' kg':'')+(rec?' · ανακτήσεις '+hfx(rec,2)+' kg':'')+'</div></div>';
   }).join("");
-  return h+'<div class="scbtns" style="margin-top:10px"><button class="mini" id="fgcsv">⬇️ Βιβλίο F‑gas (CSV για Excel)</button></div>';
+  return h+'<div class="scbtns" style="margin-top:10px"><button class="mini" id="fgcsv">⬇️ Βιβλίο F‑gas (CSV για Excel)</button><button class="mini" id="fgpdf">📄 Βιβλίο F‑gas σε PDF</button></div><div class="small" id="fgpdfmsg"></div>';
 }
 function fgCsv(){
   var q = function(v){ v = String(v==null?"":v); return /[;"\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };

@@ -28,6 +28,7 @@ function mtHtml(){
   var lab = {late:"🔔 Ώρα για συντήρηση", soon:"⏰ Μέσα στον μήνα", ok:"✅ Αργότερα"};
   var h = '<div class="small" style="margin:6px 0 10px">Εδώ εμφανίζονται <b>μόνο</b> οι πελάτες που δέχτηκαν υπενθύμιση. Το ενεργοποιείς στην επίσκεψη: «🔔 Υπενθύμιση συντήρησης». Τα στοιχεία μένουν μόνο σε αυτό το κινητό.</div>';
   if(!U.length) return h+'<div class="empty"><span class="big">🔔</span>Κανένας πελάτης με υπενθύμιση ακόμα.<br>Άνοιξε ή κάνε μια επίσκεψη και τσέκαρε «🔔 Υπενθύμιση συντήρησης».</div>';
+  h += '<div class="scbtns" style="margin:0 0 10px"><button class="mini" id="mtics">📅 Όλες οι συντηρήσεις στο ημερολόγιο (.ics, επαναλαμβανόμενες)</button></div>';
   return h + U.map(function(u){
     var st = mtState(u), x = u.h, tel = mtTel(x.tel), msg = encodeURIComponent(mtMsg(u)), ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
     return '<div class="mtc"><div><b>'+esc(x.cust||"—")+'</b> · <span class="small">'+lab[st]+'</span></div>'+

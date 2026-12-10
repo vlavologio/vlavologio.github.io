@@ -18,7 +18,7 @@ var PLAT = {
   inv_gree:{name:"Inventor (τύπου Gree)", split:["inventor_evi","gree_split"]},
   inv_mc:  {name:"Inventor Mini Chiller", hp:["inventor_minichiller"]},
   hisense: {name:"Hisense", split:["hisense_split"], hp:["hisense_hitherma"], vrf:["hisense_vrf","hitachi_all"], vrfhr:["hisense_vrf","hitachi_all"]},
-  haier:   {name:"Haier",   split:["haier_split"], hp:["haier_hp"]},
+  haier:   {name:"Haier",   split:["haier_split"], hp:["haier_hp"], vrf:["haier_mrv"], vrfhr:["haier_mrv"]},
   tcl:     {name:"TCL",     split:["tcl_split"]},
   kerosun: {name:"Kerosun", split:["kerosun_split"]},
   omnys:   {name:"Omnys", split:["omnys_litepro","omnys_wnx"]},
@@ -1327,7 +1327,7 @@ function renderParts(){
     if(MEAS[S.part]) measUpdate();
     return;
   }
-  var TOOL_SUB = {pipe:["Σωληνόγραμμα VRF","διατομές, κιτ, φρέον – κατά manual"], duct:["Κανάλια καναλάτου","διάμετροι, στόμια, θόρυβος dB(A)"], pres:["Πιέσεις φρέον","υπερθέρμανση / υπόψυξη"], pt:["Πίνακας P/T","στοιχεία ψυκτικών"], charge:["Επιπλέον φρέον","για μακριές σωληνώσεις"], fgas:["F-gas","πόσο συχνά έλεγχος διαρροής"], air:["Αέρας","ΔT & σημείο δρόσου"], conv:["Μετατροπές","bar/psi · °C/°F · BTU/kW"], inst:["Σωλήνες & καλώδια","ανά μοντέλο"]};
+  var TOOL_SUB = {ntc:["Τιμές αισθητηρίων","kΩ ανά °C, ανά μάρκα"], svc:["Ιστορικό βλαβών","κρυφά μενού τηλεχειριστηρίου"], oem:["Ποιο εργοστάσιο;","μοντέλο → OEM"], btu:["Πόσα BTU;","μέγεθος για τον χώρο"], flam:["R32 / R290","ελάχιστο εμβαδόν, ασφάλεια"], steps:["Κενό · άζωτο · R22","οδηγοί με βίντεο"], pipe:["Σωληνόγραμμα VRF","διατομές, κιτ, φρέον – κατά manual"], duct:["Κανάλια καναλάτου","διάμετροι, στόμια, θόρυβος dB(A)"], pres:["Πιέσεις φρέον","υπερθέρμανση / υπόψυξη"], pt:["Πίνακας P/T","στοιχεία ψυκτικών"], charge:["Επιπλέον φρέον","για μακριές σωληνώσεις"], fgas:["F-gas","πόσο συχνά έλεγχος διαρροής"], air:["Αέρας","ΔT & σημείο δρόσου"], conv:["Μετατροπές","bar/psi · °C/°F · BTU/kW"], inst:["Σωλήνες & καλώδια","ανά μοντέλο"]};
   var pcb = function(p){ return '<button class="pc'+(S.part===p.id?' on':'')+'" data-pc="'+p.id+'">'+(mini(p.id,'pcm')||p.icon)+' '+esc(p.name)+'</button>'; };
   var isTool = function(p){ return typeof TOOL_IDS!=="undefined" && TOOL_IDS.indexOf(p.id)>=0; };
   var cp0 = partById(S.part); if(cp0) S.pmode = isTool(cp0) ? "tools" : "kb";
@@ -1365,6 +1365,7 @@ function renderParts(){
     if(P.id==="air") h += airForm();
     if(P.id==="pipe") h += pipeForm();
     if(P.id==="duct") h += ductForm();
+    if(P.form) h += P.form();
     if(P.id==="sensor"){
       var sl = sensList(), spk = sensPick(sl.L);
       h += '<div class="pcalcw"><div class="lbl">🧮 Υπολογιστής αισθητηρίου</div>'+
@@ -1395,6 +1396,7 @@ function renderParts(){
   if(P && P.id==="pipe"){ pipeCalc(); pAct(); }
   if(P && P.id==="duct") ductCalc();
   if(P && P.id==="inst") instCalc();
+  if(P && P.calc) P.calc();
 }
 var fmT=null;
 document.addEventListener("input", function(e){

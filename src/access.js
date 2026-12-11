@@ -4,9 +4,12 @@
 // Μετά πληρώνει με IRIS/κατάθεση και ο ιδιοκτήτης αλλάζει τη «Λήξη» στο φύλλο.
 var ACC_ALL = true;
 var ACC_TRIAL = false;
-// Κοινός κωδικός για όλους (χωρίς όνομα χρήστη). Για να κόψεις την πρόσβαση: άλλαξε τον κωδικό εδώ και ανέβασε – όσοι είχαν τον παλιό ξαναρωτιούνται.
-var ACC_SHARED = "123412345";
-function accNorm(x){ return String(x||"").replace(/\s+/g,"").toUpperCase().replace(/[ΑΆ]/g,"A").replace(/Β/g,"B").replace(/Ε/g,"E").replace(/Ζ/g,"Z").replace(/Η/g,"H").replace(/Ι/g,"I").replace(/Κ/g,"K").replace(/Μ/g,"M").replace(/Ν/g,"N").replace(/Ο/g,"O").replace(/Ρ/g,"P").replace(/Τ/g,"T").replace(/Υ/g,"Y").replace(/Χ/g,"X"); }   // αυτόματη δοκιμή 14 ημερών: κλειστή – κωδικούς δίνει μόνο ο ιδιοκτήτης
+// Κοινός κωδικός για όλους (χωρίς όνομα χρήστη). Εδώ μένει μόνο το «αποτύπωμα» (hash) του κωδικού, όχι ο ίδιος.
+// Για να κόψεις την πρόσβαση: νέο hash με accHash("νέος κωδικός") και ανέβασμα – όσοι είχαν τον παλιό ξαναρωτιούνται.
+var ACC_SHARED = "fabccdae";
+function accHash(x){ var h = 0x811c9dc5, s = unescape(encodeURIComponent("checkair|"+accNorm(x))); for(var i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ("0000000"+h.toString(16)).slice(-8); }
+function accSharedOk(c){ return !!c && (c===ACC_SHARED || accHash(c)===ACC_SHARED); }
+function accNorm(x){ return String(x||"").replace(/[\s\-–.·_]+/g,"").toUpperCase().replace(/[ΑΆ]/g,"A").replace(/Β/g,"B").replace(/Ε/g,"E").replace(/Ζ/g,"Z").replace(/Η/g,"H").replace(/Ι/g,"I").replace(/Κ/g,"K").replace(/Μ/g,"M").replace(/Ν/g,"N").replace(/Ο/g,"O").replace(/Ρ/g,"P").replace(/Τ/g,"T").replace(/Υ/g,"Y").replace(/Χ/g,"X"); }   // αυτόματη δοκιμή 14 ημερών: κλειστή – κωδικούς δίνει μόνο ο ιδιοκτήτης
 var ACC_STORE = (function(){ try{ var m = /[?&]src=(twa|ios|android)/.exec(location.search); if(m) localStorage.setItem("vl_store", m[1]); return !!localStorage.getItem("vl_store"); }catch(e){ return false; } })();
 var ACC_ON = ACC_ALL || ACC_STORE;
 var ACC_RECHECK = 864e5, ACC_GRACE = 30*864e5;
@@ -35,7 +38,7 @@ function accDate(s){ if(!s) return ""; var p = s.split("-"); return p[2]+"/"+p[1
 function accNeeded(){
   if(!ACC_ON || (navigator.webdriver && !window.__accTest)) return false;
   var a = accGet();
-  if(ACC_SHARED) return !(a && a.shared && accNorm(a.c)===accNorm(ACC_SHARED));
+  if(ACC_SHARED) return !(a && a.shared && accSharedOk(a.c));
   if(!a || !a.u) return true;
   if(accExpired(a)) return true;
   return !a.at;   // ο κωδικός μπαίνει μία φορά· ξαναζητείται μόνο αν ο ημερήσιος έλεγχος πει ότι έληξε ή απενεργοποιήθηκε (τότε at = 0)
@@ -104,6 +107,7 @@ function accShow(mode){
   var d = document.createElement("div"); d.id = "accask"; d.className = "taov";
   d.innerHTML = '<div class="tabox card" role="dialog" aria-modal="true" aria-labelledby="acch">'+body+'</div>';
   document.body.appendChild(d);
+  setTimeout(function(){ var f = d.querySelector("input"); if(f && !f.value) try{ f.focus({preventScroll:true}); }catch(x){} }, 350);
 }
 function accDone(){ var d = document.getElementById("accask"); if(d) d.remove(); accBar(); setTimeout(techAskShow, 250); }
 
@@ -169,7 +173,7 @@ document.addEventListener("click", function(e){
   }
   if(ACC_SHARED && b.id==="ac_ok"){
     var sc = (document.getElementById("ac_c")||{}).value||"";
-    if(accNorm(sc)===accNorm(ACC_SHARED)){ accSet({u:"", c:accNorm(sc), shared:1, at:Date.now()}); accDone(); }
+    if(accHash(sc)===ACC_SHARED){ accSet({u:"", c:ACC_SHARED, shared:1, at:Date.now()}); accDone(); }
     else if(m) m.textContent = sc.trim() ? "Λάθος κωδικός. Έλεγξε τους αριθμούς." : "Γράψε τον κωδικό.";
     return;
   }

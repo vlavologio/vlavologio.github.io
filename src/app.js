@@ -215,6 +215,7 @@ function brandMatches(q){
   return out.slice(0,8).map(function(x){return x.b;});
 }
 
+var NOOFF = ["Sendo","Nexi (by Sendo)","Equation","Primo","Philco","Finlux","Miyato","Coolstar","United","Intercool","Crown","Eskimo","Izumi","Kumo","Telco","Winson","Makito","Qualitair","Sang","CHiQ","Hyundai","Juro-Pro","Morris"];
 var OEM_TIP = "Πώς βρίσκω το εργοστάσιο: στο ταμπελάκι της εξωτερικής κοίτα «Manufacturer / Made by / Κατασκευαστής»: «Ningbo AUX» = AUX, «GD Midea» ή «Midea» = Midea, «Gree Electric Appliances (Zhuhai)» = Gree, «TCL» = TCL, «Hisense» = Hisense, «Haier/Qingdao Haier» = Haier. Βοηθάει και η πλακέτα (λογότυπο/κωδικός), και ο τύπος κωδικού: τετραψήφιοι EH/EL/EC/PC = Midea.";
 
 // ===== Αυτόματη αναγνώριση εργοστασίου από το μοντέλο =====
@@ -518,6 +519,7 @@ function renderOem(){
   var mine = myMap.filter(function(m){return m.brand===b.n;});
   box.innerHTML =
     manLinks(b)+(b.fac?'<div class="hint">🏭 '+esc(b.fac)+'.</div>':'')+(typeof UNOFFNOTE!=="undefined" && UNOFFNOTE[b.n]?'<div class="unoffw">⚠️ <b>Επίσημες και ανεπίσημες πηγές:</b> '+esc(UNOFFNOTE[b.n])+'</div>':'')+(b.hint?'<div class="hint">'+esc(b.hint)+'</div>':'<div class="hint">Η '+esc(b.n)+' δεν έχει δικό της εργοστάσιο. Διάλεξε εργοστάσιο ή άφησε «Σύγκριση» για να δεις τι σημαίνει ο κωδικός σε κάθε πιθανό εργοστάσιο.</div>')+
+    (NOOFF.indexOf(b.n)>=0 ? '<div class="pver" style="border-color:var(--acc)">🔎 <b>Η '+esc(b.n)+' δεν έχει δημοσιευμένο επίσημο βλαβολόγιο.</b> Κάθε μοντέλο είναι φτιαγμένο από κάποιο από τα μεγάλα εργοστάσια – βρες ποιο (μοντέλο, τηλεχειριστήριο, συμπιεστής ή πλακέτα παρακάτω) και θα δεις τον επίσημο πίνακα εκείνου του εργοστασίου. Όταν το βρεις, πάτα «Αποθήκευση» – και στείλε το μας για να το έχουν όλοι.</div>' : '')+
     '<label class="lbl step"><b>3</b> Μοντέλο (από το ταμπελάκι)</label>'+
     '<div class="row2"><input id="model" placeholder="μοντέλο εξωτερικής ή εσωτερικής – π.χ. V5MFO32-60" autocapitalize="characters" spellcheck="false"><button id="saveMap" class="mini">Αποθήκευση</button></div>'+
     '<label class="platecta sm"><span class="pcic">📷</span><span><b>Φωτογραφία ταμπέλας</b><small>Διαβάζω το μοντέλο και βρίσκω το εργοστάσιο</small></span><input type="file" accept="image/*" capture="environment" class="plin" hidden></label>'+
@@ -555,7 +557,8 @@ function renderOem(){
     myMap.push({brand:b.n, prefix:pre, oem:S.oem});
     LS.set("vl_mymap", myMap);
     renderOem();
-    $("mapMsg").textContent = "Αποθηκεύτηκε: "+b.n+" "+pre+"… = "+PLAT[S.oem].name+" (μόνο σε αυτή τη συσκευή).";
+    $("mapMsg").innerHTML = esc("Αποθηκεύτηκε: "+b.n+" "+pre+"… = "+PLAT[S.oem].name+" (μόνο σε αυτή τη συσκευή).")+' <button class="mini" id="sendMap" style="margin-top:6px;white-space:normal;height:auto;min-height:36px;text-align:left">📨 Στείλε την αντιστοίχιση – να μπει για όλους</button>';
+    var sm = $("sendMap"); if(sm) sm.addEventListener("click", function(){ if(typeof repOpen==="function") repOpen("", "", {kind:"Λείπει μάρκα / μοντέλο / κωδικός"}); setTimeout(function(){ var t=$("reptxt"); if(t && !t.value){ t.value="Αντιστοίχιση μοντέλου – εργοστασίου\nΜάρκα: "+b.n+"\nΜοντέλο: "+v+"\nΕργοστάσιο που ταιριάζει: "+PLAT[S.oem].name+"\nΠώς το βρήκα (ταμπελάκι / τηλεχειριστήριο / συμπιεστής / πλακέτα / κωδικός): "; } }, 60); });
   });  if(mi.value && !S._detLock){ S._detLock=1; try{ mi.dispatchEvent(new Event("input")); }catch(e){} S._detLock=0; }
 }
 function oemFound(n, w){ return '<div class="oemhit"><div class="oemh1">🏭 Εργοστάσιο: <b>'+esc(n)+'</b></div><div class="small">'+esc(w||'')+'</div><div class="small">✔ Οι κωδικοί παρακάτω είναι πλέον αυτού του εργοστασίου.</div></div>'; }
@@ -1464,7 +1467,7 @@ document.addEventListener("click", function(e){
   if(el.id==="chgBrand"){ S.bedit=true; renderBrands(); renderCats(); $("oembox").style.display="none"; setTimeout(function(){ $("bq").value=""; $("bq").focus(); },30); return; }
   if(el.id==="theme"){ var th=["auto","light","dark"], i=th.indexOf(LS.get("vl_theme","auto")); setTheme(th[(i+1)%3]); return; }
   if(el.hasAttribute("data-c")){ S.cat = el.getAttribute("data-c"); S.oem=null; S.catOpen=false; renderAll(); setTimeout(function(){ var m=$("model"); if(m && !m.value) m.focus(); else $("q").focus(); },50); return; }
-  if(el.hasAttribute("data-b")){ S.brand = el.getAttribute("data-b"); S.bedit=false; S.fw={plate:"",rc:"",comp:"",pcb:"",ser:S.qpend||""}; S.fwOpen=!!S.qpend; S.qpend=""; S.catOpen=true; S.oem=null; S.model=""; S.ledv={}; $("bsug").innerHTML=""; $("brandsWrap").classList.remove("open"); $("bq").blur(); renderAll(); setTimeout(function(){ var c=$("catwrap"); if(c) window.scrollTo({top:c.getBoundingClientRect().top+window.scrollY-10,behavior:"smooth"}); },50); return; }
+  if(el.hasAttribute("data-b")){ S.brand = el.getAttribute("data-b"); S.bedit=false; S.fw={plate:"",rc:"",comp:"",pcb:"",ser:S.qpend||""}; S.fwOpen=!!S.qpend || NOOFF.indexOf(S.brand)>=0; S.qpend=""; S.catOpen=true; S.oem=null; S.model=""; S.ledv={}; $("bsug").innerHTML=""; $("brandsWrap").classList.remove("open"); $("bq").blur(); renderAll(); setTimeout(function(){ var c=$("catwrap"); if(c) window.scrollTo({top:c.getBoundingClientRect().top+window.scrollY-10,behavior:"smooth"}); },50); return; }
   if(el.hasAttribute("data-o")){ S.oem = el.getAttribute("data-o"); markChips(); renderCtx(); renderResults(); persist(); return; }
   if(el.hasAttribute("data-del")){ var b=brandObj(), p=el.getAttribute("data-del"); myMap = myMap.filter(function(m){return !(m.brand===b.n && m.prefix===p);}); LS.set("vl_mymap",myMap); renderOem(); return; }
   if(el.hasAttribute("data-q")){ S.q = el.getAttribute("data-q"); $("q").value=S.q; renderResults(); window.scrollTo({top:$("q").getBoundingClientRect().top+window.scrollY-80,behavior:"smooth"}); return; }

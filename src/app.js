@@ -13,7 +13,7 @@ var CATS = [
 // Πλατφόρμες εργοστασίων -> πίνακες ανά κατηγορία
 var PLAT = {
   midea:   {name:"Midea",   split:["midea_split"], hp:["midea_mthermal"], vrf:["midea_vrf"], vrfhr:["hr_midea","midea_vrf"]},
-  aux:     {name:"AUX",     split:["aux_split"]},
+  aux:     {name:"AUX",     split:["aux_split"], vrf:["aux_arv"]},
   gree:    {name:"Gree",    split:["gree_split"], hp:["gree_versati"], vrf:["gree_gmv"], vrfhr:["gree_gmv"]},
   inv_gree:{name:"Inventor (τύπου Gree)", split:["inventor_evi","gree_split"]},
   inv_mc:  {name:"Inventor Mini Chiller", hp:["inventor_minichiller"]},
@@ -701,8 +701,11 @@ function renderCtx(){
 }
 document.addEventListener("toggle", function(e){ if(e.target.classList && e.target.classList.contains("hpt")) S.hptOpen = e.target.open; }, true);
 function hpTips(){
-  if(typeof HPTIPS==="undefined" || S.cat!=="hp" || (S.src!=="in" && S.src!=="out")) return "";
-  return '<details class="mmg hpt"'+(S.hptOpen?' open':'')+'><summary>'+epic('💧 Συμβουλές αντλίας θερμότητας: πίεση νερού, δοχείο διαστολής, ροή, φίλτρο, γλυκόλη')+'</summary>'+HPTIPS.map(function(g){ return '<div class="psec"><div class="pst">'+esc(g[0])+'</div><div class="psb">'+esc(g[1])+'</div><div class="small" style="margin-top:4px;opacity:.75">Πηγή: '+esc(g[2])+'</div></div>'; }).join("")+'</details>';
+  var isHp = S.cat==="hp", isVrf = (S.cat==="vrf"||S.cat==="vrfhr");
+  if((!isHp && !isVrf) || (S.src!=="in" && S.src!=="out")) return "";
+  var L = isHp ? (typeof HPTIPS!=="undefined"?HPTIPS:null) : (typeof VRFTIPS!=="undefined"?VRFTIPS:null); if(!L) return "";
+  var ttl = isHp ? '💧 Συμβουλές αντλίας θερμότητας: πίεση νερού, δοχείο διαστολής, ροή, φίλτρο, γλυκόλη' : '🏢 Συμβουλές VRF: καλώδιο επικοινωνίας, διευθύνσεις, ψυκτικό';
+  return '<details class="mmg hpt"'+(S.hptOpen?' open':'')+'><summary>'+epic(ttl)+'</summary>'+L.map(function(g){ return '<div class="psec"><div class="pst">'+esc(g[0])+'</div><div class="psb">'+esc(g[1])+'</div><div class="small" style="margin-top:4px;opacity:.75">Πηγή: '+esc(g[2])+'</div></div>'; }).join("")+'</details>';
 }
 function renderResults(){
   try{ var bq0 = brandObj(), lg0 = !!(bq0 && bq0.own==="lg"), qe = $("q"); var qp = $("qpre"), qv = String(qe.value).trim(); qp.hidden = !(lg0 && /^\d+$/.test(qv));

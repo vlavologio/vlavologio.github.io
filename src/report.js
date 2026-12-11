@@ -22,7 +22,7 @@ function trOpen(key, plat, code){
   var shown = (f.tbl.ch && typeof chCode==="function") ? chCode(f.tbl, code) : code;
   TR = {key:key, code:shown, title:f.c[1], steps:trSteps(st),
         brand:b ? b.n : "", oem:(plat && PLAT[plat] && b && !b.own) ? PLAT[plat].name : "", cat:trCatLabel(), model:S.model||"", ser:(S.fw&&S.fw.ser)||"",
-        pick:[], act:"repair", edited:false, date:new Date()};
+        pick:[], act:"repair", edited:false, date:new Date(), unoff:!!f.tbl.unoff};
   if(!document.getElementById("histov") || document.getElementById("histov").style.display!=="flex") ovPush();
   var ov = document.getElementById("histov"); if(!ov){ ov = document.createElement("div"); ov.id = "histov"; document.body.appendChild(ov); }
   ov.style.display = "flex"; document.body.style.overflow = "hidden";
@@ -62,7 +62,7 @@ function trSuggest(){
   var found = r.pick.map(function(i){ return r.steps[i]; }).concat(trVal("other")?[trVal("other")]:[]).filter(Boolean), fl = found.join(", ").toLowerCase();
   var act = r.act, L = [];
   L.push("Κατά την επίσκεψή μας στις "+trDate()+" ελέγξαμε την "+unit+(trVal("ser")?" (σειριακός "+trVal("ser")+")":"")+".");
-  L.push("Η μονάδα εμφάνιζε τον κωδικό βλάβης "+r.code+", που σύμφωνα με τον πίνακα αυτοδιάγνωσης του κατασκευαστή σημαίνει «"+r.title+"».");
+  L.push(r.unoff ? "Η μονάδα εμφάνιζε τον κωδικό βλάβης "+r.code+", που σύμφωνα με διαθέσιμες πληροφορίες σημαίνει «"+r.title.replace(/^\([^)]*\)\s*/,"")+"»." : "Η μονάδα εμφάνιζε τον κωδικό βλάβης "+r.code+", που σύμφωνα με τον πίνακα αυτοδιάγνωσης του κατασκευαστή σημαίνει «"+r.title+"».");
   if(act==="done") L.push(found.length ? "Εντοπίστηκε πρόβλημα σε: "+fl+". Η βλάβη αποκαταστάθηκε και η μονάδα δοκιμάστηκε σε λειτουργία ψύξης/θέρμανσης χωρίς να επανεμφανιστεί ο κωδικός." : "Η βλάβη αποκαταστάθηκε και η μονάδα δοκιμάστηκε σε λειτουργία χωρίς να επανεμφανιστεί ο κωδικός.");
   else if(act==="check") L.push("Ελέγχθηκαν"+(r.steps.length?" τα σημεία που προβλέπει ο κατασκευαστής ("+r.steps.slice(0,4).join(", ").toLowerCase()+")":" τα βασικά σημεία")+". Για τον ακριβή εντοπισμό της αιτίας απαιτείται περαιτέρω διερεύνηση, η οποία θα πραγματοποιηθεί σε νέα επίσκεψη.");
   else if(act==="unit"){ L.push((found.length?"Από τους ελέγχους διαπιστώθηκε βλάβη σε: "+fl+". ":"")+"Η επισκευή της μονάδας δεν είναι εφικτή ή δεν συμφέρει οικονομικά (π.χ. μη διαθεσιμότητα ανταλλακτικού ή κόστος επισκευής δυσανάλογο με την αξία και την ηλικία της μονάδας).");

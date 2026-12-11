@@ -1468,8 +1468,8 @@ document.addEventListener("click", function(e){
   if(el.id==="bcancel"){ S.bedit=false; $("bsug").innerHTML=""; renderAll(); return; }
   if(el.id==="chgBrand"){ S.bedit=true; renderBrands(); renderCats(); $("oembox").style.display="none"; setTimeout(function(){ $("bq").value=""; $("bq").focus(); },30); return; }
   if(el.id==="theme"){ var th=["auto","light","dark"], i=th.indexOf(LS.get("vl_theme","auto")); setTheme(th[(i+1)%3]); return; }
-  if(el.hasAttribute("data-c")){ S.cat = el.getAttribute("data-c"); S.oem=null; S.catOpen=false; renderAll(); setTimeout(function(){ var m=$("model"); if(m && !m.value) m.focus(); else $("q").focus(); },50); return; }
-  if(el.hasAttribute("data-b")){ S.brand = el.getAttribute("data-b"); S.bedit=false; S.fw={plate:"",rc:"",comp:"",pcb:"",ser:S.qpend||""}; S.fwOpen=!!S.qpend || NOOFF.indexOf(S.brand)>=0; S.qpend=""; S.catOpen=true; S.oem=null; S.model=""; S.ledv={}; $("bsug").innerHTML=""; $("brandsWrap").classList.remove("open"); $("bq").blur(); renderAll(); setTimeout(function(){ var c=$("catwrap"); if(c) window.scrollTo({top:c.getBoundingClientRect().top+window.scrollY-10,behavior:"smooth"}); },50); return; }
+  if(el.hasAttribute("data-c")){ S.cat = el.getAttribute("data-c"); S.oem=S.pendOem||null; S.catOpen=false; renderAll(); setTimeout(function(){ var m=$("model"); if(m && !m.value) m.focus(); else $("q").focus(); },50); return; }
+  if(el.hasAttribute("data-b")){ S.brand = el.getAttribute("data-b"); S.bedit=false; S.fw={plate:"",rc:"",comp:"",pcb:"",ser:S.qpend||""}; S.fwOpen=!!S.qpend || NOOFF.indexOf(S.brand)>=0; S.qpend=""; S.catOpen=true; S.oem=null; S.model=""; S.pendOem=null; S.ledv={}; if(el.hasAttribute("data-bmodel")){ S.model = el.getAttribute("data-bmodel"); S.pendOem = el.getAttribute("data-boem"); S.oem = S.pendOem; S.fwOpen = false; } $("bsug").innerHTML=""; $("brandsWrap").classList.remove("open"); $("bq").blur(); renderAll(); setTimeout(function(){ var c=$("catwrap"); if(c) window.scrollTo({top:c.getBoundingClientRect().top+window.scrollY-10,behavior:"smooth"}); },50); return; }
   if(el.hasAttribute("data-o")){ S.oem = el.getAttribute("data-o"); markChips(); renderCtx(); renderResults(); persist(); return; }
   if(el.hasAttribute("data-del")){ var b=brandObj(), p=el.getAttribute("data-del"); myMap = myMap.filter(function(m){return !(m.brand===b.n && m.prefix===p);}); LS.set("vl_mymap",myMap); renderOem(); return; }
   if(el.hasAttribute("data-q")){ S.q = el.getAttribute("data-q"); $("q").value=S.q; renderResults(); window.scrollTo({top:$("q").getBoundingClientRect().top+window.scrollY-80,behavior:"smooth"}); return; }
@@ -1493,11 +1493,22 @@ document.addEventListener("click", function(e){
   S.cat=x.cat; S.brand=x.brand; S.oem=x.oem; S.q=x.q; $("q").value=x.q; $("brandsWrap").classList.remove("open"); renderAll();
 });
 
+function modelSug(raw){
+  var v = gr2lat(String(raw||"")).toUpperCase().replace(/\s/g,""); if(v.length<5 || !/\d/.test(v) || !/[A-Z]/.test(v)) return "";
+  for(var i=0;i<OEMRX.length;i++){ var x=OEMRX[i]; if(!x.o || (x.b && x.b.length>2) || !x.re.test(v)) continue;
+    var bn = x.b ? x.b[0] : null;
+    if(!bn){ var own = BRANDS.filter(function(z){ return z.own===x.o; })[0]; bn = own ? own.n : "Άλλη μάρκα…"; }
+    var pn = PLAT[x.o] ? PLAT[x.o].name : x.o;
+    return '<button class="bs" data-b="'+esc(bn)+'" data-bmodel="'+esc(v)+'" data-boem="'+esc(x.o)+'">'+badge(bn)+'<span class="bt"><b>Μοντέλο '+esc(v)+'</b><small>🏭 Εργοστάσιο: '+esc(pn)+(bn!=="Άλλη μάρκα…"?' · '+esc(bn):'')+' – άνοιξε κατευθείαν</small></span><span class="go">›</span></button>';
+  }
+  return "";
+}
 $("bq").addEventListener("input", function(){
-  var r = brandMatches(this.value);
-  $("bsug").innerHTML = this.value.trim() ? (r.length ? r.map(function(b){ return '<button class="bs" data-b="'+esc(b.n)+'">'+badge(b.n)+'<span class="bt"><b>'+esc(b.n)+'</b><small>'+esc(bSub(b))+'</small></span><span class="go">›</span></button>'; }).join("") : '<div class="small">Η μάρκα «'+esc(this.value.trim())+'» δεν είναι ακόμα στη λίστα. Συνέχισε ως «Άλλη μάρκα» και διάλεξε εργοστάσιο από το ταμπελάκι (Manufacturer / Made by) – ή πάτα ☰ για όλη τη λίστα.</div><button class="bs" data-b="Άλλη μάρκα…">'+badge("Άλλη μάρκα…")+'<span class="bt"><b>Συνέχεια ως «Άλλη μάρκα…»</b><small>'+esc(bSub(BRANDS.filter(function(x){return x.n==="Άλλη μάρκα…";})[0]))+'</small></span><span class="go">›</span></button>') : "";
+  var r = brandMatches(this.value), ms = modelSug(this.value);
+  $("bsug").innerHTML = this.value.trim() ? ms + (r.length ? r.map(function(b){ return '<button class="bs" data-b="'+esc(b.n)+'">'+badge(b.n)+'<span class="bt"><b>'+esc(b.n)+'</b><small>'+esc(bSub(b))+'</small></span><span class="go">›</span></button>'; }).join("") : '<div class="small">Η μάρκα «'+esc(this.value.trim())+'» δεν είναι ακόμα στη λίστα. Συνέχισε ως «Άλλη μάρκα» και διάλεξε εργοστάσιο από το ταμπελάκι (Manufacturer / Made by) – ή πάτα ☰ για όλη τη λίστα.</div><button class="bs" data-b="Άλλη μάρκα…">'+badge("Άλλη μάρκα…")+'<span class="bt"><b>Συνέχεια ως «Άλλη μάρκα…»</b><small>'+esc(bSub(BRANDS.filter(function(x){return x.n==="Άλλη μάρκα…";})[0]))+'</small></span><span class="go">›</span></button>') : "";
 });
 $("bq").addEventListener("focus", function(){ this.select(); });
+$("bq").setAttribute("placeholder", "Μάρκα ή μοντέλο από το ταμπελάκι");
 $("bq").addEventListener("keydown", function(e){ if(e.key==="Enter"){ var f=$("bsug").querySelector("[data-b]"); if(f) f.click(); } });
 
 $("q").addEventListener("input", function(){ S.q = this.value; renderResults(); clearTimeout(recT); recT=setTimeout(saveRecent,1500); });

@@ -148,26 +148,42 @@ function segRead(img, box){
   var w = Math.max(8, Math.round(W*sc)), h = Math.max(8, Math.round(H*sc)), c = document.createElement("canvas"); c.width = w; c.height = h;
   var x = c.getContext("2d"); x.drawImage(img, box[0], box[1], W, H, 0, 0, w, h);
   var d = x.getImageData(0,0,w,h).data, Y = new Float32Array(w*h), hist = new Array(256).fill(0);
-  for(var i=0;i<w*h;i++){ var r = d[i*4], g = d[i*4+1], b = d[i*4+2], mx = Math.max(r,g,b), mn = Math.min(r,g,b); var v = Math.round(0.6*mx + 0.4*(0.299*r+0.587*g+0.114*b)); Y[i] = v; hist[v]++; }
+  // χρώμα LED: από τα πιο φωτεινά pixel. Έγχρωμο (κόκκινο/μπλε/πράσινο/πορτοκαλί) → μετράμε «χρωματικότητα», ώστε τα γκρι σβηστά τμήματα και το πλαστικό να μη μετράνε
+  var BR = new Float32Array(w*h), CH = new Float32Array(w*h);
+  for(var i=0;i<w*h;i++){ var r = d[i*4], g = d[i*4+1], b = d[i*4+2], mx = Math.max(r,g,b), mn = Math.min(r,g,b); BR[i] = 0.6*mx + 0.4*(0.299*r+0.587*g+0.114*b); CH[i] = mx - mn; }
+  var cs = []; for(i=0;i<w*h;i++) if(BR[i] > 90) cs.push(CH[i]); cs.sort(function(p,q){ return q-p; });
+  var chroma = cs.length ? cs[Math.min(cs.length-1, Math.max(3, Math.round(w*h*0.02)))] : 0;   // τα πιο έγχρωμα φωτεινά pixel
+  var useCh = chroma > 70;
+  for(i=0;i<w*h;i++){ var v = Math.max(0, Math.min(255, Math.round(useCh ? CH[i]*0.75 + BR[i]*0.25 : BR[i]))); Y[i] = v; hist[v]++; }
   // Otsu
   var tot = w*h, sum = 0; for(i=0;i<256;i++) sum += i*hist[i]; var sB = 0, wB = 0, best = 0, th = 128;
   for(i=0;i<256;i++){ wB += hist[i]; if(!wB) continue; var wF = tot - wB; if(!wF) break; sB += i*hist[i]; var mB = sB/wB, mF = (sum-sB)/wF, bt = wB*wF*(mB-mF)*(mB-mF); if(bt>best){ best = bt; th = i; } }
   var on = new Uint8Array(w*h), nOn = 0; for(i=0;i<w*h;i++){ on[i] = Y[i] > th ? 1 : 0; nOn += on[i]; }
-  if(nOn > tot*0.5){ for(i=0;i<w*h;i++) on[i] = 1-on[i]; }      // LCD: σκούρα ψηφία σε ανοιχτό φόντο
+  if(window.SEGDBG) console.log('otsu',th,nOn,tot,useCh,chroma);
+  if(nOn > tot*0.5){ for(i=0;i<w*h;i++){ on[i] = 1-on[i]; Y[i] = 255-Y[i]; } }
+  // οριζόντιες λωρίδες σε όλο το πλάτος (πλαστικό πάνω/κάτω από την οθόνη) δεν είναι ψηφία
+  for(var yy0=0; yy0<h; yy0++){ var run = 0, mr = 0; for(var xx0=0; xx0<w; xx0++){ if(on[yy0*w+xx0]){ run++; if(run>mr) mr = run; } else run = 0; } if(mr > w*0.9) for(xx0=0; xx0<w; xx0++) on[yy0*w+xx0] = 0; }      // LCD: σκούρα ψηφία σε ανοιχτό φόντο
   var tries = [0,0.1,0.18,0.26,-0.1], res = null;
-  tries.forEach(function(sh){ var r = segDecode(on, w, h, sh); if(r && (!res || r.score > res.score)) res = r; });
+  tries.forEach(function(sh){ var r = segDecode(on, w, h, sh, Y); if(r && (!res || r.score > res.score)) res = r; });
   return res;
 }
-function segDecode(on, w, h, sh){
+function segDecode(on, w, h, sh, Y){
   // ξεπλάγιασμα: x' = x + sh*(y - h/2)
   var cols = new Array(w).fill(0), rowsAll = new Array(h).fill(0), P = function(xx, yy){ var xs = Math.round(xx - sh*(yy - h/2)); return (xs>=0 && xs<w && yy>=0 && yy<h) ? on[yy*w+xs] : 0; };
   for(var y=0;y<h;y++) for(var x=0;x<w;x++) if(P(x,y)){ cols[x]++; rowsAll[y]++; }
   var y0 = 0, y1 = h-1, rmax = Math.max.apply(0, rowsAll); while(y0<h && rowsAll[y0] < rmax*0.08) y0++; while(y1>0 && rowsAll[y1] < rmax*0.08) y1--;
-  var DH = y1 - y0 + 1; if(DH < 8) return null;
+  var DH = y1 - y0 + 1; if(window.SEGDBG) console.log('DH',sh,y0,y1,h,w); if(DH < 8) return null;
   var chars = [], inC = false, cs = 0, minc = Math.max(1, DH*0.02);
   for(x=0;x<=w;x++){ var v = x<w ? cols[x] : 0; if(v > minc && !inC){ inC = true; cs = x; } else if(v <= minc && inC){ inC = false; chars.push([cs, x-1]); } }
   // ενώνει πολύ κοντινά κομμάτια (κενό < 6% ύψους)
   var mg = []; chars.forEach(function(ch){ var L = mg[mg.length-1]; if(L && ch[0]-L[1] < DH*0.06) L[1] = ch[1]; else mg.push(ch.slice()); }); chars = mg;
+  // πετάμε κομμάτια που ακουμπούν τις άκρες του κουτιού (πλαίσιο οθόνης, πλαστικό)
+  chars = chars.filter(function(ch){ return !((ch[0]<=1 || ch[1]>=w-2) && (ch[1]-ch[0]+1 < DH*0.2 || ch[1]-ch[0]+1 > DH*1.2)); });
+  // ύψος κάθε κομματιού· πετάμε όσα δεν έχουν ύψος ψηφίου (±25% από τη διάμεσο)
+  var hts = chars.map(function(ch){ var a = h, z = 0; for(var yy=0;yy<h;yy++) for(var xx=ch[0];xx<=ch[1];xx++) if(P(xx,yy)){ if(yy<a) a = yy; if(yy>z) z = yy; } return z-a+1; });
+  var big = hts.filter(function(v){ return v > DH*0.5; }).sort(function(p,q){ return p-q; }), med = big.length ? big[Math.floor(big.length/2)] : DH;
+  chars = chars.filter(function(ch, i){ return hts[i] < DH*0.35 || Math.abs(hts[i]-med) <= med*0.25; });
+  if(window.SEGDBG) console.log('chars',sh,JSON.stringify(chars),DH);
   var out = "", score = 0, n = 0;
   chars.forEach(function(ch){
     var cw = ch[1]-ch[0]+1, ys = h, ye = 0; for(var yy=0;yy<h;yy++) for(var xx=ch[0];xx<=ch[1];xx++) if(P(xx,yy)){ if(yy<ys) ys = yy; if(yy>ye) ye = yy; }
@@ -175,7 +191,15 @@ function segDecode(on, w, h, sh){
     if(cw < chh*0.28){ out += "1"; score += 1; n++; return; }
     var Z = function(u0,u1,v0,v1){ var a = 0, t = 0; for(var yy=Math.round(ys+v0*chh); yy<=Math.round(ys+v1*chh); yy++) for(var xx=Math.round(ch[0]+u0*cw); xx<=Math.round(ch[0]+u1*cw); xx++){ t++; a += P(xx,yy); } return t ? a/t : 0; };
     var z = [Z(.3,.7,0,.14), Z(.78,1,.16,.42), Z(.78,1,.58,.84), Z(.3,.7,.86,1), Z(0,.22,.58,.84), Z(0,.22,.16,.42), Z(.3,.7,.43,.57)];
-    var bits = z.map(function(q){ return q > 0.33 ? "1" : "0"; }).join(""), chr = SEG7[bits];
+    var on7 = z.map(function(q){ return q > 0.33; });
+    if(Y){ // «φαντάσματα»: σβηστά τμήματα που φαίνονται αχνά πίσω από το τζάμι → σύγκριση φωτεινότητας μεταξύ των τμημάτων
+      var ZI = function(u0,u1,v0,v1){ var a = []; for(var yy=Math.round(ys+v0*chh); yy<=Math.round(ys+v1*chh); yy++) for(var xx=Math.round(ch[0]+u0*cw); xx<=Math.round(ch[0]+u1*cw); xx++){ var xs = Math.round(xx - sh*(yy - h/2)); if(xs>=0 && xs<w && yy>=0 && yy<h) a.push(Y[yy*w+xs]); } if(!a.length) return 0; a.sort(function(p,q){ return q-p; }); var n2 = Math.max(1, Math.round(a.length*0.3)), t = 0; for(var k=0;k<n2;k++) t += a[k]; return t/n2; };
+      var zi = [ZI(.3,.7,0,.14), ZI(.78,1,.16,.42), ZI(.78,1,.58,.84), ZI(.3,.7,.86,1), ZI(0,.22,.58,.84), ZI(0,.22,.16,.42), ZI(.3,.7,.43,.57)];
+      var idx = [0,1,2,3,4,5,6].filter(function(i){ return on7[i]; }).sort(function(p,q){ return zi[p]-zi[q]; });
+      if(idx.length>=3){ var bg = 0, gi = -1; for(var k=1;k<idx.length;k++){ var r = (zi[idx[k]]+8)/(zi[idx[k-1]]+8); if(r>bg){ bg = r; gi = k; } }
+        if(bg >= 1.35) for(var k2=0;k2<gi;k2++) on7[idx[k2]] = false; }
+    }
+    var bits = on7.map(function(q){ return q ? "1" : "0"; }).join(""), chr = SEG7[bits];
     if(chr){ out += chr; score += 1; } else { out += "?"; score -= 1; }
     score += z.reduce(function(a,q){ return a + Math.abs(q-0.33); }, 0)/14; n++;
   });
@@ -187,7 +211,7 @@ function segUi(file){
   var url = URL.createObjectURL(file), img = new Image();
   img.onload = function(){
     ov.innerHTML = '<div class="segbox"><div class="schead"><b>📷 Κωδικός από την οθόνη</b><button class="mini" id="segclose">✕</button></div>'+
-      '<div class="small">Σύρε το δάχτυλο γύρω από τα <b>ψηφία</b> της οθόνης (μόνο ο κωδικός).</div><div class="segwrap"><canvas id="segcv"></canvas><div id="segrect"></div></div><div id="segres" class="small">👆 Σύρε γύρω από τα ψηφία.</div>'+
+      '<div class="small">Σύρε το δάχτυλο γύρω από τα <b>ψηφία</b> της οθόνης. Πιάσε μόνο τον κωδικό – φωτογραφία από ίσια, χωρίς φλας.</div><div class="segwrap"><canvas id="segcv"></canvas><div id="segrect"></div></div><div id="segres" class="small">👆 Σύρε γύρω από τα ψηφία.</div>'+
       '<div class="scbtns"><button class="mini" id="segok" disabled>✔ Ψάξε τον κωδικό</button><button class="mini" id="segtes">🔤 Διάβασέ το αλλιώς</button></div></div>';
     ov.style.display = "flex";
     var cv = document.getElementById("segcv"), mw = Math.min(window.innerWidth-40, 520), k = Math.min(1, mw/img.width, (window.innerHeight*0.5)/img.height);
@@ -196,7 +220,7 @@ function segUi(file){
     var pos = function(ev){ var r = cv.getBoundingClientRect(), t = ev.touches ? ev.touches[0] : ev; return [Math.max(0,Math.min(cv.width, t.clientX - r.left)), Math.max(0,Math.min(cv.height, t.clientY - r.top))]; };
     var draw = function(a, b){ var x0 = Math.min(a[0],b[0]), y0 = Math.min(a[1],b[1]); rect.style.cssText = "display:block;left:"+x0+"px;top:"+y0+"px;width:"+Math.abs(a[0]-b[0])+"px;height:"+Math.abs(a[1]-b[1])+"px"; return [x0/k, y0/k, Math.max(a[0],b[0])/k, Math.max(a[1],b[1])/k]; };
     var run = function(){ if(!box || box[2]-box[0] < 10 || box[3]-box[1] < 8) return; res = segRead(img, box); var o = document.getElementById("segres"), okb = document.getElementById("segok");
-      if(res && res.txt && res.txt.indexOf("?")<0){ o.innerHTML = 'Διάβασα: <b style="font-size:22px">'+esc(res.txt)+'</b> – σωστό;'; okb.disabled = false; okb.setAttribute("data-v", res.txt); }
+      if(res && res.txt && res.txt.indexOf("?")<0){ o.innerHTML = 'Διάβασα: <input id="segval" value="'+esc(res.txt)+'" autocapitalize="characters" style="font-size:22px;font-weight:800;width:6em;text-align:center"> – σωστό; (αν όχι, διόρθωσέ το)'; okb.disabled = false; okb.setAttribute("data-v", res.txt); }
       else { o.innerHTML = res && res.txt ? 'Δεν είμαι σίγουρος (<b>'+esc(res.txt)+'</b>). Ξανασύρε πιο σφιχτά γύρω από τα ψηφία ή πάτα «Διάβασέ το αλλιώς».' : 'Δεν βρήκα ψηφία. Ξανασύρε γύρω από τον κωδικό.'; okb.disabled = !(res && res.txt); if(res) okb.setAttribute("data-v", res.txt.replace(/\?/g,"")); } };
     var dn = function(ev){ ev.preventDefault(); st = pos(ev); }, mv = function(ev){ if(!st) return; ev.preventDefault(); box = draw(st, pos(ev)); }, up = function(){ if(st){ st = null; run(); } };
     cv.addEventListener("mousedown", dn); cv.addEventListener("mousemove", mv); window.addEventListener("mouseup", up);
@@ -211,11 +235,11 @@ document.addEventListener("click", function(e){
   var ov = document.getElementById("segov");
   if(b.id==="qcam"){ var f = document.getElementById("qcamf"); if(f){ f.value = ""; f.click(); } return; }
   if(b.id==="segclose"){ ov.style.display = "none"; return; }
-  if(b.id==="segok"){ var v = b.getAttribute("data-v")||""; ov.style.display = "none"; var q = document.getElementById("q"); if(q && v){ q.value = v; q.dispatchEvent(new Event("input", {bubbles:true})); q.focus(); } return; }
+  if(b.id==="segok"){ var sv2 = document.getElementById("segval"), v = (sv2 && sv2.value.trim().toUpperCase()) || b.getAttribute("data-v")||""; ov.style.display = "none"; var q = document.getElementById("q"); if(q && v){ q.value = v; q.dispatchEvent(new Event("input", {bubbles:true})); q.focus(); } return; }
   if(b.id==="segtes"){ var o = document.getElementById("segres"); o.textContent = "Διαβάζω με OCR…";
     var bx = ov._box(), im = ov._img, c = document.createElement("canvas"), W = bx[2]-bx[0], H = bx[3]-bx[1], s = Math.max(1, 120/H); c.width = W*s; c.height = H*s; c.getContext("2d").drawImage(im, bx[0], bx[1], W, H, 0, 0, c.width, c.height);
     ocrLoad().then(function(){ return Tesseract.recognize(c, "eng", ocrOpt({})); }).then(function(r){ var t = String(r && r.data && r.data.text || "").toUpperCase().replace(/[^A-Z0-9\-]/g,"").slice(0,6);
-      var okb = document.getElementById("segok"); if(t){ o.innerHTML = 'OCR: <b style="font-size:22px">'+esc(t)+'</b> – σωστό;'; okb.disabled = false; okb.setAttribute("data-v", t); } else o.textContent = "Δεν το διάβασα. Γράψ' τον με το χέρι."; })
+      var okb = document.getElementById("segok"); if(t){ o.innerHTML = 'OCR: <b style="font-size:22px">'+esc(t)+'</b> – σωστό;'; okb.disabled = false; okb.setAttribute("data-v", t); o.innerHTML = 'OCR: <input id="segval" value="'+esc(t)+'" style="font-size:22px;font-weight:800;width:6em;text-align:center"> – σωστό;'; } else o.textContent = "Δεν το διάβασα. Γράψ' τον με το χέρι."; })
       .catch(function(){ o.textContent = "Το OCR δεν φόρτωσε (θέλει σύνδεση την πρώτη φορά). Γράψ' τον με το χέρι."; });
   }
 });

@@ -41,7 +41,7 @@ var MANUALS = {
  "Mitsubishi Electric":[["Document Library (Mitsubishi Electric UK)","https://library.mitsubishielectric.co.uk/",""]],
  "Panasonic":[["Panasonic PRO Club","https://www.panasonicproclub.com","Δωρεάν εγγραφή επαγγελματία – service, installation & user manuals."]],
  "Toshiba":[["Toshiba Carrier – manuals ανά μοντέλο (και ελληνικά)","https://www.toshiba-carrier.co.th/manuals/default.aspx","Η διεύθυνση του QR code που τυπώνεται στα manuals της Toshiba."],["Toshiba Air Conditioning UK – Manuals & downloads","https://www.toshiba-aircon.co.uk/en/manuals-and-downloads.html",""]],
- "Fujitsu":[["Fujitsu General Europe – Downloads","https://www.fujitsu-general.com/eu/support/downloads/index.html","Operation & installation manuals ανά μοντέλο."]],
+ "Fujitsu":[["GENERAL (πρώην Fujitsu General) – Downloads","https://www.generalww.com/eu/support/downloads/index.html","Operation & installation manuals ανά μοντέλο (η Fujitsu General λέγεται πλέον GENERAL)."]],
  "Samsung":[["Samsung Ελλάδας – εγχειρίδια","https://www.samsung.com/gr/support/user-manuals-and-guide/","Γράψε το μοντέλο της εσωτερικής."]],
  "Juro-Pro":[["juropro.gr (ΜΑΓΝΗΤΙΚΗ Α.Ε.)","https://www.juropro.gr","Τα manuals της Juro-Pro παραπέμπουν εδώ για την ηλεκτρονική έκδοση."]],
  "Mitsubishi Heavy":[["MHI Thermal Systems – Users & installation manuals","https://www.mhi-mth.co.jp/en/products/detail/air-conditioner_users_manual.html","Η διεύθυνση που τυπώνει η MHI στα manuals της για την πλήρη έκδοση."]],

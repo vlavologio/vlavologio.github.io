@@ -24,6 +24,7 @@ var PLAT = {
   omnys:   {name:"Omnys", split:["omnys_litepro","omnys_wnx"]},
   xiaomi:  {name:"Xiaomi (Mijia)", split:["xiaomi_mijia"]},
   olimpia: {name:"Olimpia Splendid", split:["olimpia_split"]},
+  beko_o:  {name:"Beko – επίσημα εγχειρίδια (BEUPC, BMVIH)", split:["beko_beupc","beko_bmvih"]},
   beko_u:  {name:"Beko – ανεπίσημος πίνακας", split:["beko_unoff"]},
   delonghi:{name:"De'Longhi", split:["delonghi_split","delonghi_pinguino","gree_split"]},
   zanussi: {name:"Zanussi (σειρά ZS…V70)", split:["zanussi_zs"]},
@@ -114,7 +115,7 @@ var BRANDS = [
   {n:"De'Longhi", oem:"ιταλική εταιρία (Treviso)· τα split της (PLS/PLSI) έχουν τον ίδιο πίνακα κωδικών E1–E9/F1–F5 με τη Gree", own:"delonghi", hint:"Δύο επίσημοι πίνακες De'Longhi: split (PLS/PLSI – οι E είναι μόνο στα DC Inverter) και φορητά Pinguino (Lt, Lh, HL, PF, FI, F2, CF, LE). Ο πίνακας της Gree μπαίνει τρίτος, επειδή οι κωδικοί των split ταυτίζονται."},
   {n:"Omnys", oem:"ελληνική μάρκα της Westnet Distribution Α.Ε. – το εργοστάσιο δεν αναφέρεται στα επίσημα έγγραφα· έχει όμως δικά της επίσημα εγχειρίδια με κωδικούς", own:"omnys", hint:"Δύο επίσημοι πίνακες: Lite Pro (WNC-..R26) με κωδικούς F1–FH από το εγχειρίδιο τοποθέτησης/επισκευής, και WNX-M22 / WNS-R23 με E1, E2, E6 από το εγχειρίδιο χρήσης. Δες το μοντέλο στο ταμπελάκι."},
   {n:"Xiaomi", fac:"Xiaomi – δικό της εργοστάσιο κλιματιστικών στη Wuhan από τον Οκτώβριο 2025· παλαιότερα μοντέλα από OEM", cands:{split:["xiaomi","midea","gree","aux","tcl","hisense","haier"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}, hint:"Πρώτος ο επίσημος πίνακας Xiaomi (Mijia, κωδικοί όπως F1.1, U4.1, E6.2). Τα παλαιότερα/άλλα μοντέλα είναι OEM – δοκίμασε τους επόμενους πίνακες."},
-  {n:"Beko", fac:"Arçelik/Beko – κλιματιστικά από το εργοστάσιο Arçelik-LG Klima (Τουρκία, κοινοπραξία με LG)", cands:{split:["beko_u","midea","gree","aux","tcl","hisense","haier"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}},
+  {n:"Beko", fac:"Arçelik/Beko – κλιματιστικά από το εργοστάσιο Arçelik-LG Klima (Τουρκία, κοινοπραξία με LG)", cands:{split:["beko_o","beko_u","midea","gree","aux","tcl","hisense","haier"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}},
   {n:"Sanyo", fac:"Sanyo (Ιαπωνία) – το 2009–2011 πέρασε στην Panasonic· τα κλιματιστικά Sanyo δεν πωλούνται πια με αυτό το όνομα", cands:{split:["sanyo","gree","sanyo_pac"], vrf:["panasonic"], vrfhr:["panasonic"], hp:GENERIC.hp}, hint:"Sanyo: οι παλιές σειρές τοίχου SAP-KRV…EH (π.χ. SAP-KRV93EH/96EH) είναι εργοστασίου Sanyo με κωδικούς S01–S07 / E01–E13. Οι νεότερες SAP-KRV…AEH (π.χ. SAP-KRV9AEH) έχουν στο service manual πίνακα κωδικών τύπου Gree (E6, F1, F2, H6, U7, PH, PL…). Τα επαγγελματικά/VRF Sanyo ECO-i συνεχίστηκαν ως Panasonic ECOi – χρησιμοποίησε κωδικούς Panasonic (E01, P05…). Γράψε το μοντέλο από το ταμπελάκι και διαλέγω μόνος μου."},
   {n:"Sharp", fac:"Sharp – παράγει κλιματιστικά στο Sharp Appliances (Thailand)· δεν υπάρχει δημόσιο ευρωπαϊκό βλαβολόγιο", cands:GENERIC},
   {n:"Olimpia Splendid", cands:{split:["olimpia","midea","gree"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}, hint:"Πρώτος ο πίνακας από το επίσημο εγχειρίδιο Olimpia Splendid (Alyas E) – ίδιοι κωδικοί με Midea."},
@@ -220,6 +221,7 @@ var OEMRX = [
   {b:["Inventor","Nobu"], re:/^[VU]\dM[CDFR]/, o:"midea", w:"Επαγγελματικά Inventor σειράς V5M/V6M (κασέτα MCI, κανάλι MDI, ντουλάπα MFI/MFO, οροφής MRI – εξωτερικές U5MRS/U5MRT) είναι Midea."},
   {b:["Inventor","Nobu"], re:/^[A-Z]\dMV[IO]/, o:"midea", w:"Σειρές Inventor …MVI/…MVO (π.χ. P6MVI, O1MVI, O3MVI): τα service manuals τους έχουν αισθητήρια T1–T4 και λειτουργία ελέγχου τύπου Midea."},
   {b:["Inventor","Nobu"], re:/^L\dV[IO]/, o:"inv_gree", w:"Σειρά Inventor L4VI/L4VO: το service manual έχει τη δομή και τους κωδικούς Gree."},
+  {b:["Electrolux"], re:/^EXS\d{2}H[CE]/, o:"midea", w:"Electrolux EXS…HC/HE: το επίσημο service manual της σειράς είναι της GD Midea («Service manual for Electrolux split Series») – εργοστάσιο Midea."},
   {b:["Toyotomi"], re:/^TA[NG][-\/]?\d{2}IG/, o:"aux", w:"Toyotomi Ikigai (TAN/TAG-09/12/18/24IG): το επίσημο εγχειρίδιο Wi‑Fi της Toyotomi για τη σειρά χρησιμοποιεί την εφαρμογή «AC Freedom», που είναι της AUX Air Conditioner Co. → ηλεκτρονικά/πλακέτα AUX. Το εγχειρίδιο χρήσης δεν έχει πίνακα κωδικών – επιβεβαίωσε με τον κωδικό που δείχνει η μονάδα."},
   {b:["Toyotomi"], re:/^(CT|TR)[NG][-\/]?\d/, o:"gree", w:"Toyotomi CTN/CTG (Erai) και TRN/TRG: τα εγχειρίδια δείχνουν κωδικούς Gree (U8, H6, H3, E1, E5, C5, F0–F2)."},
   {b:["Bosch"], re:/^RAC\d|^CL\d{4}|^CLIMATE/, o:"midea", w:"Bosch Climate (RAC…) είναι Midea."},
@@ -509,7 +511,7 @@ function renderOem(){
   box.style.display="block";
   var mine = myMap.filter(function(m){return m.brand===b.n;});
   box.innerHTML =
-    manLinks(b)+(b.fac?'<div class="hint">🏭 '+esc(b.fac)+'.</div>':'')+(typeof UNOFFNOTE!=="undefined" && UNOFFNOTE[b.n]?'<div class="unoffw">⚠️ <b>Από ανεπίσημες πηγές (όχι manual):</b> '+esc(UNOFFNOTE[b.n])+'</div>':'')+(b.hint?'<div class="hint">'+esc(b.hint)+'</div>':'<div class="hint">Η '+esc(b.n)+' δεν έχει δικό της εργοστάσιο. Διάλεξε εργοστάσιο ή άφησε «Σύγκριση» για να δεις τι σημαίνει ο κωδικός σε κάθε πιθανό εργοστάσιο.</div>')+
+    manLinks(b)+(b.fac?'<div class="hint">🏭 '+esc(b.fac)+'.</div>':'')+(typeof UNOFFNOTE!=="undefined" && UNOFFNOTE[b.n]?'<div class="unoffw">⚠️ <b>Επίσημες και ανεπίσημες πηγές:</b> '+esc(UNOFFNOTE[b.n])+'</div>':'')+(b.hint?'<div class="hint">'+esc(b.hint)+'</div>':'<div class="hint">Η '+esc(b.n)+' δεν έχει δικό της εργοστάσιο. Διάλεξε εργοστάσιο ή άφησε «Σύγκριση» για να δεις τι σημαίνει ο κωδικός σε κάθε πιθανό εργοστάσιο.</div>')+
     '<label class="lbl step"><b>3</b> Μοντέλο (από το ταμπελάκι)</label>'+
     '<div class="row2"><input id="model" placeholder="μοντέλο εξωτερικής ή εσωτερικής – π.χ. V5MFO32-60" autocapitalize="characters" spellcheck="false"><button id="saveMap" class="mini">Αποθήκευση</button></div>'+
     '<label class="platecta sm"><span class="pcic">📷</span><span><b>Φωτογραφία ταμπέλας</b><small>Διαβάζω το μοντέλο και βρίσκω το εργοστάσιο</small></span><input type="file" accept="image/*" capture="environment" class="plin" hidden></label>'+

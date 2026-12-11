@@ -619,8 +619,10 @@ function ledGuideFor(plats){
 function ledGuideOnly(b){
   var pl = activeTables.plats || candidates(b);
   var g = ledGuideFor(pl.length?pl:["_"]);
-  return '<div class="empty"><span class="big">💡</span>Για '+esc(b.n)+' σε αυτή την κατηγορία δεν υπάρχει πίνακας λυχνιών – ο κωδικός φαίνεται σε οθόνη ή χειριστήριο.</div>'+
-    '<div class="guide">👀 <b>Τι κάνεις όταν αναβοσβήνει λυχνία:</b>'+g.map(function(x){return '<div>'+esc(x)+'</div>';}).join("")+'</div>';
+  return '<div class="empty"><span class="big">💡</span>Για '+esc(b.n)+' σε αυτή την κατηγορία δεν έχουμε ακόμα πίνακα λυχνιών από επίσημο manual.</div>'+
+    '<div class="guide">👀 <b>Τι κάνεις όταν αναβοσβήνει λυχνία:</b>'+g.map(function(x){return '<div>'+esc(x)+'</div>';}).join("")+'</div>'+
+    '<div class="unoffw">🔎 <b>Ψάξε σε ανεπίσημες πηγές:</b> <a href="https://www.google.com/search?q='+encodeURIComponent(b.n+' air conditioner indoor led blinking times error code')+'" target="_blank" rel="noopener noreferrer">«'+esc(b.n)+' λυχνίες αναβοσβήνουν» στο internet ↗</a><br><span class="small">⚠️ Δεν είναι επίσημα manuals – μπορεί να αφορούν άλλη σειρά. Γράψε στην αναζήτηση και το μοντέλο από το ταμπελάκι.</span></div>'+
+    '<div class="scbtns" style="margin-top:10px"><button class="mini" id="ledsugg" style="white-space:normal;height:auto;min-height:40px;text-align:left">📨 Στείλε μας μάρκα, μοντέλο και αναλαμπές – θα το προσθέσουμε</button></div>';
 }
 function lampSig(t){ return t.tbl.lamps.map(function(l){return l.n;}).join("|"); }
 function renderLed(b, tabs, multi){
@@ -669,6 +671,7 @@ function ledNotes(tabs){
   $("notes").innerHTML = nh;
 }
 document.addEventListener("click", function(e){
+  if(e.target.closest("#ledsugg")){ var bb = brandObj(); if(typeof repOpen==="function") repOpen("", "", {kind:"Λείπει μάρκα / μοντέλο / κωδικός"}); return; }
   var el = e.target.closest("[data-lv],[data-lreset]"); if(!el) return;
   if(el.hasAttribute("data-lreset")){ S.ledv[el.getAttribute("data-lreset")] = null; renderResults(); return; }
   var sig = el.getAttribute("data-lsig"), i = +el.getAttribute("data-li"), v = el.getAttribute("data-lv");

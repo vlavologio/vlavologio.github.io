@@ -699,6 +699,11 @@ function renderCtx(){
   var b = brandObj(), c = null; CATS.forEach(function(x){ if(x.id===S.cat) c=x; });
   $("ctx").innerHTML = b ? badge(b.n,"sm")+'<span><b>'+esc(b.n)+'</b>'+(c?' · '+esc(c.label):'')+(S.oem && S.oem!=="__all" && !b.own && PLAT[S.oem]?' · '+esc(PLAT[S.oem].name):'')+'</span>' : '<span>Διάλεξε πρώτα μάρκα ↑</span>';
 }
+document.addEventListener("toggle", function(e){ if(e.target.classList && e.target.classList.contains("hpt")) S.hptOpen = e.target.open; }, true);
+function hpTips(){
+  if(typeof HPTIPS==="undefined" || S.cat!=="hp" || (S.src!=="in" && S.src!=="out")) return "";
+  return '<details class="mmg hpt"'+(S.hptOpen?' open':'')+'><summary>'+epic('💧 Συμβουλές αντλίας θερμότητας: πίεση νερού, δοχείο διαστολής, ροή, φίλτρο, γλυκόλη')+'</summary>'+HPTIPS.map(function(g){ return '<div class="psec"><div class="pst">'+esc(g[0])+'</div><div class="psb">'+esc(g[1])+'</div><div class="small" style="margin-top:4px;opacity:.75">Πηγή: '+esc(g[2])+'</div></div>'; }).join("")+'</details>';
+}
 function renderResults(){
   try{ var bq0 = brandObj(), lg0 = !!(bq0 && bq0.own==="lg"), qe = $("q"); var qp = $("qpre"), qv = String(qe.value).trim(); qp.hidden = !(lg0 && /^\d+$/.test(qv));
     if(!qp.hidden){ var cx = (renderResults._c || (renderResults._c = document.createElement("canvas"))).getContext("2d"), cs = getComputedStyle(qe); cx.font = cs.fontWeight+" "+cs.fontSize+" "+cs.fontFamily;
@@ -707,13 +712,13 @@ function renderResults(){
   var out = $("results"); var b = brandObj();
   if(S.src==="parts"){ renderParts(); return; }
   if(S.src==="sym"){ renderSym(); return; }
-  if(!b){ var q0 = cq(); out.innerHTML = (q0 && S.src==="in" && !isTextQuery(q0)) ? reverseHtml(q0) : '<div class="empty">Διάλεξε κατηγορία και μάρκα – ή γράψε κατευθείαν τον κωδικό για να δεις σε ποια εργοστάσια υπάρχει.</div>'; $("notes").innerHTML=""; return; }
+  if(!b){ var q0 = cq(); out.innerHTML = hpTips() + (q0 && S.src==="in" && !isTextQuery(q0)) ? reverseHtml(q0) : '<div class="empty">Διάλεξε κατηγορία και μάρκα – ή γράψε κατευθείαν τον κωδικό για να δεις σε ποια εργοστάσια υπάρχει.</div>'; $("notes").innerHTML=""; return; }
   var tabs = activeTables();
   if(!tabs.length && S.src==="led"){ out.innerHTML = ledGuideOnly(b); $("notes").innerHTML=""; return; }
   if(!tabs.length){ out.innerHTML = '<div class="empty">Δεν υπάρχει ακόμα βλαβολόγιο για '+esc(b.n)+' σε αυτή την κατηγορία.</div>'; $("notes").innerHTML=""; return; }
   var plats = {}; tabs.forEach(function(t){plats[t.plat]=1;}); var multi = Object.keys(plats).length>1;
   var q = cq();
-  var html = "";
+  var html = hpTips();
   if(S.src==="led"){ var lt = tabs.filter(function(t){ return t.tbl && t.tbl.lamps; }); if(!lt.length){ out.innerHTML = ledGuideOnly(b); $("notes").innerHTML=""; return; } out.innerHTML = renderLed(b, lt, multi); ledNotes(lt); return; }
   if(S.src==="out"){
     var gp = {}; candidates(b).forEach(function(p){ if(!(b.own || !S.oem || S.oem==="__all" || S.oem===p)) return; if(OUTGUIDE[p]) gp[p]=OUTGUIDE[p]; });

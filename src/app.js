@@ -24,6 +24,7 @@ var PLAT = {
   omnys:   {name:"Omnys", split:["omnys_litepro","omnys_wnx"]},
   xiaomi:  {name:"Xiaomi (Mijia)", split:["xiaomi_mijia"]},
   olimpia: {name:"Olimpia Splendid", split:["olimpia_split"]},
+  sharp_o: {name:"Sharp – επίσημη λίστα σφαλμάτων", split:["sharp_global"]},
   beko_o:  {name:"Beko – επίσημα εγχειρίδια (BEUPC, BMVIH)", split:["beko_beupc","beko_bmvih"]},
   beko_u:  {name:"Beko – ανεπίσημος πίνακας", split:["beko_unoff"]},
   delonghi:{name:"De'Longhi", split:["delonghi_split","delonghi_pinguino","gree_split"]},
@@ -71,7 +72,7 @@ var BRANDS = [
   {n:"Sang", cands:GENERIC},
   {n:"Qualitair", cands:GENERIC, hint:"Ελληνική μάρκα (Qualitair, Μαρούσι). Δεν υπάρχει δημόσιο επίσημο βλαβολόγιο και η εταιρεία δεν δηλώνει εργοστάσιο κατασκευής (σειρά CSD‑09/12/18/24DA). Σκάναρε την ετικέτα της εξωτερικής ή διάλεξε εργοστάσιο από την πλακέτα/το τηλεχειριστήριο. Για το επίσημο βλαβολόγιο: Qualitair 210 8066070."},
   {n:"Cooper&Hunter", oem:"αμερικανική μάρκα – κατασκευάζεται από τη Gree (Zhuhai)", own:"gree", hint:"Κατασκευάζεται από Gree – χρησιμοποιεί βλαβολόγιο Gree."},
-  {n:"Bosch", fac:"Bosch – από τον Ιούλιο 2025 ιδιοκτήτης των εργοστασίων Hitachi (JCH)· τα Bosch Climate split είναι όμως Midea OEM", cands:{split:["midea"], vrf:["midea"], vrfhr:["midea"]}, hint:"Τα Bosch Climate (split) και τα Bosch VRF (AF5300) είναι Midea OEM. Οι αντλίες Bosch Compress έχουν δικό τους βλαβολόγιο (δεν περιλαμβάνεται)."},
+  {n:"Bosch", fac:"Bosch – από τον Ιούλιο 2025 ιδιοκτήτης των εργοστασίων Hitachi (JCH)· τα Bosch Climate split είναι όμως Midea OEM", cands:{split:["midea"], vrf:["midea"], vrfhr:["midea"]}, hint:"Bosch Climate (Bosch/BSH): τα επίσημα εγχειρίδια Bosch (bosch-home, π.χ. ASI09DW41) έχουν το πρότυπο της Midea – οικογένειες κωδικών E/P/F και EH/EL/EC/PC. Γι' αυτό πρώτη η Midea."},
   {n:"Carrier", fac:"Carrier – έχει δικά της εργοστάσια (και την Toshiba Carrier για VRF/επαγγελματικά)· τα οικιακά split στην Ευρώπη είναι συνήθως Midea OEM", cands:{split:["midea","toshiba"], vrf:["toshiba","midea"], vrfhr:["toshiba","midea"], hp:["midea"]}, hint:"Carrier: τα οικιακά είναι συνήθως Midea, τα επαγγελματικά/VRF Toshiba-Carrier. Δες ταμπελάκι."},
   {n:"Inventor", cands:{split:["aux","midea","inv_gree"], hp:["midea","inv_mc"], vrf:["midea"], vrfhr:["midea"]}, hint:"Η Inventor δεν έχει δικό της εργοστάσιο. Τα επίσημα manuals της δείχνουν σειρές AUX, Midea και σειρές με βλαβολόγιο τύπου Gree (π.χ. EVI/EVO, Cosmo B2VI από Gree Zhuhai, U-Match). Οι αντλίες Matrix έχουν το βλαβολόγιο της Midea M-Thermal. Δες «Manufacturer/Made by» στο ταμπελάκι εξωτερικής ή αποθήκευσε το πρόθεμα μοντέλου όταν το επιβεβαιώσεις."},
   {n:"Toyotomi", cands:{split:["gree","midea","aux","tcl","hisense","haier"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}, hint:"Στα εγχειρίδια Toyotomi Erai, Umi, TRN/TRG οι κωδικοί είναι τύπου Gree (U8, H6, H3, C5, F0…). Η σειρά Ikigai (TAN/TAG‑..IG) είναι AUX. Γράψε ή σκάναρε το μοντέλο από το ταμπελάκι."},
@@ -97,17 +98,17 @@ var BRANDS = [
   {n:"General Climate", hidden:true, cands:GENERIC, hint:"Μάρκα κυρίως της ρωσικής αγοράς (όχι η Fujitsu General). Δεν υπάρχει ενιαίο επίσημο βλαβολόγιο: κάθε σειρά φτιάχνεται σε άλλο εργοστάσιο και ο πίνακας κωδικών (όπου υπάρχει) είναι στο εγχειρίδιο του συγκεκριμένου μοντέλου. Γράψε το μοντέλο από το ταμπελάκι ή δες την πλακέτα («CE-KFR…» = Midea, «30138…/3004…» = Gree)."},
   {n:"Green", hidden:true, cands:GENERIC, hint:"Μάρκα κυρίως της ρωσικής αγοράς (όχι η Gree). Δεν υπάρχει ενιαίο επίσημο βλαβολόγιο: κάθε σειρά φτιάχνεται σε άλλο εργοστάσιο και ο πίνακας κωδικών (όπου υπάρχει) είναι στο εγχειρίδιο του συγκεκριμένου μοντέλου. Γράψε το μοντέλο από το ταμπελάκι ή δες την πλακέτα («CE-KFR…» = Midea, «30138…/3004…» = Gree)."},
   {n:"Quattroclima", hidden:true, cands:GENERIC, hint:"Μάρκα με ιταλική ονομασία, κυρίως για τη ρωσική αγορά. Δεν υπάρχει ενιαίο επίσημο βλαβολόγιο: κάθε σειρά φτιάχνεται σε άλλο εργοστάσιο και ο πίνακας κωδικών (όπου υπάρχει) είναι στο εγχειρίδιο του συγκεκριμένου μοντέλου. Γράψε το μοντέλο από το ταμπελάκι ή δες την πλακέτα («CE-KFR…» = Midea, «30138…/3004…» = Gree)."},
-  {n:"Morris", cands:GENERIC},
-  {n:"Tesla", cands:GENERIC},
-  {n:"Pitsos", cands:{split:["midea","gree","aux"]}},
+  {n:"Morris", hint:"Morris: ίδιος εισαγωγέας με την F&U (17ης Νοεμβρίου 87Α, Πυλαία) και ίδια ονοματολογία (WFIN/WFOD όπως FVIN/FVOT). Το επίσημο εγχειρίδιο WFIN-26180 δεν έχει πίνακα κωδικών, γι' αυτό πρώτη μπαίνει η TCL όπως στην F&U – επιβεβαίωσε με τον κωδικό.", cands:{split:["tcl","midea","gree","aux","hisense","haier"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}},
+  {n:"Tesla", hint:"Tesla: τα επίσημα εγχειρίδια δείχνουν δύο εργοστάσια – σειρά TT… (π.χ. TT26EXC1) με λίστα βλαβών ίδια με TCL, σειρά TM… (π.χ. TM36EP11) με κωδικούς τύπου Midea (EH/EL/EC/PC, EL0C διαρροή). Γράψε το μοντέλο και η εφαρμογή διαλέγει.", cands:{split:["tcl","midea","gree","aux","hisense","haier"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}},
+  {n:"Pitsos", hint:"Pitsos (BSH, ίδια μοντέλα με Bosch, π.χ. PSI18VW30, P1ZAI1251W): τα επίσημα εγχειρίδια BSH έχουν το πρότυπο της Midea (κωδικοί E/P/F, EH/EL/EC/PC). Πρώτη η Midea.", cands:{split:["midea","gree","aux"]}},
   {n:"Equation", cands:GENERIC},
-  {n:"F&U", cands:GENERIC},
-  {n:"Eurolamp", cands:GENERIC},
+  {n:"F&U", hint:"F&U (εισαγωγέας Καρύδα Καλλιόπη & ΣΙΑ, Πυλαία): το επίσημο εγχειρίδιο της σειράς FVIN/FVOT έχει λίστα βλαβών ίδια με TCL (αισθητήριο χώρου, σωλήνα εσωτ./εξωτ., ανεμιστήρας, IPM, EEPROM…). Πρώτη η TCL.", cands:{split:["tcl","midea","gree","aux","hisense","haier"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}},
+  {n:"Eurolamp", hint:"Eurolamp: τα επίσημα μοντέλα είναι TCL (TAC-12CHSD/XAB1I, TAC-18CHSD/KCI, κονσόλα FMA-18ZHRH/DVI). Πρώτη η TCL.", cands:{split:["tcl","midea","gree","aux","hisense","haier"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}},
   {n:"Primo", cands:GENERIC},
   {n:"Philco", cands:GENERIC},
-  {n:"Arielli", cands:GENERIC},
+  {n:"Arielli", hint:"Arielli: επίσημα μοντέλα δύο εργοστασίων – ASW-H24B4/FGR3DI-EU (ονοματολογία AUX) και AAC-12CH2XA71-I (σειρά XA71 της TCL). Γράψε το μοντέλο.", cands:{split:["aux","tcl","midea","gree","hisense","haier"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}},
   {n:"Finlux", cands:GENERIC},
-  {n:"Nuvelle", cands:GENERIC},
+  {n:"Nuvelle", hint:"Nuvelle: το επίσημο εγχειρίδιο (Πλαίσιο) έχει λίστα βλαβών ίδια με TCL. Πρώτη η TCL.", cands:{split:["tcl","midea","gree","aux","hisense","haier"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}},
   {n:"Miyato", cands:GENERIC},
   {n:"Coolstar", cands:GENERIC},
   {n:"United", cands:GENERIC},
@@ -117,7 +118,7 @@ var BRANDS = [
   {n:"Xiaomi", fac:"Xiaomi – δικό της εργοστάσιο κλιματιστικών στη Wuhan από τον Οκτώβριο 2025· παλαιότερα μοντέλα από OEM", cands:{split:["xiaomi","midea","gree","aux","tcl","hisense","haier"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}, hint:"Πρώτος ο επίσημος πίνακας Xiaomi (Mijia, κωδικοί όπως F1.1, U4.1, E6.2). Τα παλαιότερα/άλλα μοντέλα είναι OEM – δοκίμασε τους επόμενους πίνακες."},
   {n:"Beko", fac:"Arçelik/Beko – κλιματιστικά από το εργοστάσιο Arçelik-LG Klima (Τουρκία, κοινοπραξία με LG)", cands:{split:["beko_o","beko_u","midea","gree","aux","tcl","hisense","haier"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}},
   {n:"Sanyo", fac:"Sanyo (Ιαπωνία) – το 2009–2011 πέρασε στην Panasonic· τα κλιματιστικά Sanyo δεν πωλούνται πια με αυτό το όνομα", cands:{split:["sanyo","gree","sanyo_pac"], vrf:["panasonic"], vrfhr:["panasonic"], hp:GENERIC.hp}, hint:"Sanyo: οι παλιές σειρές τοίχου SAP-KRV…EH (π.χ. SAP-KRV93EH/96EH) είναι εργοστασίου Sanyo με κωδικούς S01–S07 / E01–E13. Οι νεότερες SAP-KRV…AEH (π.χ. SAP-KRV9AEH) έχουν στο service manual πίνακα κωδικών τύπου Gree (E6, F1, F2, H6, U7, PH, PL…). Τα επαγγελματικά/VRF Sanyo ECO-i συνεχίστηκαν ως Panasonic ECOi – χρησιμοποίησε κωδικούς Panasonic (E01, P05…). Γράψε το μοντέλο από το ταμπελάκι και διαλέγω μόνος μου."},
-  {n:"Sharp", fac:"Sharp – παράγει κλιματιστικά στο Sharp Appliances (Thailand)· δεν υπάρχει δημόσιο ευρωπαϊκό βλαβολόγιο", cands:GENERIC},
+  {n:"Sharp", fac:"Sharp – κλιματιστικά Sharp Appliances (Thailand)", cands:{split:["sharp_o","gree","midea","aux","tcl","hisense","haier"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}, hint:"Πρώτη η επίσημη λίστα σφαλμάτων της Sharp (κωδικοί 1-0 … 31-7). Οι σειρές …NCJ/…LCJ έχουν στο επίσημο εγχειρίδιο «I FEEL» και «X-FAN» της Gree – γι' αυτές διάλεξε Gree."},
   {n:"Olimpia Splendid", cands:{split:["olimpia","midea","gree"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}, hint:"Πρώτος ο πίνακας από το επίσημο εγχειρίδιο Olimpia Splendid (Alyas E) – ίδιοι κωδικοί με Midea."},
   {n:"National", fac:"National = η παλιά μάρκα της Matsushita, που μετονομάστηκε Panasonic (2008)", cands:{split:["panasonic"], hp:["panasonic"], vrf:["panasonic"], vrfhr:["panasonic"]}, hint:"Τα κλιματιστικά National είναι Panasonic παλαιότερης γενιάς – δες τον πίνακα Panasonic (οι πολύ παλιές σειρές μπορεί να έχουν μόνο αναβοσβήσματα λυχνιών)."},
   {n:"Goldstar", fac:"Goldstar = η παλιά μάρκα της LG (μετονομάστηκε LG το 1995)", cands:{split:["lg"], hp:["lg"], vrf:["lg"], vrfhr:["lg"]}, hint:"Τα Goldstar είναι LG πρώτης γενιάς – δες τον πίνακα LG. Πολύ παλιές σειρές ίσως δεν έχουν κωδικούς."},
@@ -132,7 +133,7 @@ var BRANDS = [
   {n:"Westinghouse", fac:"Westinghouse – η μάρκα δίνεται με άδεια", cands:GENERIC, hint:"Γενικός πίνακας: δεν βρέθηκε δημοσιευμένο επίσημο βλαβολόγιο για αυτή τη μάρκα. Δείξε τους πίνακες των συνηθισμένων εργοστασίων – έλεγξε το αυτοκόλλητο της πλακέτας για να βρεις ποιο είναι."},
   {n:"Whirlpool", fac:"Whirlpool – τα κλιματιστικά της είναι OEM από ασιατικά εργοστάσια", cands:GENERIC, hint:"Γενικός πίνακας: δεν βρέθηκε δημοσιευμένο επίσημο βλαβολόγιο για αυτή τη μάρκα. Δείξε τους πίνακες των συνηθισμένων εργοστασίων – έλεγξε το αυτοκόλλητο της πλακέτας για να βρεις ποιο είναι."},
   {n:"Sinclair", fac:"Sinclair (NAU, Τσεχία) – κλιματιστικά από ασιατικά εργοστάσια", cands:{split:["gree","midea","aux","tcl","hisense","haier"], hp:["gree","midea"], vrf:["gree","midea"], vrfhr:["gree","midea"]}, hint:"Γενικός πίνακας: δεν βρέθηκε δημοσιευμένο επίσημο βλαβολόγιο για αυτή τη μάρκα. Δείξε τους πίνακες των συνηθισμένων εργοστασίων – έλεγξε το αυτοκόλλητο της πλακέτας για να βρεις ποιο είναι."},
-  {n:"Aermec", fac:"Aermec (Ιταλία)· τα οικιακά split της είναι από ασιατικά εργοστάσια", cands:GENERIC, hint:"Γενικός πίνακας: δεν βρέθηκε δημοσιευμένο επίσημο βλαβολόγιο για αυτή τη μάρκα. Δείξε τους πίνακες των συνηθισμένων εργοστασίων – έλεγξε το αυτοκόλλητο της πλακέτας για να βρεις ποιο είναι."},
+  {n:"Aermec", fac:"Aermec (Ιταλία)· τα οικιακά split της είναι από ασιατικά εργοστάσια", cands:{split:["gree","midea","aux","tcl","hisense","haier"], hp:["gree","midea"], vrf:["gree","midea"], vrfhr:["gree","midea"]}, hint:"Επίσημο εγχειρίδιο Aermec (ενσύρματο WRCE, aermec.com): κωδικοί E1 υψηλή πίεση, F1 αισθητήριο υψηλής πίεσης, L0 εσωτερική – σύστημα κωδικών Gree. Πρώτη η Gree."},
   {n:"Riello", fac:"Riello (Ιταλία)· τα split της είναι από ασιατικά εργοστάσια", cands:GENERIC, hint:"Γενικός πίνακας: δεν βρέθηκε δημοσιευμένο επίσημο βλαβολόγιο για αυτή τη μάρκα. Δείξε τους πίνακες των συνηθισμένων εργοστασίων – έλεγξε το αυτοκόλλητο της πλακέτας για να βρεις ποιο είναι."},
   {n:"Fisher", cands:GENERIC, hint:"Γενικός πίνακας: δεν βρέθηκε δημοσιευμένο επίσημο βλαβολόγιο για αυτή τη μάρκα. Δείξε τους πίνακες των συνηθισμένων εργοστασίων – έλεγξε το αυτοκόλλητο της πλακέτας για να βρεις ποιο είναι."},
   {n:"Intertherm", fac:"Intertherm = αμερικανική μάρκα (σήμερα Nortek Global HVAC). Στην Ελλάδα τη διακινούσε η Γ. Ασημακόπουλος ΕΠΕ από το 1997, η εταιρία που μετά έβγαλε την Inventor («inventor by INTERTHERM», 2007)", cands:{split:["aux","midea","inv_gree","gree"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}, hint:"Τα «inventor by INTERTHERM» (~2007) είναι οι πρώτες Inventor – δοκίμασε τους πίνακες Inventor (AUX, Midea, τύπου Gree). Δεν βρέθηκε επίσημο βλαβολόγιο με το όνομα Intertherm. Οι παλιές αμερικανικές μονάδες (ντουλάπες, κεντρικά) συχνά δεν έχουν κωδικούς – μόνο θερμοστάτη/πρεσοστάτες. Δες «Made by» στο ταμπελάκι."},
@@ -222,6 +223,10 @@ var OEMRX = [
   {b:["Inventor","Nobu"], re:/^[A-Z]\dMV[IO]/, o:"midea", w:"Σειρές Inventor …MVI/…MVO (π.χ. P6MVI, O1MVI, O3MVI): τα service manuals τους έχουν αισθητήρια T1–T4 και λειτουργία ελέγχου τύπου Midea."},
   {b:["Inventor","Nobu"], re:/^L\dV[IO]/, o:"inv_gree", w:"Σειρά Inventor L4VI/L4VO: το service manual έχει τη δομή και τους κωδικούς Gree."},
   {b:["Electrolux"], re:/^EXS\d{2}H[CE]/, o:"midea", w:"Electrolux EXS…HC/HE: το επίσημο service manual της σειράς είναι της GD Midea («Service manual for Electrolux split Series») – εργοστάσιο Midea."},
+  {b:["Tesla"], re:/^TT\d{2}/, o:"tcl", w:"Tesla TT…: η λίστα βλαβών του επίσημου εγχειριδίου είναι ίδια με της TCL."},
+  {b:["Tesla"], re:/^TM\d{2}/, o:"midea", w:"Tesla TM…: το επίσημο εγχειρίδιο έχει κωδικούς τύπου Midea (EH/EL/EC/PC, EL0C διαρροή ψυκτικού)."},
+  {b:["Eurolamp","Arielli","Nuvelle","F&U","Morris"], re:/^(TAC|FMA|AAC)-?\d/, o:"tcl", w:"Μοντέλο TAC-/FMA-/AAC-…: ονοματολογία της TCL."},
+  {b:["Arielli"], re:/^ASW-?H\d/, o:"aux", w:"Μοντέλο ASW-H…: ονοματολογία της AUX."},
   {b:["Toyotomi"], re:/^TA[NG][-\/]?\d{2}IG/, o:"aux", w:"Toyotomi Ikigai (TAN/TAG-09/12/18/24IG): το επίσημο εγχειρίδιο Wi‑Fi της Toyotomi για τη σειρά χρησιμοποιεί την εφαρμογή «AC Freedom», που είναι της AUX Air Conditioner Co. → ηλεκτρονικά/πλακέτα AUX. Το εγχειρίδιο χρήσης δεν έχει πίνακα κωδικών – επιβεβαίωσε με τον κωδικό που δείχνει η μονάδα."},
   {b:["Toyotomi"], re:/^(CT|TR)[NG][-\/]?\d/, o:"gree", w:"Toyotomi CTN/CTG (Erai) και TRN/TRG: τα εγχειρίδια δείχνουν κωδικούς Gree (U8, H6, H3, E1, E5, C5, F0–F2)."},
   {b:["Bosch"], re:/^RAC\d|^CL\d{4}|^CLIMATE/, o:"midea", w:"Bosch Climate (RAC…) είναι Midea."},
@@ -479,7 +484,7 @@ function fwResult(b, cs){
   var name = PLAT[top] ? PLAT[top].name : top, inC = cs.indexOf(top)>=0, conf = ks.length>1 && r.sc[ks[1]]>=2, sure = r.sc[top]>=4 && !conf;
   var cw = conf ? '<div class="pver mid" style="margin-top:8px">⚠️ Αντικρουόμενα στοιχεία: '+esc(PLAT[ks[1]]?PLAT[ks[1]].name:ks[1])+' ('+esc(r.why[ks[1]].join(" · "))+'). Ίσως έχει αλλαχτεί πλακέτα ή τηλεχειριστήριο – έλεγξε ξανά.</div>' : '';
   return '<div class="pver '+(sure?'good':'mid')+'" style="margin-top:8px">'+(sure?'✅ Σχεδόν σίγουρα':'🟡 Πιθανότατα')+' <b>'+esc(name)+'</b><div class="small" style="font-weight:500">Γιατί: '+esc(r.why[top].join(" · "))+(sure||conf?'':' – με ένα ακόμα στοιχείο που ταιριάζει θα είναι σίγουρο.')+'</div></div>'+cw+
-    (inC ? '<button class="mini" style="margin-top:6px" data-o="'+top+'">Χρησιμοποίησε '+esc(name)+'</button>' : '<div class="small">Το '+esc(name)+' δεν είναι στα συνήθη εργοστάσια της '+esc(b.n)+' σε αυτή την κατηγορία – έλεγξε ξανά.</div>');
+    (inC ? '<button class="mini" style="margin-top:6px;white-space:normal;height:auto;min-height:36px;text-align:left" data-o="'+top+'">Χρησιμοποίησε '+esc(name)+'</button>' : '<div class="small">Το '+esc(name)+' δεν είναι στα συνήθη εργοστάσια της '+esc(b.n)+' σε αυτή την κατηγορία – έλεγξε ξανά.</div>');
 }
 document.addEventListener("click", function(e){
   var el = e.target.closest("#fwopen,[data-fwk],[data-fwclr]"); if(!el) return;
@@ -732,7 +737,7 @@ function renderResults(){
         var by = {}; r.res.forEach(function(x){ (by[x.t.plat]=by[x.t.plat]||[]).push(x); });
         var missing = Object.keys(plats).filter(function(p){return !by[p];});
         var found = Object.keys(by);
-        if(found.length===1 && Object.keys(plats).length>1) html += '<div class="pver good">✅ Ο κωδικός «'+esc(q.toUpperCase())+'» υπάρχει μόνο στο βλαβολόγιο <b>'+esc(PLAT[found[0]].name)+'</b> από τα πιθανά εργοστάσια της '+esc(b.n)+' – πιθανότατα το μηχάνημα είναι '+esc(PLAT[found[0]].name)+'. <button class="mini" data-o="'+found[0]+'">Χρησιμοποίησε '+esc(PLAT[found[0]].name)+'</button></div>';
+        if(found.length===1 && Object.keys(plats).length>1) html += '<div class="pver good">✅ Ο κωδικός «'+esc(q.toUpperCase())+'» υπάρχει μόνο στο βλαβολόγιο <b>'+esc(PLAT[found[0]].name)+'</b> από τα πιθανά εργοστάσια της '+esc(b.n)+' – πιθανότατα το μηχάνημα είναι '+esc(PLAT[found[0]].name)+'. <button class="mini" style="white-space:normal;height:auto;min-height:36px;text-align:left" data-o="'+found[0]+'">Χρησιμοποίησε '+esc(PLAT[found[0]].name)+'</button></div>';
         else html += '<div class="small info">⚠️ Το εργοστάσιο δεν έχει επιλεγεί – ο ίδιος κωδικός σημαίνει διαφορετικά πράγματα ανά εργοστάσιο:</div>';
         Object.keys(by).forEach(function(p){ html += '<div class="pgrp">Αν είναι <b>'+esc(PLAT[p].name)+'</b>:</div>' + by[p].map(function(x){return card(x,false);}).join(""); });
         if(missing.length) html += '<div class="small">Δεν υπάρχει στο βλαβολόγιο: '+missing.map(function(p){return PLAT[p].name;}).join(", ")+'.</div>';

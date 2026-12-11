@@ -649,7 +649,7 @@ function ftHtml(){
 }
 function ftUseBtn(p){
   var b = brandObj();
-  if(b && !b.own && candidates(b).indexOf(p)>=0) return '<button class="mini" style="margin-top:6px" data-o="'+p+'" data-fzdone="1">Χρησιμοποίησε '+esc(PLAT[p].name)+'</button>';
+  if(b && !b.own && candidates(b).indexOf(p)>=0) return '<button class="mini" style="margin-top:6px;white-space:normal;height:auto;min-height:36px;text-align:left" data-o="'+p+'" data-fzdone="1">Χρησιμοποίησε '+esc(PLAT[p].name)+'</button>';
   var bb = null; BRANDS.forEach(function(x){ if(!bb && x.own===p) bb = x; }); if(!bb && p==="inv_gree") BRANDS.forEach(function(x){ if(!bb && x.n==="Inventor") bb = x; });
   return bb ? '<button class="mini" style="margin-top:6px" data-b="'+esc(bb.n)+'" data-fzdone="1">Άνοιξε '+esc(bb.n)+' →</button>' : '';
 }

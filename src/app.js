@@ -228,6 +228,8 @@ var OEMRX = [
   {b:["Tesla"], re:/^TT\d{2}/, o:"tcl", w:"Tesla TT…: η λίστα βλαβών του επίσημου εγχειριδίου είναι ίδια με της TCL."},
   {b:["Tesla"], re:/^TM\d{2}/, o:"midea", w:"Tesla TM…: το επίσημο εγχειρίδιο έχει κωδικούς τύπου Midea (EH/EL/EC/PC, EL0C διαρροή ψυκτικού)."},
   {b:["Eurolamp","Arielli","Nuvelle","F&U","Morris"], re:/^(TAC|FMA|AAC)-?\d/, o:"tcl", w:"Μοντέλο TAC-/FMA-/AAC-…: ονοματολογία της TCL."},
+  {b:["F&U"], re:/^FV(IN|OT)-?\d/, o:"tcl", w:"F&U FVIN/FVOT: το επίσημο εγχειρίδιο έχει τη λίστα βλαβών της TCL."},
+  {b:["Morris"], re:/^WF(IN|OD)-?\d/, o:"tcl", w:"Morris WFIN/WFOD: ίδιος εισαγωγέας και ίδια ονομασία με τα F&U FVIN (TCL) – επιβεβαίωσε με τον κωδικό."},
   {b:["Arielli"], re:/^ASW-?H\d/, o:"aux", w:"Μοντέλο ASW-H…: ονοματολογία της AUX."},
   {b:["Toyotomi"], re:/^TA[NG][-\/]?\d{2}IG/, o:"aux", w:"Toyotomi Ikigai (TAN/TAG-09/12/18/24IG): το επίσημο εγχειρίδιο Wi‑Fi της Toyotomi για τη σειρά χρησιμοποιεί την εφαρμογή «AC Freedom», που είναι της AUX Air Conditioner Co. → ηλεκτρονικά/πλακέτα AUX. Το εγχειρίδιο χρήσης δεν έχει πίνακα κωδικών – επιβεβαίωσε με τον κωδικό που δείχνει η μονάδα."},
   {b:["Toyotomi"], re:/^(CT|TR)[NG][-\/]?\d/, o:"gree", w:"Toyotomi CTN/CTG (Erai) και TRN/TRG: τα εγχειρίδια δείχνουν κωδικούς Gree (U8, H6, H3, E1, E5, C5, F0–F2)."},

@@ -39,14 +39,14 @@ var PLAT = {
   daikin:  {name:"Daikin",  split:["daikin_split"], hp:["daikin_altherma"], vrf:["daikin_vrv"], vrfhr:["hr_daikin","daikin_vrv"]},
   me:      {name:"Mitsubishi Electric", split:["me_split"], hp:["me_ecodan","me_split"], vrf:["me_citymulti"], vrfhr:["hr_me","me_citymulti"]},
   mhi:     {name:"Mitsubishi Heavy", split:["mhi_split"], vrf:["mhi_kx"], vrfhr:["mhi_kx"]},
-  fujitsu: {name:"Fujitsu", split:["fujitsu_all"], hp:["fujitsu_all"], vrf:["fujitsu_all"], vrfhr:["fujitsu_all"]},
+  fujitsu: {name:"Fujitsu", split:["fujitsu_all"], hp:["fujitsu_waterstage","fujitsu_all"], vrf:["fujitsu_all"], vrfhr:["fujitsu_all"]},
   toshiba: {name:"Toshiba", split:["toshiba_ras","toshiba_rav"], hp:["toshiba_estia","toshiba_rav"], vrf:["toshiba_rav"], vrfhr:["toshiba_rav"]},
   panasonic:{name:"Panasonic", split:["panasonic_split"], hp:["panasonic_aquarea"], vrf:["panasonic_ecoi"], vrfhr:["panasonic_ecoi"]},
   lg:      {name:"LG",      split:["lg_all"], hp:["lg_therma","lg_all"], vrf:["lg_multiv","lg_all"], vrfhr:["hr_lg","lg_multiv","lg_all"]},
   samsung: {name:"Samsung", split:["samsung_all"], hp:["samsung_ehs","samsung_all"], vrf:["samsung_all"], vrfhr:["hr_samsung","samsung_all"]},
   sanyo:   {name:"Sanyo (σειρές εργοστασίου Sanyo)", split:["sanyo_split"]},
   sanyo_pac:{name:"Sanyo PAC – επαγγελματικά (SPW-…)", split:["sanyo_pac"]},
-  hitachi: {name:"Hitachi", split:["hitachi_all"], hp:["hitachi_all"], vrf:["hitachi_all"], vrfhr:["hitachi_all"]}
+  hitachi: {name:"Hitachi", split:["hitachi_all"], hp:["hitachi_yutaki","hitachi_all"], vrf:["hitachi_all"], vrfhr:["hitachi_all"]}
 };
 
 // Μάρκες της ελληνικής αγοράς

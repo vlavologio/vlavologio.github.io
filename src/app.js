@@ -17,6 +17,9 @@ var PLAT = {
   gree:    {name:"Gree",    split:["gree_split"], hp:["gree_versati"], vrf:["gree_gmv"], vrfhr:["gree_gmv"]},
   inv_gree:{name:"Inventor (τύπου Gree)", split:["inventor_evi","gree_split"]},
   inv_mc:  {name:"Inventor Mini Chiller", hp:["inventor_minichiller"]},
+  vaillant: {name:"Vaillant aroTHERM", hp:["vaillant_arotherm"]},
+  ariston: {name:"Ariston NIMBUS", hp:["ariston_nimbus"]},
+  viessmann: {name:"Viessmann Vitocal", hp:["viessmann_vitocal"]},
   hisense: {name:"Hisense", split:["hisense_split"], hp:["hisense_hitherma"], vrf:["hisense_vrf","hitachi_all"], vrfhr:["hisense_vrf","hitachi_all"]},
   haier:   {name:"Haier",   split:["haier_split"], hp:["haier_hp"], vrf:["haier_mrv"], vrfhr:["haier_mrv"]},
   tcl:     {name:"TCL",     split:["tcl_split"]},
@@ -51,6 +54,9 @@ var PLAT = {
 var GENERIC = {split:["midea","gree","aux","tcl","hisense","haier"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]};
 var BRANDS = [
   {n:"Daikin", own:"daikin"},
+  {n:"Vaillant", own:"vaillant", hint:"Vaillant: μόνο αντλίες θερμότητας aroTHERM / aroTHERM plus – επίσημοι κωδικοί F.xxx."},
+  {n:"Ariston", own:"ariston", hint:"Ariston: αντλίες θερμότητας NIMBUS – επίσημοι κωδικοί (εσωτερική, εξωτερική 9xx/9Exx, inverter)."},
+  {n:"Viessmann", own:"viessmann", hint:"Viessmann: αντλίες θερμότητας Vitocal (150-A, 200-S, 250-A) – επίσημοι κωδικοί F.xx."},
   {n:"Mitsubishi Electric", own:"me"},
   {n:"Mitsubishi Heavy", own:"mhi"},
   {n:"Fujitsu", own:"fujitsu"},

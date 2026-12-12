@@ -1,0 +1,245 @@
+// ===================== Ατζέντα ραντεβού (μένει μόνο στο κινητό) =====================
+var AG = LS.get("vl_appt", []); if(!Array.isArray(AG)) AG = [];
+var AG_JOBS_DEF = [
+  {k:"srv", n:"Συντήρηση / service", m:60},
+  {k:"rep", n:"Επισκευή βλάβης", m:90},
+  {k:"ins", n:"Εγκατάσταση κλιματιστικού", m:180},
+  {k:"hp",  n:"Εγκατάσταση αντλίας θερμότητας", m:480},
+  {k:"fg",  n:"Έλεγχος διαρροών F‑gas", m:45},
+  {k:"aut", n:"Αυτοψία / προσφορά", m:30}
+];
+var AG_DAYS = ["Κυριακή","Δευτέρα","Τρίτη","Τετάρτη","Πέμπτη","Παρασκευή","Σάββατο"];
+var AG_MSG_DEF = "Καλησπέρα σας! Σας υπενθυμίζω το ραντεβού μας {πότε} στις {ώρα} για {εργασία}. Αν χρειάζεται αλλαγή, ενημερώστε με. {υπογραφή}";
+function agSave(){ LS.set("vl_appt", AG); }
+function agJobs(){ var j = LS.get("vl_jobs", null); return Array.isArray(j) && j.length ? j : AG_JOBS_DEF.map(function(x){ return {k:x.k, n:x.n, m:x.m}; }); }
+function agJob(k){ return agJobs().filter(function(j){ return j.k===k; })[0] || null; }
+function agCfg(){ var c = LS.get("vl_agcfg", {}) || {}, d = {start:"08:00", end:"17:00", gap:20, rem:"19:00", msg:AG_MSG_DEF}; for(var k in c) if(c[k]!==undefined && c[k]!=="") d[k] = c[k]; return d; }
+function agP(n){ return (n<10?"0":"")+n; }
+function agYmd(d){ return d.getFullYear()+"-"+agP(d.getMonth()+1)+"-"+agP(d.getDate()); }
+function agDate(s){ var a = String(s||"").split("-"); return new Date(+a[0], (+a[1]||1)-1, +a[2]||1); }
+function agMin(t){ var a = String(t||"0:0").split(":"); return (+a[0]||0)*60 + (+a[1]||0); }
+function agHm(m){ m = Math.max(0, Math.round(m)); return agP(Math.floor(m/60)%24)+":"+agP(m%60); }
+function agDur(m){ m = +m||0; var h = Math.floor(m/60), r = m%60; return (h?h+"ω":"")+(h&&r?" ":"")+(r||!h?r+"′":""); }
+function agDayLbl(s){ var d = agDate(s); return AG_DAYS[d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1); }
+function agToday(){ return agYmd(new Date()); }
+function agTomorrow(){ var d = new Date(); d.setDate(d.getDate()+1); return agYmd(d); }
+function agMonday(s){ var d = agDate(s), w = (d.getDay()+6)%7; d.setDate(d.getDate()-w); return agYmd(d); }
+function agAdd(s, n){ var d = agDate(s); d.setDate(d.getDate()+n); return agYmd(d); }
+function agOfDay(s){ return AG.filter(function(a){ return a.d===s; }).sort(function(a,b){ return agMin(a.t)-agMin(b.t); }); }
+function agEnd(a){ return agMin(a.t) + (+a.dur||0); }
+function agClash(a, list){ var s = agMin(a.t), e = agEnd(a); return (list||agOfDay(a.d)).filter(function(b){ return b.id!==a.id && agMin(b.t) < e && s < agEnd(b); }); }
+// επόμενο ελεύθερο κενό της ημέρας για εργασία «dur» λεπτών (με χρόνο μετακίνησης ανάμεσα)
+function agFree(day, dur, skipId){
+  var c = agCfg(), gap = +c.gap||0, t = agMin(c.start), L = agOfDay(day).filter(function(a){ return a.id!==skipId; });
+  if(day===agToday()){ var n = new Date(), now = n.getHours()*60+n.getMinutes(); now = Math.ceil(now/15)*15; if(now>t) t = now; }
+  for(var i=0;i<L.length;i++){ var s = agMin(L[i].t), e = agEnd(L[i]); if(t + dur + gap <= s) break; if(e + gap > t) t = e + gap; }
+  return Math.ceil(t/15)*15;
+}
+function agTel(v){ return String(v||"").replace(/[^\d+]/g,""); }
+function agWaTel(t){ t = agTel(t).replace(/^\+/,""); return /^69\d{8}$/.test(t) || /^2\d{9}$/.test(t) ? "30"+t : t; }
+function agWhen(day){ var tm = agTomorrow(), td = agToday(); return (day===tm?"αύριο ":day===td?"σήμερα ":"")+agDayLbl(day); }
+function agMsg(a){
+  var c = agCfg(), t = (typeof TECH==="function"?TECH():{}) || {}, j = agJob(a.job), sig = [t.name, t.company].filter(Boolean).join(" – ")+(t.phone?(t.name||t.company?", ":"")+"τηλ. "+t.phone:"");
+  var cust = String(a.cust||"").split(/[–-]/)[0].trim();
+  return String(c.msg||AG_MSG_DEF).replace(/\{πότε\}/g, agWhen(a.d)).replace(/\{ώρα\}/g, a.t||"").replace(/\{εργασία\}/g, (j?j.n:(a.jobn||"την εργασία")).toLowerCase())
+    .replace(/\{πελάτης\}/g, cust).replace(/\{διεύθυνση\}/g, a.addr||"").replace(/\{υπογραφή\}/g, sig).replace(/\s+([.,!])/g,"$1").replace(/\s{2,}/g," ").trim();
+}
+function agUnsentTomorrow(){ return agOfDay(agTomorrow()).filter(function(a){ return !a.sent && !a.done && agTel(a.tel); }); }
+function agRemDue(){ var c = agCfg(), n = new Date(); return agUnsentTomorrow().length && (n.getHours()*60+n.getMinutes()) >= agMin(c.rem); }
+function agBadge(){ var n = agUnsentTomorrow().length; return n && agRemDue() ? ' <span class="fgb">'+n+'</span>' : ''; }
+function agBanner(){
+  var td = agOfDay(agToday()).filter(function(a){ return !a.done; }), n = new Date(), now = n.getHours()*60+n.getMinutes(), nx = td.filter(function(a){ return agEnd(a) > now; })[0], h = "";
+  if(agRemDue()){ var k = agUnsentTomorrow().length; h += '<div class="mtdue agdue" data-ag="agrem">💬 Αύριο έχεις <b>'+k+'</b> '+(k===1?'ραντεβού':'ραντεβού')+' χωρίς υπενθύμιση – πάτα για να στείλεις</div>'; }
+  if(nx) h += '<div class="mtdue agdue" data-ag="agenda">📅 Σήμερα: <b>'+td.length+'</b> ραντεβού · επόμενο <b>'+esc(nx.t)+'</b> '+esc(nx.cust||"")+'</div>';
+  return h;
+}
+function agTabChip(mode){ return '<button class="chip'+(String(mode).indexOf("ag")===0?' on':'')+'" data-ag="agenda">📅 Ατζέντα'+agBadge()+'</button>'; }
+
+function agHtml(mode, arg){
+  if(mode==="agform") return agFormHtml(arg);
+  if(mode==="agset") return agSetHtml();
+  if(mode==="agrem") return agRemHtml(arg);
+  return agWeekHtml();
+}
+function agWeekHtml(){
+  var mon = S.agw || agMonday(agToday()), sun = agAdd(mon, 6), td = agToday(), c = agCfg(), wk = 0, cnt = 0;
+  var h = '<div class="agnav"><button class="mini" data-agw="-7" aria-label="Προηγούμενη εβδομάδα">‹</button><b>'+esc(agDate(mon).getDate()+"/"+(agDate(mon).getMonth()+1)+" – "+agDate(sun).getDate()+"/"+(agDate(sun).getMonth()+1))+'</b><button class="mini" data-agw="7" aria-label="Επόμενη εβδομάδα">›</button></div>'+
+    '<div class="agtools"><button class="mini" data-agw="0">Σήμερα</button><button class="mini" data-ag="agrem">💬 Υπενθυμίσεις</button><button class="mini" data-ag="agset">⚙️ Ρυθμίσεις</button></div>'+agBanner();
+  var days = "";
+  for(var i=0;i<7;i++){
+    var d = agAdd(mon, i), L = agOfDay(d), busy = L.reduce(function(s,a){ return s + (+a.dur||0); }, 0), free = agFree(d, 30), avail = agMin(c.end) - agMin(c.start);
+    wk += busy; cnt += L.length;
+    if(d < td && !L.length){ days += '<div class="agday agpast agmini"><span class="small">'+esc(agDayLbl(d))+' · χωρίς ραντεβού</span></div>'; continue; }
+    days += '<div class="agday'+(d===td?' agtoday':'')+(d<td?' agpast':'')+'"><div class="agdh"><b>'+esc(agDayLbl(d))+(d===td?' · σήμερα':'')+'</b><span class="small">'+(L.length?L.length+' ραντ. · '+agDur(busy)+' πιασμένα':'ελεύθερη')+'</span></div>'+
+      (L.length && avail>0 ? '<div class="agbar"><i style="width:'+Math.min(100, Math.round(busy/avail*100))+'%"></i></div>' : '')+
+      L.map(function(a){ var cl = agClash(a, L), j = agJob(a.job);
+        return '<div class="agit'+(a.done?' agdone':'')+(cl.length?' agclash':'')+'" data-agid="'+esc(a.id)+'"><div class="agt">'+esc(a.t)+'<small>'+esc(agHm(agEnd(a)))+'</small></div><div class="agb"><b>'+esc(a.cust||"—")+'</b><div class="small">'+esc(j?j.n:(a.jobn||""))+' · '+agDur(a.dur)+(a.addr?' · '+esc(a.addr):'')+'</div>'+
+          (cl.length?'<div class="agwarn">⚠️ Πέφτει πάνω σε: '+esc(cl.map(function(x){ return x.t+" "+(x.cust||""); }).join(", "))+'</div>':'')+
+          (a.done?'<div class="small">✅ Ολοκληρώθηκε</div>':(a.sent?'<div class="small">💬 Στάλθηκε υπενθύμιση</div>':''))+'</div></div>';
+      }).join("")+
+      (d < td ? '' : '<button class="mini agaddb" data-agnew="'+d+'">➕ Ραντεβού'+(d>=td && free < agMin(c.end) ? ' · ελεύθερο από '+agHm(free) : '')+'</button>')+'</div>';
+  }
+  h += '<div class="small agsum">Εβδομάδα: <b>'+cnt+'</b> ραντεβού · <b>'+agDur(wk)+'</b> εργασίας</div>' + days;
+  h += '<div class="scbtns" style="margin-top:10px"><button class="mini agwrap" id="agics">📅 Η εβδομάδα στο ημερολόγιο του κινητού (.ics)</button></div>'+
+    '<div class="small" style="margin-top:8px">Η ατζέντα μένει μόνο σε αυτό το κινητό (μπαίνει και στο αντίγραφο ασφαλείας). Τα μηνύματα στέλνονται από το δικό σου SMS / Viber / WhatsApp.</div>';
+  return h;
+}
+function agFormHtml(arg){
+  var a = null, isNew = true;
+  if(arg && arg.id){ a = AG.filter(function(x){ return x.id===arg.id; })[0]; isNew = !a; }
+  var J = agJobs(), c = agCfg();
+  if(!a){ var j0 = (arg && arg.job) || J[0].k, jj = agJob(j0) || J[0], d0 = (arg && arg.d) || agToday();
+    if(d0 < agToday()) d0 = agToday();
+    a = {id:"", d:d0, job:jj.k, dur:jj.m, cust:(arg&&arg.cust)||"", tel:(arg&&arg.tel)||"", addr:(arg&&arg.addr)||"", note:(arg&&arg.note)||"", hid:(arg&&arg.hid)||""};
+    a.t = agHm(agFree(a.d, a.dur)); }
+  var names = {}, dl = "";
+  HIST.forEach(function(h){ if(h.cust && !names[h.cust]){ names[h.cust] = h.tel||""; } });
+  dl = '<datalist id="agcl">'+Object.keys(names).slice(0,300).map(function(n){ return '<option value="'+esc(n)+'">'; }).join("")+'</datalist>';
+  var h = '<div class="hform card agform"><div class="agfh"><b>'+(isNew?'➕ Νέο ραντεβού':'✏️ Ραντεβού')+'</b></div>'+
+    '<label>Πελάτης<input id="ag_cust" list="agcl" value="'+esc(a.cust||"")+'" placeholder="π.χ. Παπαδόπουλος – Καλαμαριά" autocomplete="off"></label>'+dl+
+    '<label>Τηλέφωνο<input id="ag_tel" type="tel" inputmode="tel" value="'+esc(a.tel||"")+'" placeholder="69xxxxxxxx"></label>'+
+    '<label>Διεύθυνση<input id="ag_addr" value="'+esc(a.addr||"")+'" placeholder="οδός, αριθμός, περιοχή"></label>'+
+    '<label>Εργασία<select id="ag_job">'+J.map(function(j){ return '<option value="'+esc(j.k)+'" data-m="'+(+j.m||60)+'"'+(j.k===a.job?' selected':'')+'>'+esc(j.n)+' · '+agDur(j.m)+'</option>'; }).join("")+'</select></label>'+
+    '<div class="agrow"><label>Ημέρα<input id="ag_d" type="date" value="'+esc(a.d)+'"></label><label>Ώρα<input id="ag_t" type="time" step="900" value="'+esc(a.t)+'"></label></div>'+
+    '<label>Διάρκεια<div class="agdurs">'+[30,45,60,90,120,180,240,480].map(function(m){ return '<button class="chip agdurb'+(+a.dur===m?' on':'')+'" data-agdur="'+m+'">'+agDur(m)+'</button>'; }).join("")+'<input id="ag_dur" type="number" min="15" step="15" inputmode="numeric" value="'+(+a.dur||60)+'" aria-label="Διάρκεια σε λεπτά"><span class="small">λεπτά</span></div></label>'+
+    '<div id="ag_calc" class="agcalc"></div>'+
+    '<label>Σημειώσεις<textarea id="ag_note" placeholder="π.χ. 2 split, θέλει σκάλα, κλειδί από τον θυρωρό">'+esc(a.note||"")+'</textarea></label>'+
+    (isNew?'':'<label class="chk"><input type="checkbox" id="ag_sent"'+(a.sent?' checked':'')+'> 💬 Στάλθηκε υπενθύμιση</label><label class="chk"><input type="checkbox" id="ag_done"'+(a.done?' checked':'')+'> ✅ Ολοκληρώθηκε</label>')+
+    '<div class="scbtns" style="margin-top:10px"><button class="mini prim" id="agsave" data-id="'+esc(a.id||"")+'" data-aghid="'+esc(a.hid||"")+'">💾 Αποθήκευση</button><button class="mini" data-ag="agenda">Άκυρο</button></div>'+
+    (isNew?'':'<div class="scbtns" style="margin-top:6px">'+(agTel(a.tel)?'<a class="mini" href="tel:'+esc(agTel(a.tel))+'">📞 Κλήση</a>':'')+(a.addr?'<a class="mini" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a.addr)+'" target="_blank" rel="noopener">🗺️ Χάρτης</a>':'')+'<button class="mini" id="agvisit" data-id="'+esc(a.id)+'">📒 Καταχώρηση επίσκεψης</button><button class="mini" id="agdel" data-id="'+esc(a.id)+'">🗑️ Διαγραφή</button></div>')+
+    '</div>';
+  return h;
+}
+function agCalc(){
+  var o = document.getElementById("ag_calc"); if(!o) return;
+  var d = (document.getElementById("ag_d")||{}).value, t = (document.getElementById("ag_t")||{}).value, dur = +((document.getElementById("ag_dur")||{}).value)||0, id = (document.getElementById("agsave")||{getAttribute:function(){return "";}}).getAttribute("data-id");
+  if(!d || !t || !dur){ o.innerHTML = ""; return; }
+  var c = agCfg(), a = {id:id, d:d, t:t, dur:dur}, L = agOfDay(d), cl = agClash(a, L), e = agEnd(a), gap = +c.gap||0, h = [];
+  h.push('<div>🕒 <b>'+esc(t)+' – '+agHm(e)+'</b> ('+agDur(dur)+')'+(e>agMin(c.end)?' · <span class="agwarnt">μετά το τέλος ωραρίου ('+esc(c.end)+')</span>':'')+'</div>');
+  if(cl.length) h.push('<div class="agwarnt">⚠️ Πέφτει πάνω σε: '+esc(cl.map(function(x){ return x.t+"–"+agHm(agEnd(x))+" "+(x.cust||""); }).join(", "))+'</div>');
+  else { var near = L.filter(function(x){ return x.id!==id && ((agEnd(x) <= agMin(t) && agMin(t)-agEnd(x) < gap) || (agMin(x.t) >= e && agMin(x.t)-e < gap)); });
+    if(near.length) h.push('<div class="agwarnt">🚗 Λιγότερο από '+gap+'′ για μετακίνηση από/προς: '+esc(near.map(function(x){ return x.t+" "+(x.cust||""); }).join(", "))+'</div>'); }
+  var f = agFree(d, dur, id); if(cl.length || agMin(t)!==f) h.push('<button class="mini" data-agfree="'+agHm(f)+'">⏩ Πρώτο ελεύθερο κενό: '+agHm(f)+'</button>');
+  var others = L.filter(function(x){ return x.id!==id; });
+  if(others.length) h.push('<div class="small">Την ίδια μέρα: '+esc(others.map(function(x){ return x.t+"–"+agHm(agEnd(x))+" "+(x.cust||""); }).join(" · "))+'</div>');
+  o.innerHTML = h.join("");
+}
+function agSetHtml(){
+  var c = agCfg(), J = agJobs();
+  return '<div class="hform card"><b>⚙️ Ρυθμίσεις ατζέντας</b>'+
+    '<div class="agrow"><label>Έναρξη ωραρίου<input id="as_start" type="time" value="'+esc(c.start)+'"></label><label>Τέλος ωραρίου<input id="as_end" type="time" value="'+esc(c.end)+'"></label></div>'+
+    '<label>Χρόνος μετακίνησης ανάμεσα σε ραντεβού (λεπτά)<input id="as_gap" type="number" min="0" step="5" inputmode="numeric" value="'+esc(c.gap)+'"></label>'+
+    '<div class="aghd">Διάρκεια ανά εργασία</div><div class="small">Τη χρησιμοποιώ για να βρίσκω το επόμενο ελεύθερο κενό. Αλλάζει και σε κάθε ραντεβού.</div><div id="as_jobs">'+
+    J.map(function(j,i){ return '<div class="agjob"><input class="as_jn" value="'+esc(j.n)+'" data-k="'+esc(j.k)+'" aria-label="Όνομα εργασίας"><input class="as_jm" type="number" min="15" step="15" inputmode="numeric" value="'+(+j.m||60)+'" aria-label="Λεπτά"><span class="small">′</span><button class="mini" data-asdel="'+i+'" aria-label="Αφαίρεση">✕</button></div>'; }).join("")+
+    '</div><button class="mini" id="as_addjob">➕ Νέα εργασία</button>'+
+    '<div class="aghd">Υπενθύμιση πελατών</div>'+
+    '<label>Ώρα που θέλεις να στέλνεις για την επόμενη μέρα<input id="as_rem" type="time" value="'+esc(c.rem)+'"></label>'+
+    '<label>Κείμενο μηνύματος<textarea id="as_msg" rows="4">'+esc(c.msg)+'</textarea></label>'+
+    '<div class="small">Λέξεις που αλλάζουν μόνες τους: {πότε} {ώρα} {εργασία} {πελάτης} {διεύθυνση} {υπογραφή}. Η υπογραφή παίρνει τα «👤 Στοιχεία τεχνικού».</div>'+
+    '<div class="scbtns" style="margin-top:8px"><button class="mini" id="as_msgdef">↺ Αρχικό κείμενο</button></div>'+
+    '<div class="aghd">Ειδοποίηση στο κινητό</div><div class="small">Βάζει στο ημερολόγιο του κινητού ένα καθημερινό ξυπνητήρι στις '+esc(c.rem)+' «Στείλε υπενθυμίσεις για αύριο». Πατάς την ειδοποίηση, ανοίγεις το CheckAir και στέλνεις με ένα πάτημα ανά πελάτη.</div>'+
+    '<div class="scbtns"><button class="mini agwrap" id="as_ics">⏰ Καθημερινή ειδοποίηση (.ics)</button></div>'+
+    '<div class="scbtns" style="margin-top:12px"><button class="mini prim" id="as_save">💾 Αποθήκευση</button><button class="mini" data-ag="agenda">Άκυρο</button></div></div>';
+}
+function agRemHtml(day){
+  day = day || S.agrd || agTomorrow(); S.agrd = day;
+  var L = agOfDay(day).filter(function(a){ return !a.done; }), ios = /iPhone|iPad|iPod/i.test(navigator.userAgent), c = agCfg();
+  var h = '<div class="agtools"><button class="mini" data-ag="agenda">‹ Εβδομάδα</button><button class="mini" data-ag="agset">⚙️ Ρυθμίσεις</button></div><div class="chips" style="margin:6px 0"><button class="chip'+(day===agToday()?' on':'')+'" data-agrd="'+agToday()+'">Σήμερα</button><button class="chip'+(day===agTomorrow()?' on':'')+'" data-agrd="'+agTomorrow()+'">Αύριο</button><button class="chip'+(day===agAdd(agTomorrow(),1)?' on':'')+'" data-agrd="'+agAdd(agTomorrow(),1)+'">Μεθαύριο</button></div>'+
+    '<div class="small">Υπενθυμίσεις για <b>'+esc(agDayLbl(day))+'</b>. Κάθε κουμπί ανοίγει το μήνυμα έτοιμο· εσύ πατάς αποστολή. Ώρα αποστολής στις ρυθμίσεις: '+esc(c.rem)+'.</div>';
+  if(!L.length) return h+'<div class="empty"><span class="big">📅</span>Δεν έχεις ραντεβού αυτή τη μέρα.</div>';
+  return h + L.map(function(a){ var tel = agTel(a.tel), m = agMsg(a), em = encodeURIComponent(m);
+    return '<div class="mtc'+(a.sent?' agsent':'')+'"><div><b>'+esc(a.t)+'</b> · <b>'+esc(a.cust||"—")+'</b>'+(a.sent?' · <span class="small">💬 στάλθηκε</span>':'')+'</div>'+
+      '<div class="agmsg">'+esc(m)+'</div>'+
+      (tel ? '<div class="mtb"><a class="mini" data-agsend="'+esc(a.id)+'" href="sms:'+esc(tel)+(ios?'&':'?')+'body='+em+'">💬 SMS</a><a class="mini" data-agsend="'+esc(a.id)+'" href="viber://forward?text='+em+'">Viber</a><a class="mini" data-agsend="'+esc(a.id)+'" href="https://wa.me/'+esc(agWaTel(tel))+'?text='+em+'" target="_blank" rel="noopener">WhatsApp</a></div>'
+           : '<div class="small">Δεν υπάρχει τηλέφωνο – <button class="mini" data-agid="'+esc(a.id)+'">πρόσθεσέ το</button></div>')+
+      '<div class="mtb"><button class="mini" data-agcopy="'+esc(a.id)+'">📋 Αντιγραφή</button>'+(a.sent?'<button class="mini" data-agunsent="'+esc(a.id)+'">↺ Δεν στάλθηκε</button>':'<button class="mini" data-agsent="'+esc(a.id)+'">✓ Το έστειλα</button>')+'</div></div>';
+  }).join("");
+}
+function agIcs(list, name){
+  var es = function(s){ return String(s||"").replace(/[\\;,]/g, function(x){ return "\\"+x; }).replace(/\n/g,"\\n"); };
+  var L = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//CheckAir//Agenda//EL","CALSCALE:GREGORIAN"], st = icsDate(new Date());
+  list.forEach(function(x){ var s = agDate(x.d); s.setHours(0, agMin(x.t), 0, 0); var e = new Date(s.getTime() + (+x.dur||60)*60000), j = agJob(x.job);
+    L.push("BEGIN:VEVENT","UID:checkair-ag-"+x.id+"@checkair","DTSTAMP:"+st,"DTSTART:"+icsDate(s),"DTEND:"+icsDate(e),"SUMMARY:"+es((j?j.n:"Ραντεβού")+" – "+(x.cust||"")),"LOCATION:"+es(x.addr||""),"DESCRIPTION:"+es([x.tel?"Τηλ. "+x.tel:"", x.note||""].filter(Boolean).join("\n")),"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+es(x.cust||"Ραντεβού"),"TRIGGER:-PT60M","END:VALARM","END:VEVENT"); });
+  L.push("END:VCALENDAR"); agShareFile(L.join("\r\n"), name);
+}
+function agIcsDaily(){
+  var c = agCfg(), d = new Date(); d.setHours(0, agMin(c.rem), 0, 0); if(d.getTime() < Date.now()) d.setDate(d.getDate()+1);
+  var e = new Date(d.getTime()+10*60000), url = location.origin+location.pathname+"#agrem";
+  var txt = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//CheckAir//Agenda//EL","BEGIN:VEVENT","UID:checkair-agrem@checkair","DTSTAMP:"+icsDate(new Date()),"DTSTART:"+icsDate(d),"DTEND:"+icsDate(e),"RRULE:FREQ=DAILY","SUMMARY:CheckAir – στείλε υπενθυμίσεις για αύριο","URL:"+url,"DESCRIPTION:Άνοιξε: "+url,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Στείλε υπενθυμίσεις ραντεβού για αύριο","TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  agShareFile(txt, "checkair-ypenthymisi.ics");
+}
+function agShareFile(txt, fn){
+  var blob = new Blob([txt], {type:"text/calendar"});
+  try{ var file = new File([blob], fn, {type:"text/calendar"}); if(navigator.canShare && navigator.canShare({files:[file]})){ navigator.share({files:[file], title:"CheckAir – ατζέντα"}).catch(function(){}); return; } }catch(x){}
+  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function agAfter(mode){ if(mode==="agform") agCalc(); }
+function agGo(mode, arg){ histOpen(mode, arg); }
+function agMark(id, v){ AG.forEach(function(a){ if(a.id===id) a.sent = v ? Date.now() : 0; }); agSave(); }
+
+document.addEventListener("click", function(e){
+  var el = e.target.closest("[data-ag],[data-agw],[data-agnew],[data-agid],#agsave,#agdel,#agvisit,[data-agdur],[data-agfree],#agics,#as_save,#as_addjob,[data-asdel],#as_msgdef,#as_ics,[data-agrd],[data-agsent],[data-agunsent],[data-agsend],[data-agcopy],#mn_agenda"); if(!el) return;
+  if(el.id==="mn_agenda"){ agGo("agenda"); return; }
+  if(el.hasAttribute("data-ag")){ agGo(el.getAttribute("data-ag")); return; }
+  if(el.hasAttribute("data-agw")){ var n = +el.getAttribute("data-agw"); S.agw = n ? agAdd(S.agw || agMonday(agToday()), n) : agMonday(agToday()); agGo("agenda"); return; }
+  if(el.hasAttribute("data-agnew")){ agGo("agform", {d:el.getAttribute("data-agnew")}); return; }
+  if(el.hasAttribute("data-agid")){ agGo("agform", {id:el.getAttribute("data-agid")}); return; }
+  if(el.hasAttribute("data-agdur")){ e.preventDefault(); var m = el.getAttribute("data-agdur"), di = document.getElementById("ag_dur"); if(di) di.value = m; document.querySelectorAll(".agdurb").forEach(function(b){ b.classList.toggle("on", b===el); }); agCalc(); return; }
+  if(el.hasAttribute("data-agfree")){ e.preventDefault(); var ti = document.getElementById("ag_t"); if(ti) ti.value = el.getAttribute("data-agfree"); agCalc(); return; }
+  if(el.id==="agsave"){
+    var g = function(k){ var x = document.getElementById("ag_"+k); return x ? x.value.trim() : ""; }, id = el.getAttribute("data-id");
+    var o = {cust:g("cust"), tel:g("tel"), addr:g("addr"), job:g("job"), d:g("d"), t:g("t"), dur:Math.max(15, +g("dur")||60), note:g("note")};
+    if(!o.d || !o.t){ alert("Βάλε ημέρα και ώρα."); return; }
+    if(!o.cust && !o.tel){ alert("Βάλε όνομα ή τηλέφωνο πελάτη."); return; }
+    var sb = document.getElementById("ag_sent"), db = document.getElementById("ag_done");
+    if(id){ AG.forEach(function(a){ if(a.id===id){ var moved = a.d!==o.d || a.t!==o.t; for(var k in o) a[k] = o[k]; if(sb) a.sent = sb.checked ? (moved ? 0 : (a.sent||Date.now())) : 0; if(db) a.done = db.checked; } }); }
+    else { o.id = "a"+Date.now().toString(36); o.hid = el.getAttribute("data-aghid")||""; o.sent = 0; o.done = false; AG.push(o); }
+    agSave(); S.agw = agMonday(o.d); agGo("agenda"); return;
+  }
+  if(el.id==="agdel"){ if(el.getAttribute("data-c")!=="1"){ el.setAttribute("data-c","1"); el.textContent = "Πάτα ξανά για διαγραφή"; return; } var d = el.getAttribute("data-id"); AG = AG.filter(function(a){ return a.id!==d; }); agSave(); agGo("agenda"); return; }
+  if(el.id==="agvisit"){ var a = AG.filter(function(x){ return x.id===el.getAttribute("data-id"); })[0]; if(!a) return; a.done = true; agSave(); histOpen("form");
+    var set = function(k, v){ var x = document.getElementById("hf_"+k); if(x && v && !x.value) x.value = v; }; set("cust", a.cust); set("tel", a.tel); var j = agJob(a.job); set("fix", j ? j.n : ""); set("note", a.note); return; }
+  if(el.id==="agics"){ var mon = S.agw || agMonday(agToday()), sun = agAdd(mon, 6), L = AG.filter(function(a){ return a.d>=mon && a.d<=sun; }); if(!L.length){ alert("Δεν υπάρχουν ραντεβού αυτή την εβδομάδα."); return; } agIcs(L, "checkair-ebdomada-"+mon+".ics"); return; }
+  if(el.id==="as_addjob"){ var box = document.getElementById("as_jobs"), dv = document.createElement("div"); dv.className = "agjob"; dv.innerHTML = '<input class="as_jn" value="" placeholder="π.χ. Καθαρισμός VRF" data-k="j'+Date.now().toString(36)+'" aria-label="Όνομα εργασίας"><input class="as_jm" type="number" min="15" step="15" inputmode="numeric" value="60" aria-label="Λεπτά"><span class="small">′</span><button class="mini" data-asdel="x" aria-label="Αφαίρεση">✕</button>'; box.appendChild(dv); dv.querySelector("input").focus(); return; }
+  if(el.hasAttribute("data-asdel")){ var r = el.closest(".agjob"); if(r && document.querySelectorAll("#as_jobs .agjob").length>1) r.remove(); return; }
+  if(el.id==="as_msgdef"){ var t = document.getElementById("as_msg"); if(t) t.value = AG_MSG_DEF; return; }
+  if(el.id==="as_save" || el.id==="as_ics"){
+    var v = function(id){ var x = document.getElementById(id); return x ? x.value.trim() : ""; };
+    var J = Array.prototype.map.call(document.querySelectorAll("#as_jobs .agjob"), function(r){ var n = r.querySelector(".as_jn"); return {k:n.getAttribute("data-k"), n:n.value.trim(), m:Math.max(15, +r.querySelector(".as_jm").value||60)}; }).filter(function(j){ return j.n; });
+    if(J.length) LS.set("vl_jobs", J);
+    LS.set("vl_agcfg", {start:v("as_start")||"08:00", end:v("as_end")||"17:00", gap:Math.max(0, +v("as_gap")||0), rem:v("as_rem")||"19:00", msg:v("as_msg")||AG_MSG_DEF});
+    if(el.id==="as_ics"){ agIcsDaily(); return; }
+    agGo("agenda"); return;
+  }
+  if(el.hasAttribute("data-agrd")){ agGo("agrem", el.getAttribute("data-agrd")); return; }
+  if(el.hasAttribute("data-agsent")){ agMark(el.getAttribute("data-agsent"), true); agGo("agrem", S.agrd); return; }
+  if(el.hasAttribute("data-agunsent")){ agMark(el.getAttribute("data-agunsent"), false); agGo("agrem", S.agrd); return; }
+  if(el.hasAttribute("data-agsend")){ var sid = el.getAttribute("data-agsend"); setTimeout(function(){ agMark(sid, true); var ov = document.getElementById("histov"); if(ov && ov.style.display==="flex") agGo("agrem", S.agrd); }, 800); return; }
+  if(el.hasAttribute("data-agcopy")){ var ca = AG.filter(function(x){ return x.id===el.getAttribute("data-agcopy"); })[0]; if(!ca) return; var tx = agMsg(ca);
+    (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(tx) : Promise.reject()).then(function(){ el.textContent = "✓ Αντιγράφηκε"; }).catch(function(){ prompt("Αντέγραψε το κείμενο:", tx); }); return; }
+});
+// το «📅 Ραντεβού» στις συντηρήσεις ανοίγει πλέον την ατζέντα με τον πελάτη έτοιμο
+document.addEventListener("click", function(e){
+  var b = e.target.closest("[data-mtcal]"); if(!b) return; e.stopImmediatePropagation(); e.preventDefault();
+  var h = HIST.filter(function(x){ return x.id===b.getAttribute("data-mtcal"); })[0]; if(!h) return;
+  agGo("agform", {d:agTomorrow(), job:"srv", cust:h.cust, tel:h.tel, note:[h.brand,h.model].filter(Boolean).join(" "), hid:h.id});
+}, true);
+document.addEventListener("input", function(e){
+  var t = e.target; if(!t || !t.id) return;
+  if(t.id==="ag_cust"){ var tel = document.getElementById("ag_tel"), m = HIST.filter(function(h){ return h.cust===t.value && h.tel; }).sort(function(a,b){ return b.ts-a.ts; })[0]; if(m && tel && !tel.value) tel.value = m.tel; return; }
+  if(t.id==="ag_dur"){ document.querySelectorAll(".agdurb").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-agdur")===t.value); }); }
+  if(t.id==="ag_d" || t.id==="ag_t" || t.id==="ag_dur") agCalc();
+});
+document.addEventListener("change", function(e){
+  var t = e.target; if(!t) return;
+  if(t.id==="ag_job"){ var o = t.options[t.selectedIndex], m = o && o.getAttribute("data-m"), di = document.getElementById("ag_dur"), ti = document.getElementById("ag_t"), dd = document.getElementById("ag_d"), id = (document.getElementById("agsave")||{getAttribute:function(){return "";}}).getAttribute("data-id");
+    if(m && di){ di.value = m; document.querySelectorAll(".agdurb").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-agdur")===m); }); }
+    if(!id && ti && dd && dd.value) ti.value = agHm(agFree(dd.value, +m||60));
+    agCalc(); }
+  if(t.id==="ag_d"){ var id2 = (document.getElementById("agsave")||{getAttribute:function(){return "";}}).getAttribute("data-id"), ti2 = document.getElementById("ag_t"), du = +((document.getElementById("ag_dur")||{}).value)||60; if(!id2 && ti2) ti2.value = agHm(agFree(t.value, du)); agCalc(); }
+});
+// άνοιγμα από την καθημερινή ειδοποίηση (…/#agrem)
+setTimeout(function(){ if(/#agrem/.test(location.hash)){ try{ history.replaceState(null, "", location.pathname+location.search); }catch(x){} S.agrd = agTomorrow(); agGo("agrem"); } }, 600);
+// σήμα στο «Πελάτες» όταν πέρασε η ώρα υπενθύμισης και υπάρχουν αυριανά ραντεβού χωρίς μήνυμα
+function agNavDot(){ if(typeof mtNavDot==="function") mtNavDot(); }
+setTimeout(agNavDot, 700); setInterval(agNavDot, 60000);

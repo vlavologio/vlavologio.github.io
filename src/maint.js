@@ -48,6 +48,6 @@ document.addEventListener("click", function(e){
     var fx = document.getElementById("hf_fix"); if(fx && !fx.value) fx.value = "Περιοδική συντήρηση"; return; }
 });
 // μικρό σήμα στο «Πελάτες» της κάτω μπάρας όταν κάποιος πελάτης θέλει συντήρηση ή έλεγχο F-gas
-function mtNavDot(){ try{ var b = document.getElementById("histbtn"); if(!b) return; var n = mtUnits().filter(function(u){ return mtState(u)!=="ok"; }).length + fgUnits().filter(function(u){ var s = fgState(u); return s==="late"||s==="soon"; }).length;
+function mtNavDot(){ try{ var b = document.getElementById("histbtn"); if(!b) return; var n = mtUnits().filter(function(u){ return mtState(u)!=="ok"; }).length + fgUnits().filter(function(u){ var s = fgState(u); return s==="late"||s==="soon"; }).length + (typeof agRemDue==="function" && agRemDue() ? agUnsentTomorrow().length : 0);
   var d = b.querySelector(".navdot"); if(n && !d){ d = document.createElement("span"); d.className = "navdot"; b.appendChild(d); } if(d){ if(n) d.textContent = n; else d.remove(); } }catch(x){} }
 setTimeout(mtNavDot, 400); document.addEventListener("click", function(){ setTimeout(mtNavDot, 300); });

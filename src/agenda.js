@@ -98,6 +98,18 @@ function agMoveHtml(id){ var a = AG.filter(function(x){ return x.id===id; })[0];
     rows += '<button class="agmvd'+(fits?'':' agmvno')+(cur?' agmvcur':'')+'" '+(fits?'data-agmvto="'+esc(a.id)+'|'+d+'|'+agHm(f)+'"':'disabled')+'><b>'+esc(agDayLbl(d))+(cur?' · τώρα εδώ':'')+'</b><span>'+(fits?'🟢 '+agHm(f)+'–'+agHm(f+dur):'🔴 δεν χωράει')+'</span><small>ελεύθερο '+agDur(fm)+'</small></button>'; }
   return '<div class="agtools"><button class="mini" data-ag="agenda">‹ Εβδομάδα</button></div><div class="aghd">📆 Μεταφορά ραντεβού</div><div class="small"><b>'+esc(a.t)+' · '+esc(a.cust||"—")+'</b> – '+esc(agJobText(a))+' ('+agDur(dur)+'). Διάλεξε μέρα: μπαίνει στο πρώτο ελεύθερο κενό. Η υπενθύμιση θα χρειαστεί να ξανασταλεί.</div>'+
     '<div class="agmvl">'+rows+'</div><div class="agrow" style="margin-top:8px"><label>Ή άλλη ημερομηνία<input id="agmv_d" type="date" min="'+agToday()+'"></label><label>Ώρα<input id="agmv_t" type="time" step="900"></label></div><div class="scbtns"><button class="mini prim" id="agmvgo" data-id="'+esc(a.id)+'">📆 Μεταφορά</button></div>'; }
+// επιλογή από τις επαφές του κινητού (Contact Picker – Chrome σε Android)
+function agCanPick(){ try{ return !!(navigator.contacts && navigator.contacts.select && window.isSecureContext); }catch(x){ return false; } }
+function agPickBtn(telId, nameId){ return agCanPick() ? '<button type="button" class="mini agpick" data-agpick="'+telId+'|'+(nameId||"")+'">📇 Από τις επαφές</button>' : ''; }
+function agNormTel(t){ t = String(t||"").replace(/[^\d+]/g,""); t = t.replace(/^(\+|00)30(?=(69|2)\d{8,9}$)/,""); return t; }
+function agPick(telId, nameId){
+  navigator.contacts.select(["name","tel"], {multiple:false}).then(function(r){ var c = r && r[0]; if(!c) return;
+    var T = (c.tel||[]).map(agNormTel).filter(Boolean), tel = T.filter(function(x){ return /^69\d{8}$/.test(x); })[0] || T[0] || "", nm = (c.name||[])[0] || "";
+    var ti = document.getElementById(telId), ni = nameId && document.getElementById(nameId);
+    if(ti && tel){ ti.value = tel; ti.dispatchEvent(new Event("input", {bubbles:true})); }
+    if(ni && nm && !ni.value.trim()){ ni.value = nm; ni.dispatchEvent(new Event("input", {bubbles:true})); }
+    if(!tel && ti) alert("Η επαφή δεν έχει τηλέφωνο.");
+  }).catch(function(){}); }
 function agTel(v){ return String(v||"").replace(/[^\d+]/g,""); }
 function agWaTel(t){ t = agTel(t).replace(/^\+/,""); return /^69\d{8}$/.test(t) || /^2\d{9}$/.test(t) ? "30"+t : t; }
 function agWhen(day){ var tm = agTomorrow(), td = agToday(); return (day===tm?"αύριο ":day===td?"σήμερα ":"")+agDayLbl(day); }
@@ -209,7 +221,7 @@ function agFormHtml(arg){
   dl = '<datalist id="agcl">'+Object.keys(names).slice(0,300).map(function(n){ return '<option value="'+esc(n)+'">'; }).join("")+'</datalist>';
   var h = '<div class="hform card agform"><div class="agfh"><b>'+(isNew?'➕ Νέο ραντεβού':'✏️ Ραντεβού')+'</b></div>'+
     '<label>Πελάτης<input id="ag_cust" list="agcl" value="'+esc(a.cust||"")+'" placeholder="π.χ. Παπαδόπουλος – Καλαμαριά" autocomplete="off"></label>'+dl+
-    '<label>Τηλέφωνο<input id="ag_tel" type="tel" inputmode="tel" value="'+esc(a.tel||"")+'" placeholder="69xxxxxxxx"></label>'+
+    '<label>Τηλέφωνο<input id="ag_tel" type="tel" inputmode="tel" value="'+esc(a.tel||"")+'" placeholder="69xxxxxxxx"></label>'+agPickBtn("ag_tel","ag_cust")+
     '<label>Διεύθυνση<input id="ag_addr" value="'+esc(a.addr||"")+'" placeholder="οδός, αριθμός, περιοχή"></label>'+
     agJobPick(a)+
     '<div class="agrow"><label>Ημέρα<input id="ag_d" type="date" value="'+esc(a.d)+'"></label><label>Ώρα<input id="ag_t" type="time" step="900" value="'+esc(a.t)+'"></label></div>'+
@@ -316,8 +328,9 @@ function agGo(mode, arg){ histOpen(mode, arg); }
 function agMark(id, v){ AG.forEach(function(a){ if(a.id===id){ a.sent = v ? Date.now() : 0; if(v) a.chg = 0; } }); agSave(); }
 
 document.addEventListener("click", function(e){
-  var el = e.target.closest("[data-ag],[data-agw],[data-agnew],[data-agid],#agsave,#agdel,#agvisit,[data-agdur],[data-agfree],#agics,#as_save,#as_addjob,[data-asdel],#as_msgdef,#as_ics,[data-agrd],[data-agsent],[data-agunsent],[data-agsend],[data-agcopy],#mn_agenda,#nav_ag,#agmove,[data-agomw],#agdone,[data-agpaid],[data-agconf],#agcal1,[data-agjob],[data-agu],[data-agq],[data-agslot],[data-agnewt],[data-agsw],[data-agpack],[data-agmv],[data-agmvto],#agmvgo"); if(!el) return;
+  var el = e.target.closest("[data-ag],[data-agw],[data-agnew],[data-agid],#agsave,#agdel,#agvisit,[data-agdur],[data-agfree],#agics,#as_save,#as_addjob,[data-asdel],#as_msgdef,#as_ics,[data-agrd],[data-agsent],[data-agunsent],[data-agsend],[data-agcopy],#mn_agenda,#nav_ag,#agmove,[data-agomw],#agdone,[data-agpaid],[data-agconf],#agcal1,[data-agjob],[data-agu],[data-agq],[data-agslot],[data-agnewt],[data-agsw],[data-agpack],[data-agmv],[data-agmvto],#agmvgo,[data-agpick]"); if(!el) return;
   if(e.target.closest("a.agq")) return;
+  if(el.hasAttribute("data-agpick")){ e.preventDefault(); var pk = el.getAttribute("data-agpick").split("|"); agPick(pk[0], pk[1]); return; }
   if(el.id==="mn_agenda" || el.id==="nav_ag"){ LS.set("vl_agseen", true); if(typeof hmSet==="function") hmSet(false); S.agw = agDefWeek(); agGo("agenda"); setTimeout(agNavDot, 50); return; }
   if(el.hasAttribute("data-ag")){ agGo(el.getAttribute("data-ag")); return; }
   if(el.hasAttribute("data-agw")){ var n = +el.getAttribute("data-agw"); S.agw = n ? agAdd(S.agw || agDefWeek(), n) : agMonday(agToday()); agGo("agenda"); return; }

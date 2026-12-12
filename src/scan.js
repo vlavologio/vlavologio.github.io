@@ -292,7 +292,7 @@ function histOpen(mode, id){
     var f = function(k,l,ph){ return '<label>'+esc(l)+'<input id="hf_'+k+'" value="'+esc(e[k]||"")+'" placeholder="'+esc(ph||"")+'"></label>'; };
     var mint = e.mint || "12";
     h += '<div class="hform card">'+f("cust","Πελάτης / τοποθεσία","π.χ. Παπαδόπουλος – Καλαμαριά")+
-      '<label>Τηλέφωνο πελάτη<input id="hf_tel" type="tel" inputmode="tel" value="'+esc(e.tel||"")+'" placeholder="π.χ. 69xxxxxxxx"></label>'+
+      '<label>Τηλέφωνο πελάτη<input id="hf_tel" type="tel" inputmode="tel" value="'+esc(e.tel||"")+'" placeholder="π.χ. 69xxxxxxxx"></label>'+(typeof agPickBtn==="function"?agPickBtn("hf_tel","hf_cust"):'')+
       '<div class="mrem"><label class="chk"><input type="checkbox" id="hf_mrem"'+(e.mrem?' checked':'')+'> 🔔 Υπενθύμιση συντήρησης <span class="small">(μόνο αν το θέλει ο πελάτης)</span></label>'+
       '<label class="mrint">κάθε <select id="hf_mint">'+[["6","6 μήνες"],["12","12 μήνες"],["24","24 μήνες"]].map(function(o){ return '<option value="'+o[0]+'"'+(mint===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join("")+'</select></label></div>'+f("brand","Μάρκα","")+f("oem","Εργοστάσιο","")+f("model","Μοντέλο","")+
       '<label>Σειριακός<div class="row2"><input id="hf_ser" value="'+esc(e.ser||"")+'"><button class="mini" data-scan="hist"><svg class="ic"><use href="#i-scan"/></svg></button></div></label>'+

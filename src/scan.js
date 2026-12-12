@@ -277,7 +277,8 @@ function histOpen(mode, id){
   var ov = document.getElementById("histov");
   if(!ov){ ov = document.createElement("div"); ov.id = "histov"; document.body.appendChild(ov); }
   ov.style.display = "flex"; document.body.style.overflow = "hidden";
-  var h = '<div class="schead"><b>📒 Πελάτες – επισκέψεις & ανταλλακτικά</b><button class="mini" id="histclose">✕</button></div>'+
+  var isAg = String(mode).indexOf("ag")===0; ov.setAttribute("data-agm", isAg?"1":"0");
+  var h = '<div class="schead"><b>'+(isAg?'📅 Ατζέντα ραντεβού':'📒 Πελάτες – επισκέψεις & ανταλλακτικά')+'</b><button class="mini" id="histclose">✕</button></div>'+
     '<div class="chips htabs">'+(typeof agTabChip==="function"?agTabChip(mode):'')+'<button class="chip'+(mode!=="parts"&&mode!=="fgas"&&mode!=="maint"&&String(mode).indexOf("ag")!==0?' on':'')+'" id="htab_h">📒 Επισκέψεις ('+HIST.length+')</button><button class="chip'+(mode==="parts"?' on':'')+'" id="htab_p">🧾 Ανταλλακτικά ('+PLIST.filter(function(p){return !p.done;}).length+')</button><button class="chip'+(mode==="fgas"?' on':'')+'" id="htab_f">❄️ F‑gas'+fgBadge()+'</button><button class="chip'+(mode==="maint"?' on':'')+'" id="htab_m">🔔 Συντήρηση'+mtBadge()+'</button></div>';
   if(mode==="parts"){ ov.innerHTML = h + plistHtml(); return; }
   if(mode==="fgas"){ ov.innerHTML = h + fgBookHtml(); return; }

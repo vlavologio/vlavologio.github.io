@@ -392,6 +392,23 @@ header #hmenu .hmi{align-items:center;gap:12px;padding:10px 12px}header #hmenu .
 .agdue{cursor:pointer}
 .agday.agmini{padding:5px 10px;margin:4px 0}
 .agwrap{white-space:normal;height:auto;min-height:38px;text-align:left;max-width:100%}
+#bnav .nbd{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;font-size:10.5px;line-height:17px;font-weight:800;color:#fff;background:var(--acc);box-shadow:0 0 0 2px var(--card)}
+#bnav .nbd.nbdr{background:#dc2626}#bnav .nbd.nbdn{left:auto;right:3px;background:linear-gradient(90deg,var(--lo),var(--hi));font-size:9px;letter-spacing:.3px}
+@media (max-width:360px){#bnav button{font-size:10.5px;padding:6px 0}#bnav button .ic{width:22px;height:22px}}
+.agqs{display:flex;flex-direction:column;gap:4px;margin-left:auto;flex-shrink:0}
+.agq{text-decoration:none}.agqs .agq{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:16px}
+.agroute{display:block;text-align:center;margin:6px 0 2px;text-decoration:none}
+.agnow{border:1.5px solid var(--acc);border-radius:16px;padding:10px 12px;margin:8px 0;background:var(--accbg)}
+.agnowh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.agnowc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.agnowl{display:inline-block;font-size:11.5px;font-weight:800;color:#fff;background:var(--acc);border-radius:8px;padding:1px 7px;margin-bottom:3px}
+.agnow .mtb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.agnow .mtb .mini{flex:1 1 auto;justify-content:center;text-align:center;text-decoration:none;padding:9px 10px;background:var(--card);border:1px solid var(--line);font-size:14px;min-height:40px}
+.agempty{border:1.5px dashed var(--line2);border-radius:16px;padding:12px;margin:8px 0}.agempty ol{margin:8px 0 10px 18px;padding:0;line-height:1.45}.agempty li{margin:3px 0}
+.agprice{align-items:center}.agprice input{max-width:120px}
+.hag{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#E6EEF7;font:inherit;font-size:14px;line-height:1.35;cursor:pointer}
+.hag .hagi{font-size:22px;flex-shrink:0}.hag b{color:#fff}.hag .hgo{margin-left:auto;font-weight:800;color:#fff;flex-shrink:0}
+.hag.hagr{border-color:#f87171;background:rgba(220,38,38,.18)}
+.hero.hcompact .hag{margin:6px 0 0}
 .mtdue{background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.45);border-radius:12px;padding:8px 10px;margin:6px 0;cursor:pointer}
 #histbtn{position:relative}.navdot{position:absolute;top:4px;right:calc(50% - 22px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center}
 .brow{display:grid;grid-template-columns:1fr 1fr 40px;gap:6px;margin-top:10px}.brow .bd{grid-column:1/-1}.brow input{min-width:0}.btot{margin:8px 0 4px;font-size:15px}
@@ -845,7 +862,7 @@ header{backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate
 <symbol id="i-led" viewBox="0 0 24 24"><circle cx="12" cy="11" r="4"/><path d="M12 2.5V4M5.6 4.6l1 1M18.4 4.6l-1 1M2.5 11H4M20 11h1.5M10 18h4M10.5 21h3"/></symbol>
 <symbol id="i-board" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
 <symbol id="i-steth" viewBox="0 0 24 24"><path d="M5 3v5a4 4 0 0 0 8 0V3"/><path d="M9 12v2.5a5.5 5.5 0 0 0 11 0V13"/><circle cx="20" cy="11" r="2"/></symbol>
-<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C9.8 5 7 4.6 3.5 5v13.5c3.5-.4 6.3 0 8.5 1.5 2.2-1.5 5-1.9 8.5-1.5V5c-3.5-.4-6.3 0-8.5 1.5zM12 6.5V20"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2.5M13.5 14H16M8 17.5h2.5"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C9.8 5 7 4.6 3.5 5v13.5c3.5-.4 6.3 0 8.5 1.5 2.2-1.5 5-1.9 8.5-1.5V5c-3.5-.4-6.3 0-8.5 1.5zM12 6.5V20"/></symbol>
 <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3.5 8V5.5a2 2 0 0 1 2-2H8M16 3.5h2.5a2 2 0 0 1 2 2V8M20.5 16v2.5a2 2 0 0 1-2 2H16M8 20.5H5.5a2 2 0 0 1-2-2V16"/><path d="M7.5 8v8M10.5 8v8M13.5 8v8M16.5 8v8"/></symbol>
 <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.2 17.5a8.6 8.6 0 1 1 15.6 0"/><path d="M12 14.2 16.2 9.6"/><circle cx="12" cy="14.6" r="1.7"/><path d="M8.5 20.5h7"/></symbol><symbol id="i-log" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V2.8h6v1.7M8.5 10h7M8.5 13.5h7M8.5 17h4"/></symbol>
 <symbol id="i-type" viewBox="0 0 24 24"><path d="M3.5 18 8.2 6h1.1L14 18M5.2 14h7.1M15 18l2.8-7.2h.6L21 18M15.9 16h4.3"/></symbol>
@@ -898,7 +915,7 @@ header{backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate
   <div id="pgfoot"><button class="pgrep" id="pgrep">⚑ Είδες κάτι λάθος σε αυτή τη σελίδα; <b>Αναφορά</b></button></div>
   <details class="foot"><summary>ⓘ Πηγές δεδομένων & σημειώσεις</summary><div class="foot">Τα δεδομένα συγκεντρώθηκαν από service/installation manuals των κατασκευαστών (η πηγή φαίνεται σε κάθε πίνακα). Οι κωδικοί διαφέρουν ανά γενιά/σειρά – για επισκευή πλακέτας ή συμπιεστή επιβεβαίωσε στο manual του μοντέλου. Οι «αντιστοιχίες μου» αποθηκεύονται μόνο σε αυτή τη συσκευή.<br>Ψυκτικό (R410A / R32 / R290): το βλαβολόγιο ακολουθεί τη γενιά της πλακέτας, όχι το ψυκτικό – οι νέοι κωδικοί που εμφανίστηκαν αφορούν κυρίως αισθητήρες διαρροής (π.χ. Daikin VRV 5 R32, Midea EL 0C).<br><br>Τα ονόματα και σήματα των κατασκευαστών ανήκουν στους κατόχους τους. Η εφαρμογή είναι ανεξάρτητη και δεν συνδέεται με κανέναν κατασκευαστή. Βρήκες λάθος; Πάτα «⚑ Αναφορά λάθους» κάτω από τον κωδικό.</div></details>
 </div>
-<nav id="bnav"><button id="nav_code" class="on"><svg class="ic"><use href="#i-code"/></svg><span>Βλάβη</span></button><button id="toolsbtn"><svg class="ic"><use href="#i-gauge"/></svg><span>Εργαλεία</span></button><button id="histbtn"><svg class="ic"><use href="#i-log"/></svg><span>Πελάτες</span></button><button id="nav_kb"><svg class="ic"><use href="#i-book"/></svg><span>Γνώσεις</span></button></nav>
+<nav id="bnav"><button id="nav_code" class="on"><svg class="ic"><use href="#i-code"/></svg><span>Βλάβη</span></button><button id="toolsbtn"><svg class="ic"><use href="#i-gauge"/></svg><span>Εργαλεία</span></button><button id="nav_ag" aria-label="Ατζέντα"><svg class="ic"><use href="#i-cal"/></svg><span>Ατζέντα</span></button><button id="histbtn"><svg class="ic"><use href="#i-log"/></svg><span>Πελάτες</span></button><button id="nav_kb"><svg class="ic"><use href="#i-book"/></svg><span>Γνώσεις</span></button></nav>
 <script>
 (function(){ var sent={}, n=0;
  function show(t, body){ try{ var b=document.getElementById("jserr"); if(!b){ b=document.createElement("div"); b.id="jserr"; b.style.cssText="position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));z-index:20000;background:#b91c1c;color:#fff;padding:8px 10px;border-radius:10px;font:12px/1.35 system-ui;white-space:pre-wrap;box-shadow:0 6px 20px rgba(0,0,0,.3)"; (document.body||document.documentElement).appendChild(b); }

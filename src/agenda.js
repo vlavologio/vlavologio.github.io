@@ -310,7 +310,8 @@ function agSetHtml(){
     '<label>Κείμενο μηνύματος<textarea id="as_msg" rows="4">'+esc(c.msg)+'</textarea></label>'+
     '<div class="small">Λέξεις που αλλάζουν μόνες τους: {πότε} {ώρα} {εργασία} {πελάτης} {διεύθυνση} {υπογραφή}. Η υπογραφή παίρνει τα «👤 Στοιχεία τεχνικού».</div>'+
     '<div class="scbtns" style="margin-top:8px"><button class="mini" id="as_msgdef">↺ Αρχικό κείμενο</button></div>'+
-    '<div class="agsec">⏰ Ειδοποίηση στο κινητό</div><div class="small">Βάζει στο ημερολόγιο του κινητού ξυπνητήρι στις '+esc(c.rem)+' κάθε βράδυ πριν από εργάσιμη ('+(c.sat===false?'Κυριακή–Πέμπτη':'Κυριακή–Παρασκευή')+'): «Στείλε υπενθυμίσεις για την επόμενη εργάσιμη». Πατάς την ειδοποίηση, ανοίγεις το CheckAir και στέλνεις με ένα πάτημα ανά πελάτη.</div>'+
+    '<div class="agsec">🔔 Ειδοποιήσεις από την εφαρμογή</div>'+agNotifSetHtml()+
+    '<div class="agsec">⏰ Ειδοποίηση στο ημερολόγιο του κινητού</div><div class="small">Βάζει στο ημερολόγιο του κινητού ξυπνητήρι στις '+esc(c.rem)+' κάθε βράδυ πριν από εργάσιμη ('+(c.sat===false?'Κυριακή–Πέμπτη':'Κυριακή–Παρασκευή')+'): «Στείλε υπενθυμίσεις για την επόμενη εργάσιμη». Πατάς την ειδοποίηση, ανοίγεις το CheckAir και στέλνεις με ένα πάτημα ανά πελάτη.</div>'+
     '<div class="scbtns"><button class="mini agwrap" id="as_ics">⏰ Βάλε την ειδοποίηση στο ημερολόγιο</button></div>'+
     '<div class="scbtns agsavebar"><button class="mini prim" id="as_save">💾 Αποθήκευση</button><button class="mini" data-ag="agenda">Άκυρο</button></div></div>';
 }
@@ -407,7 +408,7 @@ document.addEventListener("click", function(e){
     var v = function(id){ var x = document.getElementById(id); return x ? x.value.trim() : ""; };
     var J = Array.prototype.map.call(document.querySelectorAll("#as_jobs .agjob"), function(r){ var n = r.querySelector(".as_jn"); return {k:n.getAttribute("data-k"), n:n.value.trim(), m:Math.max(15, +r.querySelector(".as_jm").value||60)}; }).filter(function(j){ return j.n; });
     if(J.length) LS.set("vl_jobs", J);
-    LS.set("vl_agcfg", {start:v("as_start")||"08:00", end:v("as_end")||"17:00", gap:Math.max(0, +v("as_gap")||0), rem:v("as_rem")||"19:00", msg:v("as_msg")||AG_MSG_DEF, sat:!!(document.getElementById("as_sat")||{checked:true}).checked});
+    LS.set("vl_agcfg", {start:v("as_start")||"08:00", end:v("as_end")||"17:00", gap:Math.max(0, +v("as_gap")||0), rem:v("as_rem")||"19:00", msg:v("as_msg")||AG_MSG_DEF, sat:!!(document.getElementById("as_sat")||{checked:true}).checked, notif:agCfg().notif===true});
     if(el.id==="as_ics"){ agIcsDaily(); return; }
     agGo("agenda"); return;
   }
@@ -456,3 +457,43 @@ function agNavDot(){
   }catch(x){}
 }
 setTimeout(agNavDot, 700); setInterval(agNavDot, 60000); document.addEventListener("click", function(){ setTimeout(agNavDot, 320); });
+
+// ===================== Ειδοποιήσεις (Notification API μέσω service worker) =====================
+function agNotifOk(){ try{ return "Notification" in window && Notification.permission==="granted" && agCfg().notif===true; }catch(x){ return false; } }
+function agNotifSetHtml(){
+  var sup = "Notification" in window, perm = sup ? Notification.permission : "unsupported", on = agNotifOk();
+  if(!sup) return '<div class="small">Αυτό το κινητό/πρόγραμμα περιήγησης δεν υποστηρίζει ειδοποιήσεις από εφαρμογές web. Στο iPhone χρειάζεται iOS 16.4+ και η εφαρμογή να είναι στην αρχική οθόνη («Προσθήκη στην οθόνη Αφετηρίας»). Χρησιμοποίησε την ειδοποίηση στο ημερολόγιο παρακάτω.</div>';
+  if(perm==="denied") return '<div class="small agwarnt">Οι ειδοποιήσεις είναι μπλοκαρισμένες για το CheckAir. Άνοιξέ τες από τις ρυθμίσεις του κινητού (Ρυθμίσεις → Εφαρμογές/Ειδοποιήσεις → CheckAir ή Chrome → Ρυθμίσεις ιστοτόπου).</div>';
+  return '<label class="agtg"><input type="checkbox" id="as_notif"'+(on?' checked':'')+'><span>Ειδοποιήσεις ατζέντας</span></label>'+
+    '<div class="small" style="margin-top:6px">• Στις '+esc(agCfg().rem)+': «Στείλε υπενθυμίσεις για την επόμενη εργάσιμη».<br>• 30′ πριν από κάθε ραντεβού της ημέρας: πελάτης, εργασία, διεύθυνση.<br>Έρχονται όσο η εφαρμογή είναι ανοιχτή ή στο παρασκήνιο. Για να είσαι σίγουρος και με κλειστή εφαρμογή, βάλε και την ειδοποίηση στο ημερολόγιο (παρακάτω).</div>'+
+    (on?'<div class="scbtns" style="margin-top:6px"><button class="mini" id="as_ntest">🔔 Δοκιμαστική ειδοποίηση</button></div>':'');
+}
+function agNotify(title, body, tag, hash){
+  var opt = {body:body, tag:tag, icon:"icon.png", badge:"icon.png", data:{url:location.pathname+(hash||"#ag")}, renotify:false};
+  try{
+    if(navigator.serviceWorker && navigator.serviceWorker.ready){ navigator.serviceWorker.ready.then(function(r){ return r.showNotification(title, opt); }).catch(function(){ try{ new Notification(title, opt); }catch(x){} }); return; }
+    new Notification(title, opt);
+  }catch(x){}
+}
+function agNotifTick(){
+  if(!agNotifOk()) return;
+  var st = LS.get("vl_agnt", {}) || {}, td = agToday(), n = new Date(), nm = n.getHours()*60+n.getMinutes(), ch = false;
+  if(st.day !== td){ st = {day:td, rem:false, ap:{}}; ch = true; }
+  if(!st.rem && agRemDue()){ var k = agUnsentTomorrow().length, t = agTomorrow();
+    agNotify("💬 Υπενθυμίσεις για "+AG_DAYS[agDate(t).getDay()]+" "+agDate(t).getDate()+"/"+(agDate(t).getMonth()+1), k+" "+(k===1?"πελάτης περιμένει":"πελάτες περιμένουν")+" μήνυμα. Πάτα για να τα στείλεις με ένα πάτημα.", "agrem-"+t, "#agrem"); st.rem = true; ch = true; }
+  agOfDay(td).forEach(function(a){ var dm = agMin(a.t) - nm;
+    if(!a.done && dm > 0 && dm <= 30 && !st.ap[a.id]){ agNotify("📅 Σε "+dm+"′: "+(a.cust||"ραντεβού"), a.t+" · "+agJobText(a)+(a.addr?" · "+a.addr:""), "agap-"+a.id, "#ag"); st.ap[a.id] = 1; ch = true; } });
+  if(ch) LS.set("vl_agnt", st);
+}
+setInterval(agNotifTick, 60000); setTimeout(agNotifTick, 3000);
+document.addEventListener("visibilitychange", function(){ if(!document.hidden) setTimeout(agNotifTick, 500); });
+document.addEventListener("change", function(e){
+  var t = e.target; if(!t || t.id!=="as_notif") return;
+  var save = function(v){ var c = LS.get("vl_agcfg", {}) || {}; c.notif = v; LS.set("vl_agcfg", c); };
+  if(!t.checked){ save(false); agGo("agset"); return; }
+  if(!("Notification" in window)){ t.checked = false; return; }
+  Notification.requestPermission().then(function(p){ if(p==="granted"){ save(true); agNotify("🔔 Οι ειδοποιήσεις ατζέντας άνοιξαν", "Θα σε ειδοποιώ στις "+agCfg().rem+" για τα μηνύματα και 30′ πριν από κάθε ραντεβού.", "agtest", "#ag"); } else { save(false); } agGo("agset"); });
+});
+document.addEventListener("click", function(e){ if(e.target.closest && e.target.closest("#as_ntest")){ agNotify("🔔 Δοκιμή CheckAir", "Έτσι θα φαίνονται οι ειδοποιήσεις της ατζέντας.", "agtest", "#ag"); } });
+// άνοιγμα από ειδοποίηση: …/#ag → εβδομάδα
+setTimeout(function(){ if(location.hash==="#ag"){ try{ history.replaceState(null, "", location.pathname+location.search); }catch(x){} S.agw = agDefWeek(); agGo("agenda"); } }, 650);

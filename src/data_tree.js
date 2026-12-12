@@ -122,7 +122,9 @@ var CHARGE = [
  {k:"daikinmx", n:"Daikin multi R32 (2/3/4/5MXM)", std:20, g:20, src:"Daikin 2MXM installation manual: αν το συνολικό μήκος όλων των δωματίων ξεπερνά τα 20m, +20 g ανά επιπλέον μέτρο."},
  {k:"midea", n:"Midea & OEM Midea (Inventor, Nobu, Carrier…) R32", std:5, g:12, g38:24, src:"Midea/OEM installation manuals: πρότυπο μήκος 5m (7,5m σε Β. Αμερική)· R32 υγρό 1/4\": 12 g/m, 3/8\": 24 g/m."},
  {k:"gree", n:"Gree & OEM Gree (Argo, Inventor τύπου Gree…) R32", std:5, g:16, src:"Gree/Argo R32 installation manual: πρόσθετη φόρτιση στο υγρό 1/4\" = 16 g/m πάνω από το πρότυπο μήκος (το πρότυπο μήκος γράφει το ταμπελάκι/manual – συνήθως 5m)."},
- {k:"me", n:"Mitsubishi Electric MSZ/MUZ (μικρά split)", std:7, base:5, g:20, src:"Mitsubishi Electric installation manual: αν το μήκος ξεπερνά τα 7m, επιπλέον = 20 g/m × (μήκος − 5)."},
+ {k:"me", n:"Mitsubishi Electric MSZ/MUZ – χωρίς επιπλέον έως 7m (π.χ. LN60, GN)", std:7, g:20, src:"Mitsubishi Electric installation manual (1-2 SPECIFICATIONS): επιπλέον = 20 g/m × (μήκος − B). Το B («No additional charge length») αλλάζει ανά μοντέλο – δες τον πίνακα του manual."},
+ {k:"me10", n:"Mitsubishi Electric MSZ/MUZ – χωρίς επιπλέον έως 10m (π.χ. LN25, AP15–42)", std:10, g:20, src:"Mitsubishi Electric installation manual MSZ-LN VG2 / MSZ-AP: επιπλέον = 20 g/m × (μήκος − 10)."},
+ {k:"me15", n:"Mitsubishi Electric MSZ/MUZ – χωρίς επιπλέον έως 15m (π.χ. LN35/50, AP50)", std:15, g:20, src:"Mitsubishi Electric installation manual MSZ-LN VG2 / MSZ-AP50: επιπλέον = 20 g/m × (μήκος − 15)."},
  {k:"r410", n:"Γενικό R410A (υγρό 1/4\")", std:5, g:15, src:"Installation manuals OEM Midea/Carrier: R410A υγρό 1/4\": 15 g/m πάνω από το πρότυπο μήκος."},
  {k:"r290", n:"Γενικό R290 (υγρό 1/4\")", std:5, g:10, src:"Installation manuals OEM Midea/Carrier: R290 υγρό 1/4\": 10 g/m. Προσοχή στο μέγιστο επιτρεπτό φορτίο R290 ανά μέγεθος δωματίου."},
  {k:"own", n:"Άλλο – γράφω εγώ από το ταμπελάκι", std:5, g:20, src:"Πάρε «μήκος χωρίς επιπλέον φόρτιση» και «g/m» από το ταμπελάκι της εξωτερικής ή το installation manual."}

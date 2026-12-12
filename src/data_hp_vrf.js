@@ -1197,3 +1197,4 @@ T.samsung_ehs.codes.push([["E266"],"Ξεκόλλησε το αισθητήριο
 T.samsung_ehs.codes.push([["E269"],"Ξεκόλλησε το αισθητήριο αναρρόφησης","Ξαναστερέωσε αισθητήριο."]);
 T.samsung_ehs.codes.push([["E276"],"Αισθητήριο κορυφής συμπιεστή (short/open)","Αισθητήριο (Ω), φίσα."]);
 T.samsung_ehs.src += " · Samsung EHS Mono AE***CXYD installation manual (πίνακας troubleshooting) · samsunghvac.com service guides (E918)";
+

@@ -89,11 +89,12 @@ function accShow(mode){
       '<div class="small">📸 Κράτα αυτά τα στοιχεία (π.χ. τράβηξε στιγμιότυπο οθόνης). Θα τα χρειαστείς αν αλλάξεις κινητό ή σβήσεις την εφαρμογή.</div>'+
       '<button class="mini prim" id="ac_go" style="width:100%;height:48px;margin-top:12px;font-size:16px">Συνέχεια</button>';
   } else if(ACC_SHARED){
-    body = hd("Είσοδος στο CheckAir", "Γράψε τον κωδικό πρόσβασης")+
+    body = hd("Είσοδος στο CheckAir", "Για όσους συμμετέχουν στη δοκιμή")+
       '<label>Κωδικός πρόσβασης<input id="ac_c" type="tel" inputmode="numeric" autocomplete="off" placeholder="κωδικός"></label>'+
       '<div class="small" id="ac_msg"></div><button class="mini prim" id="ac_ok" style="width:100%;height:48px;margin-top:6px;font-size:16px">Είσοδος</button>'+
       '<div class="small" style="margin-top:10px">Τον κωδικό τον γράφεις μία φορά – μετά η εφαρμογή ανοίγει κατευθείαν.</div>'+
-      '<div class="small" style="margin-top:8px">Δεν έχεις κωδικό; <a href="'+accMail("Κωδικός πρόσβασης", ["Γεια σας,", "", "Θα ήθελα κωδικό πρόσβασης για το CheckAir.", "", "Ονοματεπώνυμο: ", "", "Ευχαριστώ"])+'">Ζήτησέ τον με email</a>.</div>';
+      '<div class="accwait"><b>🔒 Κλειστή δοκιμή</b><div class="small">Το CheckAir δοκιμάζεται αυτή τη στιγμή από λίγους τεχνικούς και θα ανοίξει σύντομα για όλους. Γράψου στη λίστα αναμονής και θα σε ειδοποιήσουμε πρώτο – με τιμή γνωριμίας.</div>'+
+      '<a class="mini" id="ac_wait" href="'+accMail("Λίστα αναμονής", ["Γεια σας,", "", "Θέλω να ενημερωθώ όταν ανοίξει το CheckAir.", "", "Ονοματεπώνυμο: ", "Περιοχή: ", "", "Ευχαριστώ"])+'">🔔 Ειδοποιήστε με όταν ανοίξει</a></div>';
   } else {
     var exp = mode==="exp";
     body = hd(exp ? "Η πρόσβασή σου έληξε" : "Σύνδεση στο CheckAir", exp ? "Ανανέωσε τη συνδρομή για να συνεχίσεις" : "Με το κινητό και τον κωδικό σου")+
@@ -101,7 +102,7 @@ function accShow(mode){
       '<label>Όνομα χρήστη<input id="ac_u" autocomplete="username" autocapitalize="none" value="'+esc(a.u||"")+'" placeholder="κινητό ή email"></label>'+
       '<label>Κωδικός πρόσβασης<input id="ac_c" type="password" autocomplete="current-password" autocapitalize="none" value="'+esc(exp?(a.c||""):"")+'"></label>'+
       '<div class="small" id="ac_msg"></div><button class="mini prim" id="ac_ok" style="width:100%;height:48px;margin-top:6px;font-size:16px">Σύνδεση</button>'+
-      (exp ? '' : (ACC_TRIAL ? '<button class="ledreset" id="ac_totrial" style="margin-top:10px">Νέος χρήστης; Δοκίμασε 14 ημέρες δωρεάν</button>' : '<div class="small" style="margin-top:10px">Δεν έχεις κωδικό; <a href="'+accMail("Κωδικός πρόσβασης", ["Γεια σας,", "", "Θα ήθελα κωδικό πρόσβασης για το CheckAir.", "", "Ονοματεπώνυμο: ", "Κινητό: ", "", "Ευχαριστώ"])+'">Ζήτησέ τον με email</a>.</div>')+
+      (exp ? '' : (ACC_TRIAL ? '<button class="ledreset" id="ac_totrial" style="margin-top:10px">Νέος χρήστης; Δοκίμασε 14 ημέρες δωρεάν</button>' : '<div class="accwait"><b>🔒 Κλειστή δοκιμή</b><div class="small">Το CheckAir θα ανοίξει σύντομα για όλους. Γράψου στη λίστα αναμονής και θα σε ειδοποιήσουμε πρώτο.</div><a class="mini" href="'+accMail("Λίστα αναμονής", ["Γεια σας,", "", "Θέλω να ενημερωθώ όταν ανοίξει το CheckAir.", "", "Ονοματεπώνυμο: ", "Περιοχή: ", "", "Ευχαριστώ"])+'">🔔 Ειδοποιήστε με όταν ανοίξει</a></div>')+
       '<div class="small" style="margin-top:8px">Ξέχασες τον κωδικό; <a href="#" id="ac_forgot">Στείλε μας email</a> – το μήνυμα είναι έτοιμο.</div>');
   }
   var d = document.createElement("div"); d.id = "accask"; d.className = "taov";

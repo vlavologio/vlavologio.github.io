@@ -165,8 +165,10 @@ function agStrip(mon){ var td = agToday(), c = agCfg(), av = agMin(c.end)-agMin(
   return h+'</div>'; }
 function agWeekHtml(){
   var mon = S.agw || agDefWeek(), sun = agAdd(mon, 6), td = agToday(), c = agCfg(), wk = 0, cnt = 0;
-  var h = '<div class="agnav"><button class="mini" data-agw="-7" aria-label="Προηγούμενη εβδομάδα">‹</button><b>'+esc((function(){ var W = agWorkDays(mon), e = agDate(W[W.length-1]||sun); return agDate(mon).getDate()+"/"+(agDate(mon).getMonth()+1)+" – "+e.getDate()+"/"+(e.getMonth()+1); })())+'</b><button class="mini" data-agw="7" aria-label="Επόμενη εβδομάδα">›</button></div>'+
-    '<div class="agtools"><button class="mini" data-agw="0">📍 Σήμερα</button><button class="mini" data-ag="agrem">💬 Μηνύματα'+agBadge()+'</button><button class="mini agicon" data-ag="agset" aria-label="Ρυθμίσεις ατζέντας">⚙️</button></div>'+
+  var wOff = Math.round((agDate(mon) - agDate(agMonday(td)))/(7*864e5)), wLbl = wOff===0 ? "Αυτή η εβδομάδα" : wOff===1 ? "Επόμενη εβδομάδα" : wOff===-1 ? "Προηγούμενη εβδομάδα" : wOff>1 ? "Σε "+wOff+" εβδομάδες" : "Πριν από "+(-wOff)+" εβδομάδες";
+  var h = '<div class="agnav"><button class="mini" data-agw="-7" aria-label="Προηγούμενη εβδομάδα">‹</button><div class="agnavc"><b>'+esc(wLbl)+'</b><span class="small">'+esc((function(){ var W = agWorkDays(mon), e = agDate(W[W.length-1]||sun); return agDate(mon).getDate()+"/"+(agDate(mon).getMonth()+1)+" – "+e.getDate()+"/"+(e.getMonth()+1); })())+'</span></div><button class="mini" data-agw="7" aria-label="Επόμενη εβδομάδα">›</button></div>'+
+    '<div class="agweeks">'+[[0,"Αυτή"],[1,"Επόμενη"],[2,"Σε 2 εβδ."]].map(function(x){ return '<button class="chip'+(wOff===x[0]?' on':'')+'" data-agwk="'+x[0]+'">'+x[1]+'</button>'; }).join("")+'<label class="chip agjumpd">📆 Ημερομηνία<input type="date" id="ag_jump" min="'+agToday()+'" aria-label="Πήγαινε σε ημερομηνία"></label></div>'+
+    '<div class="agtools"><button class="mini prim" data-agnewq="'+mon+'">➕ Ραντεβού</button><button class="mini" data-ag="agrem">💬 Μηνύματα'+agBadge()+'</button><button class="mini agicon" data-ag="agset" aria-label="Ρυθμίσεις ατζέντας">⚙️</button></div>'+
     agStrip(mon)+
     (mon===agMonday(td) ? agNowCard() : '') + (agRemDue() ? '<div class="mtdue agdue" data-ag="agrem">💬 '+(agTomorrow()===agTomorrowCal()?'Αύριο':'Τη '+AG_DAYS[agDate(agTomorrow()).getDay()])+' έχεις <b>'+agUnsentTomorrow().length+'</b> ραντεβού χωρίς υπενθύμιση – πάτα για να στείλεις</div>' : '') +
     (agUnpaid().length ? '<div class="mtdue agdue" data-ag="agpay">💶 Ανεξόφλητα: <b>'+agEur(agSum(agUnpaid()))+'</b> από '+agUnpaid().length+' '+(agUnpaid().length===1?'δουλειά':'δουλειές')+' – πάτα για λίστα</div>' : '') +
@@ -226,7 +228,7 @@ function agDoneHtml(a){
     '<div class="mtb"><button class="mini prim" id="agvisit" data-id="'+esc(a.id)+'">📒 Καταχώρηση επίσκεψης</button><button class="mini" data-ag="agenda">Αργότερα</button></div><div class="small">Η επίσκεψη κρατά ιστορικό, φωτογραφίες και δελτίο εργασίας για τον πελάτη.</div></div>';
 }
 function agEmptyHtml(){
-  return '<div class="agempty"><b>📅 Η επαγγελματική σου ατζέντα</b><ol><li>Πάτα <b>➕ Ραντεβού</b> σε μια μέρα – η ώρα μπαίνει μόνη της στο πρώτο ελεύθερο κενό.</li><li>Διάλεξε εργασία: η διάρκεια υπολογίζεται αυτόματα (αλλάζει στις ⚙️ Ρυθμίσεις).</li><li>Το βράδυ στέλνεις με ένα πάτημα υπενθύμιση στους πελάτες της επόμενης μέρας.</li></ol><button class="mini prim" data-agnew="'+agToday()+'">➕ Κλείσε το πρώτο ραντεβού</button></div>';
+  return '<div class="agempty"><b>📅 Η επαγγελματική σου ατζέντα</b><ol><li>Πάτα <b>➕ Ραντεβού</b> σε μια μέρα – η ώρα μπαίνει μόνη της στο πρώτο ελεύθερο κενό.</li><li>Διάλεξε εργασία: η διάρκεια υπολογίζεται αυτόματα (αλλάζει στις ⚙️ Ρυθμίσεις).</li><li>Το βράδυ στέλνεις με ένα πάτημα υπενθύμιση στους πελάτες της επόμενης μέρας.</li></ol><button class="mini prim" data-agnewq="'+agToday()+'">➕ Κλείσε το πρώτο ραντεβού</button></div>';
 }
 function agFormHtml(arg){
   var a = null, isNew = true;
@@ -353,11 +355,13 @@ function agGo(mode, arg){ histOpen(mode, arg); }
 function agMark(id, v){ AG.forEach(function(a){ if(a.id===id){ a.sent = v ? Date.now() : 0; if(v) a.chg = 0; } }); agSave(); }
 
 document.addEventListener("click", function(e){
-  var el = e.target.closest("[data-ag],[data-agw],[data-agnew],[data-agid],#agsave,#agdel,#agvisit,[data-agdur],[data-agfree],#agics,#as_save,#as_addjob,[data-asdel],#as_msgdef,#as_ics,[data-agrd],[data-agsent],[data-agunsent],[data-agsend],[data-agcopy],#mn_agenda,#nav_ag,#agmove,[data-agomw],#agdone,[data-agpaid],[data-agconf],#agcal1,[data-agjob],[data-agu],[data-agq],[data-agslot],[data-agnewt],[data-agsw],[data-agpack],[data-agmv],[data-agmvto],#agmvgo,[data-agpick],[data-agjump]"); if(!el) return;
+  var el = e.target.closest("[data-ag],[data-agw],[data-agnew],[data-agid],#agsave,#agdel,#agvisit,[data-agdur],[data-agfree],#agics,#as_save,#as_addjob,[data-asdel],#as_msgdef,#as_ics,[data-agrd],[data-agsent],[data-agunsent],[data-agsend],[data-agcopy],#mn_agenda,#nav_ag,#agmove,[data-agomw],#agdone,[data-agpaid],[data-agconf],#agcal1,[data-agjob],[data-agu],[data-agq],[data-agslot],[data-agnewt],[data-agsw],[data-agpack],[data-agmv],[data-agmvto],#agmvgo,[data-agpick],[data-agjump],[data-agwk],[data-agnewq]"); if(!el) return;
   if(e.target.closest("a.agq")) return;
   if(el.hasAttribute("data-agpick")){ e.preventDefault(); var pk = el.getAttribute("data-agpick").split("|"); agPick(pk[0], pk[1]); return; }
   if(el.id==="mn_agenda" || el.id==="nav_ag"){ LS.set("vl_agseen", true); if(typeof hmSet==="function") hmSet(false); S.agw = agDefWeek(); agGo("agenda"); setTimeout(agNavDot, 50); return; }
   if(el.hasAttribute("data-ag")){ agGo(el.getAttribute("data-ag")); return; }
+  if(el.hasAttribute("data-agwk")){ S.agw = agAdd(agMonday(agToday()), 7*(+el.getAttribute("data-agwk"))); agGo("agenda"); return; }
+  if(el.hasAttribute("data-agnewq")){ var mq = el.getAttribute("data-agnewq"), fr = mq < agToday() ? agToday() : mq, sq = agSlots(agAutoDur(agJobs()[0].k, {}), fr, 1); agGo("agform", {d:(sq[0]||{d:fr}).d}); return; }
   if(el.hasAttribute("data-agw")){ var n = +el.getAttribute("data-agw"); S.agw = n ? agAdd(S.agw || agDefWeek(), n) : agMonday(agToday()); agGo("agenda"); return; }
   if(el.hasAttribute("data-agjump")){ var dj = document.getElementById("agd-"+el.getAttribute("data-agjump")); if(dj && dj.scrollIntoView) dj.scrollIntoView({behavior:"smooth", block:"start"}); return; }
   if(el.hasAttribute("data-agsw")){ var sw = el.getAttribute("data-agsw").split("|"); agSwap(sw[0], +sw[1]); agGo("agenda"); return; }
@@ -497,3 +501,11 @@ document.addEventListener("change", function(e){
 document.addEventListener("click", function(e){ if(e.target.closest && e.target.closest("#as_ntest")){ agNotify("🔔 Δοκιμή CheckAir", "Έτσι θα φαίνονται οι ειδοποιήσεις της ατζέντας.", "agtest", "#ag"); } });
 // άνοιγμα από ειδοποίηση: …/#ag → εβδομάδα
 setTimeout(function(){ if(location.hash==="#ag"){ try{ history.replaceState(null, "", location.pathname+location.search); }catch(x){} S.agw = agDefWeek(); agGo("agenda"); } }, 650);
+
+// μετάβαση σε ημερομηνία + σύρσιμο αριστερά/δεξιά για αλλαγή εβδομάδας
+document.addEventListener("change", function(e){ var t = e.target; if(!t || t.id!=="ag_jump" || !t.value) return; S.agw = agMonday(t.value); var d = t.value; agGo("agenda"); setTimeout(function(){ var el = document.getElementById("agd-"+d); if(el && el.scrollIntoView) el.scrollIntoView({behavior:"smooth", block:"start"}); }, 80); });
+(function(){ var x0 = null, y0 = 0, t0 = 0;
+  document.addEventListener("touchstart", function(e){ var ov = document.getElementById("histov"); if(!ov || ov.getAttribute("data-agm")!=="1" || !e.target.closest || !e.target.closest(".agnav,.agstrip,.agweeks,.agstats,.agday")) { x0 = null; return; } if(e.target.closest("input,textarea,select,a")){ x0 = null; return; } var p = e.touches[0]; x0 = p.clientX; y0 = p.clientY; t0 = Date.now(); }, {passive:true});
+  document.addEventListener("touchend", function(e){ if(x0===null) return; var p = e.changedTouches[0], dx = p.clientX - x0, dy = p.clientY - y0; x0 = null;
+    if(Math.abs(dx) > 70 && Math.abs(dx) > 2*Math.abs(dy) && Date.now()-t0 < 700 && document.querySelector("#histov .agnav")){ S.agw = agAdd(S.agw || agDefWeek(), dx < 0 ? 7 : -7); agGo("agenda"); } }, {passive:true});
+})();

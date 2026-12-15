@@ -278,7 +278,7 @@ function histOpen(mode, id){
   if(!ov){ ov = document.createElement("div"); ov.id = "histov"; document.body.appendChild(ov); }
   ov.style.display = "flex"; document.body.style.overflow = "hidden";
   var isAg = String(mode).indexOf("ag")===0; ov.setAttribute("data-agm", isAg?"1":"0");
-  var h = '<div class="schead"><b>'+(isAg?'📅 Ατζέντα ραντεβού':'📒 Πελάτες – επισκέψεις & ανταλλακτικά')+'</b><button class="mini" id="histclose">✕</button></div>'+
+  var h = '<div class="schead"><b>'+(isAg?'📅 Ατζέντα ραντεβού':'📒 Πελάτες')+'</b><button class="mini" id="histclose">✕</button></div>'+
     (isAg ? '' : '<div class="chips htabs">'+(typeof agTabChip==="function"?agTabChip(mode):'')+'<button class="chip'+(mode!=="parts"&&mode!=="fgas"&&mode!=="maint"&&String(mode).indexOf("ag")!==0?' on':'')+'" id="htab_h">📒 Επισκέψεις ('+HIST.length+')</button><button class="chip'+(mode==="parts"?' on':'')+'" id="htab_p">🧾 Ανταλλακτικά ('+PLIST.filter(function(p){return !p.done;}).length+')</button><button class="chip'+(mode==="fgas"?' on':'')+'" id="htab_f">❄️ F‑gas'+fgBadge()+'</button><button class="chip'+(mode==="maint"?' on':'')+'" id="htab_m">🔔 Συντήρηση'+mtBadge()+'</button></div>');
   if(mode==="parts"){ ov.innerHTML = h + plistHtml(); return; }
   if(mode==="fgas"){ ov.innerHTML = h + fgBookHtml(); return; }
@@ -304,11 +304,11 @@ function histOpen(mode, id){
       '<div class="scbtns" style="margin-top:6px"><button class="mini" id="hqr">🏷️ QR αυτοκόλλητο για τη μονάδα</button></div>'+
       '<div class="scbtns" style="margin-top:10px"><button class="mini" id="histsave" data-id="'+esc(id||"")+'">💾 Αποθήκευση</button><button class="mini" id="histlist">Άκυρο</button>'+(id?'<button class="mini" data-mtcal="'+esc(id)+'">📅 Νέο ραντεβού</button>':'')+(id?'<button class="mini" id="histdel" data-id="'+esc(id)+'">🗑️ Διαγραφή</button>':'')+'</div></div>';
   } else {
-    h += (typeof agBanner==="function"?agBanner():"")+(typeof bakDue==="function"?bakDue():"")+mtDueBanner()+fgDueBanner()+'<button class="mini scanbtn" id="histnew">➕ Νέα καταχώρηση (από την τρέχουσα βλάβη)</button>'+
-      '<input id="histq" placeholder="Αναζήτηση: πελάτης, σειριακός, μοντέλο, κωδικός…" value="'+esc(S.hq||"")+'">'+
+    h += (typeof agBanner==="function"?agBanner():"")+(typeof bakDue==="function"?bakDue():"")+mtDueBanner()+fgDueBanner()+'<button class="mini scanbtn prim" id="histnew">➕ Νέα επίσκεψη</button>'+
+      '<input id="histq" placeholder="🔍 Πελάτης, μοντέλο, σειριακός, κωδικός" value="'+esc(S.hq||"")+'">'+
       '<div id="histl"></div>'+
-      '<div class="small" style="margin-top:12px">Το ιστορικό μένει μόνο σε αυτό το κινητό. Κράτα αντίγραφο πριν αλλάξεις κινητό:</div>'+
-      '<div class="scbtns"><button class="mini" id="techedit">👤 Στοιχεία τεχνικού</button></div>'+'<div class="scbtns"><button class="mini" id="histexp">⬇️ Εξαγωγή αντιγράφου</button><label class="mini scphoto">⬆️ Επαναφορά<input type="file" accept=".json,application/json" id="histimp" hidden></label></div>';
+      '<div class="hbak"><div class="hbakh">💾 Αντίγραφο ασφαλείας</div><div class="small">Οι πελάτες σου μένουν μόνο σε αυτό το κινητό. Κράτα αντίγραφο πριν αλλάξεις κινητό.</div>'+
+      '<div class="hbakb"><button class="mini" id="histexp">⬇️ Εξαγωγή</button><label class="mini scphoto">⬆️ Επαναφορά<input type="file" accept=".json,application/json" id="histimp" hidden></label><button class="mini" id="techedit">👤 Τα στοιχεία μου</button></div></div>';
   }
   ov.innerHTML = h;
   if(mode==="form") sigInit(e.sig); else histList();
@@ -317,7 +317,7 @@ function histList(){
   var q = serClean(S.hq||""), el = document.getElementById("histl"); if(!el) return;
   var r = HIST.slice().sort(function(a,b){ return b.ts-a.ts; }).filter(function(h){ if(!q) return true; return serClean([h.cust,h.brand,h.oem,h.model,h.ser,h.code,h.fix,h.note].join(" ")).indexOf(q)>=0; });
   el.innerHTML = r.length ? r.map(function(h){ return '<div class="hcard" data-hid="'+esc(h.id)+'"><div><b>'+esc(h.cust||"—")+'</b>'+(h.code?' · κωδ. <b>'+esc(h.code)+'</b>':'')+'</div><div class="hm">'+esc(histDate(h.ts))+' · '+esc([h.brand,h.oem,h.model].filter(Boolean).join(" · "))+(h.ser?' · S/N '+esc(h.ser):'')+'</div>'+(h.fix?'<div class="small">🔧 '+esc(h.fix)+'</div>':'')+'</div>'; }).join("")
-    : '<div class="small">'+(HIST.length?'Δεν βρέθηκε.':'Δεν υπάρχουν καταχωρήσεις ακόμα. Μετά από μια επισκευή πάτα «Νέα καταχώρηση».')+'</div>';
+    : (HIST.length ? '<div class="small">Δεν βρέθηκε.</div>' : '<div class="hempty"><div class="hemi">📒</div><b>Δεν έχεις ακόμα πελάτες</b><div class="small">Μετά από κάθε δουλειά πάτα «➕ Νέα επίσκεψη»: κρατάς ιστορικό, φωτογραφίες, ανταλλακτικά, F‑gas και η εφαρμογή σού θυμίζει τη συντήρηση.</div></div>');
 }
 function histClose(){ var ov = document.getElementById("histov"); if(ov){ ov.style.display="none"; ov.innerHTML=""; } document.body.style.overflow = ""; ovPop(); }
 document.addEventListener("click", function(e){

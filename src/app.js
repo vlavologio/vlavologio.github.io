@@ -1536,7 +1536,7 @@ $("bq").addEventListener("input", function(){
   $("bsug").innerHTML = this.value.trim() ? ms + (r.length ? r.map(function(b){ return '<button class="bs" data-b="'+esc(b.n)+'">'+badge(b.n)+'<span class="bt"><b>'+esc(b.n)+'</b><small>'+esc(bSub(b))+'</small></span><span class="go">›</span></button>'; }).join("") : '<div class="small">Η μάρκα «'+esc(this.value.trim())+'» δεν είναι ακόμα στη λίστα. Συνέχισε ως «Άλλη μάρκα» και διάλεξε εργοστάσιο από το ταμπελάκι (Manufacturer / Made by) – ή πάτα ☰ για όλη τη λίστα.</div><button class="bs" data-b="Άλλη μάρκα…">'+badge("Άλλη μάρκα…")+'<span class="bt"><b>Συνέχεια ως «Άλλη μάρκα…»</b><small>'+esc(bSub(BRANDS.filter(function(x){return x.n==="Άλλη μάρκα…";})[0]))+'</small></span><span class="go">›</span></button>') : "";
 });
 $("bq").addEventListener("focus", function(){ this.select(); });
-$("bq").setAttribute("placeholder", "Μάρκα ή μοντέλο από το ταμπελάκι");
+$("bq").setAttribute("placeholder", "Μάρκα ή μοντέλο");
 $("bq").addEventListener("keydown", function(e){ if(e.key==="Enter"){ var f=$("bsug").querySelector("[data-b]"); if(f) f.click(); } });
 
 $("q").addEventListener("input", function(){ S.q = this.value; renderResults(); clearTimeout(recT); recT=setTimeout(saveRecent,1500); });

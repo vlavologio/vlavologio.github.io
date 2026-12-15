@@ -26,6 +26,32 @@
 a{color:var(--acctx)}
 .gdbtn{color:var(--text)!important;white-space:normal;text-align:center}.gdbtn .gdic{background:var(--acc)!important;color:#fff;flex:none}
 .unoffw{margin:8px 0;padding:9px 12px;border-radius:12px;background:rgba(217,119,6,.12);border:1px solid rgba(217,119,6,.45);font-size:14px;line-height:1.45}
+
+/* ===== v268: πυκνότερη αρχική – ο κωδικός βλάβης φαίνεται χωρίς σκρολ ===== */
+.hby{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media (max-width:360px){.hby{font-size:11px!important}.hby b{overflow:hidden;text-overflow:ellipsis}}
+.hero{padding:13px 13px 12px}
+.hero .hg{font-size:23px!important;letter-spacing:-.5px}
+.hero .hd{margin:2px 0 8px;font-size:13px}
+.hero .tbar{margin:0 0 10px}
+.hero .hag{margin:0 0 10px;padding:8px 11px;font-size:13.5px}
+.hacts{gap:6px}
+.hacts button{padding:8px 2px 7px;gap:4px;font-size:12px;border-radius:14px;line-height:1.15}
+.hacts .hi{width:34px;height:34px;border-radius:11px;font-size:18px}
+.hacts .hi .mpic{width:24px;height:24px}
+.hacts button{min-width:0;overflow:hidden}
+@media (max-width:360px){.hacts{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px}html .hero .hacts button{font-size:10px;letter-spacing:-.4px;padding:7px 0 6px}.hero{padding:12px 10px 11px}.hacts .hi{width:30px;height:30px}.hacts .hi .mpic{width:21px;height:21px}}
+.htip{margin:10px 0 0;padding:8px 10px;font-size:13px;line-height:1.35}
+.htip>span:last-child,.htipb>span:last-child{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+.htabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px;margin-right:-12px;padding-right:12px}.htabs::-webkit-scrollbar{display:none}.htabs .chip{flex:0 0 auto;white-space:nowrap}
+#histnew.prim{min-height:46px;font-size:15px;width:100%;justify-content:center}
+#histq{margin-top:8px}
+.hempty{text-align:center;padding:22px 14px;margin:10px 0;border:1.5px dashed var(--line2,var(--line));border-radius:16px}.hempty .hemi{font-size:34px;margin-bottom:6px}.hempty .small{margin-top:6px;line-height:1.4}
+.hbak{margin-top:16px;padding:12px;border-radius:16px;background:var(--card2);border:1px solid var(--line)}.hbakh{font-weight:800;margin-bottom:4px}
+.hbakb{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.hbakb .mini{justify-content:center;text-align:center;min-height:40px}.hbakb #techedit{grid-column:1/-1}
+/* εργαλεία: πιο μαζεμένη κεφαλίδα */
+.thead{padding:14px 14px 12px!important;margin-bottom:10px!important}.thead .ttitle{font-size:24px!important;line-height:1.1!important}.thead .tsub{font-size:13px!important;margin-top:4px!important}.thead .tkick{margin-bottom:6px!important}
 </style>
 <style>
 :root{--bg:#0F1B25;--bg2:#0C161F;--card:#162532;--card2:#1C2E3D;--card3:#223748;--line:#28404F;--line2:#35505F;--text:#E8EEF2;--text2:#C3D0DA;--muted:#8FA2B1;--acc:#5AA2F0;--acc2:#3F8BE0;--accbg:rgba(90,162,240,.13);--acctx:#CFE4FC;--onacc:#06192C;--warn:#F2C230;--warnbg:rgba(242,194,48,.11);--warntx:#F8E2A0;--ok:#3FC98A;--okbg:rgba(63,201,138,.12);--oktx:#B5EED3;--bad:#FF5A67;--badbg:rgba(255,90,103,.12);--badtx:#FFD0D4;--lo:#5AA2F0;--hi:#FF5A67;--mid:#F2C230;--sh:0 1px 0 rgba(0,0,0,.25),0 6px 18px -8px rgba(0,0,0,.45);--r:16px;--disp:#081217;--dispx:#7FE7FF;--dispg:rgba(127,231,255,.45)}

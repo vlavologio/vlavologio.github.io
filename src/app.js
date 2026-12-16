@@ -862,7 +862,7 @@ function renderMine(){
   el.innerHTML = (k ? (mine.length ? '<div class="small"><b>📒 Οι μετρήσεις μου για '+esc(k)+':</b></div>'+mine.map(function(m){ var p=partById(m.part); return '<div class="mm"><span>'+(p?p.icon+' ':'')+esc(m.v)+' <span class="small">· '+esc(m.d)+'</span></span><button class="x" data-mdel="'+m.id+'">✕</button></div>'; }).join("") : '<div class="small">Δεν έχεις αποθηκεύσει ακόμα μετρήσεις για '+esc(k)+'. Όταν μετρήσεις ένα καλό εξάρτημα, γράψε την τιμή παρακάτω για να την έχεις την επόμενη φορά.</div>') : '<div class="small">Γράψε το μοντέλο από το ταμπελάκι για να δεις/κρατήσεις τις δικές σου μετρήσεις.</div>');
   var info = $("pplat"); if(!info) return;
   var pl = partPlats();
-  info.innerHTML = !b ? 'Διάλεξε μάρκα πάνω για τιμές από τα manuals της (αλλιώς βλέπεις γενικές οδηγίες).' :
+  info.innerHTML = !b ? 'Χωρίς μάρκα βλέπεις γενικές οδηγίες. <button class="pgob" data-gobrand>🏷️ Διάλεξε μάρκα</button> για τιμές από τα manuals της.' :
     (pl.length===1 ? 'Τιμές για: <b>'+esc(PLAT[pl[0]].name)+'</b>'+(b.own?'':' (εργοστάσιο της '+esc(b.n)+')') :
      '⚠️ Η '+esc(b.n)+' δεν έχει δικό της εργοστάσιο: διάλεξε «Εργοστάσιο παραγωγής» στην καρτέλα «Βλάβη» (ή γράψε μοντέλο που έχεις αποθηκεύσει) για να δεις τις σωστές τιμές.');
 }
@@ -1405,7 +1405,7 @@ function renderParts(){
     '<input id="pmodel" placeholder="π.χ. GWH12AGB-K6DNA1A" autocapitalize="characters" spellcheck="false" value="'+esc(S.model||"")+'">'+
     '<div class="small pinfo" id="pplat"></div><div id="pmodelinfo"></div><div id="pmine"></div></div>';
     h += mmGuide(false);
-    h += '<div class="lbl">Ποιο εξάρτημα θες να ελέγξεις;</div><div class="pchips">'+PARTS.filter(function(p){ return !isTool(p); }).map(pcb).join("")+'</div>';
+    h += '<div class="lbl">Ποιο εξάρτημα θες να ελέγξεις;</div><div class="pchips kbparts">'+PARTS.filter(function(p){ return !isTool(p); }).map(pcb).join("")+'</div>';
   }
   var P = partById(S.part);
   if(!P){ h += S.pmode==="tools" ? '' : '<div class="empty">Διάλεξε εξάρτημα. Θα δεις χρώματα καλωδίων, βήματα με το πολύμετρο και τιμές από τα manuals.</div>'; }
@@ -1569,6 +1569,7 @@ function setTheme(t){ LS.set("vl_theme",t); var r=document.documentElement; if(t
   $("theme").innerHTML = '<span class="hmic">'+(t==="light"?"☀️":t==="dark"?"🌙":"🌓")+'</span><span>Θέμα: '+(t==="light"?"φωτεινό":t==="dark"?"σκοτεινό":"αυτόματο (όπως το κινητό)")+'<small>Πάτα για αλλαγή</small></span>'; $("theme").title = t==="light"?"Φωτεινό θέμα":t==="dark"?"Σκούρο θέμα":"Αυτόματο θέμα (όπως το κινητό)";
   var dark = t==="dark" || (t==="auto" && !(window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches));
   var m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute("content", dark?"#0F1B25":"#E4E9ED"); }
+document.addEventListener("click", function(e){ if(!e.target.closest("[data-gobrand]")) return; if(typeof navGo==="function") navGo("code"); setTimeout(function(){ agoTo("brandcard"); }, 80); });
 setTheme(LS.get("vl_theme","auto"));
 renderAll();
 })();

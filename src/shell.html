@@ -240,6 +240,7 @@ details.note p{font-size:13.5px;color:var(--text2)}
 .pbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
 .pinfo{margin:6px 0}
 .pchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pgob{display:inline-flex;align-items:center;gap:4px;margin:4px 2px;padding:6px 10px;border-radius:10px;border:1px solid var(--acc);background:transparent;color:var(--acc);font:inherit;font-weight:700;cursor:pointer}
 .pttab{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}.pttab th,.pttab td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}.pttab th{font-size:12px;color:var(--muted)}
 label.chk{display:flex!important;gap:10px;align-items:center;margin:8px 0}.pcalcw label.chk input[type=checkbox]{width:22px!important;height:22px;min-width:22px;flex:none;margin:0;padding:0;accent-color:var(--acc);-webkit-appearance:checkbox!important;appearance:auto!important;border-radius:4px!important;background:none!important;border:0!important}
 #toolsgrp{scroll-margin-top:12px}
@@ -575,6 +576,7 @@ h1{font-size:19px;font-weight:800;letter-spacing:-.3px}
 .search.stuck .srcbox button{padding-top:4px;padding-bottom:4px}
 .search.stuck .srcbox button i{display:none}
 .search{transition:padding .15s}
+html.mode-kb .search{background:none;padding:0;min-height:0}
 #q::placeholder{color:#4A7380;text-shadow:none;font-size:15px}
 #clr{background:#122027;border:1px solid #1F333C;color:#6FA9B8}
 .code{background:var(--disp);color:var(--dispx);border:0;text-shadow:0 0 8px var(--dispg);letter-spacing:.5px;font-variant-numeric:tabular-nums;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
@@ -778,6 +780,7 @@ header::after{background:linear-gradient(90deg,var(--brn) 0 82%,var(--brr) 82%)!
 .mpic .mgs{stroke:#8C949C;stroke-width:3;fill:none;stroke-linecap:round}
 .mpic.epic{width:24px;height:24px;margin:-3px 6px 0 0}
 .chip.pchip{display:inline-flex;align-items:center;text-align:left}
+.kbparts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kbparts .chip.pchip{margin:0;min-height:46px;line-height:1.25;white-space:normal;border-radius:12px}
 details.sym>summary .mpic.epic,details.mmg>summary .mpic.epic{width:26px;height:26px}
 .hacts .hi .mpic{width:28px;height:28px}
 .hacts .hi{background:rgba(255,255,255,.92)!important}

@@ -106,7 +106,16 @@ function agMoveHtml(id){ var a = AG.filter(function(x){ return x.id===id; })[0];
     '<div class="agmvl">'+rows+'</div><div class="agrow" style="margin-top:8px"><label>Ή άλλη ημερομηνία<input id="agmv_d" type="date" min="'+agToday()+'"></label><label>Ώρα<input id="agmv_t" type="time" step="900"></label></div><div class="scbtns"><button class="mini prim" id="agmvgo" data-id="'+esc(a.id)+'">📆 Μεταφορά</button></div>'; }
 // επιλογή από τις επαφές του κινητού (Contact Picker – Chrome σε Android)
 function agCanPick(){ try{ return !!(navigator.contacts && navigator.contacts.select && window.isSecureContext); }catch(x){ return false; } }
-function agPickBtn(telId, nameId){ return agCanPick() ? '<button type="button" class="mini agpick" data-agpick="'+telId+'|'+(nameId||"")+'">📇 Από τις επαφές</button>' : ''; }
+function agPickBtn(telId, nameId){ return agCanPick() ? '<button type="button" class="mini agpick" data-agpick="'+telId+'|'+(nameId||"")+'">📇 Από τις επαφές</button>' :
+  '<button type="button" class="mini agpick" data-agpaste="'+telId+'">📋 Επικόλληση αριθμού</button><div class="small agpkh" id="'+telId+'_h" hidden>Στις <b>Επαφές</b> του κινητού: άνοιξε τον πελάτη → κράτα πατημένο τον αριθμό → <b>Αντιγραφή</b>. Μετά γύρνα εδώ και πάτα «📋 Επικόλληση αριθμού».</div>'; }
+function agPaste(telId){
+  var ti = document.getElementById(telId), h = document.getElementById(telId+"_h");
+  var tip = function(){ if(h) h.hidden = false; if(ti) ti.focus(); };
+  var put = function(t){ var T = String(t||"").match(/(?:\+|00)?[\d][\d \-().]{8,}\d/g) || [], n = T.map(agNormTel).filter(function(x){ return x.length>=10; });
+    var tel = n.filter(function(x){ return /^69\d{8}$/.test(x); })[0] || n[0];
+    if(!tel || !ti){ tip(); return; } ti.value = tel; ti.dispatchEvent(new Event("input", {bubbles:true})); if(h) h.hidden = true;
+    if(typeof toast==="function") toast("📋 Μπήκε ο αριθμός "+tel); };
+  try{ if(navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(put, tip); else tip(); }catch(x){ tip(); } }
 function agNormTel(t){ t = String(t||"").replace(/[^\d+]/g,""); t = t.replace(/^(\+|00)30(?=(69|2)\d{8,9}$)/,""); return t; }
 function agPick(telId, nameId){
   navigator.contacts.select(["name","tel"], {multiple:false}).then(function(r){ var c = r && r[0]; if(!c) return;
@@ -355,8 +364,9 @@ function agGo(mode, arg){ histOpen(mode, arg); }
 function agMark(id, v){ AG.forEach(function(a){ if(a.id===id){ a.sent = v ? Date.now() : 0; if(v) a.chg = 0; } }); agSave(); }
 
 document.addEventListener("click", function(e){
-  var el = e.target.closest("[data-ag],[data-agw],[data-agnew],[data-agid],#agsave,#agdel,#agvisit,[data-agdur],[data-agfree],#agics,#as_save,#as_addjob,[data-asdel],#as_msgdef,#as_ics,[data-agrd],[data-agsent],[data-agunsent],[data-agsend],[data-agcopy],#mn_agenda,#nav_ag,#agmove,[data-agomw],#agdone,[data-agpaid],[data-agconf],#agcal1,[data-agjob],[data-agu],[data-agq],[data-agslot],[data-agnewt],[data-agsw],[data-agpack],[data-agmv],[data-agmvto],#agmvgo,[data-agpick],[data-agjump],[data-agwk],[data-agnewq],[data-agshare]"); if(!el) return;
+  var el = e.target.closest("[data-ag],[data-agw],[data-agnew],[data-agid],#agsave,#agdel,#agvisit,[data-agdur],[data-agfree],#agics,#as_save,#as_addjob,[data-asdel],#as_msgdef,#as_ics,[data-agrd],[data-agsent],[data-agunsent],[data-agsend],[data-agcopy],#mn_agenda,#nav_ag,#agmove,[data-agomw],#agdone,[data-agpaid],[data-agconf],#agcal1,[data-agjob],[data-agu],[data-agq],[data-agslot],[data-agnewt],[data-agsw],[data-agpack],[data-agmv],[data-agmvto],#agmvgo,[data-agpick],[data-agpaste],[data-agjump],[data-agwk],[data-agnewq],[data-agshare]"); if(!el) return;
   if(e.target.closest("a.agq")) return;
+  if(el.hasAttribute("data-agpaste")){ e.preventDefault(); agPaste(el.getAttribute("data-agpaste")); return; }
   if(el.hasAttribute("data-agpick")){ e.preventDefault(); var pk = el.getAttribute("data-agpick").split("|"); agPick(pk[0], pk[1]); return; }
   if(el.id==="mn_agenda" || el.id==="nav_ag"){ LS.set("vl_agseen", true); if(typeof hmSet==="function") hmSet(false); S.agw = agDefWeek(); agGo("agenda"); setTimeout(agNavDot, 50); return; }
   if(el.hasAttribute("data-ag")){ agGo(el.getAttribute("data-ag")); return; }

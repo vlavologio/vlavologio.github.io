@@ -1551,7 +1551,9 @@ $("q").addEventListener("input", function(){ S.q = this.value; renderResults(); 
 $("q").addEventListener("keydown", function(e){ if(e.key==="Enter"){ this.blur(); saveRecent(); } });
 renderRecent();
 function renderSrc(){ var bs=$("srcbox").querySelectorAll("[data-s]"); for(var i=0;i<bs.length;i++) bs[i].classList.toggle("on", bs[i].getAttribute("data-s")===S.src); var pp=S.src==="parts"||S.src==="sym"||S.src==="led"; document.querySelector(".sbox").style.display=pp?"none":""; $("recent").style.display=pp?"none":""; document.querySelector(".search").style.position=pp?"static":""; }
-$("srcbox").addEventListener("click", function(e){ var el=e.target.closest("[data-s]"); if(!el) return; S.focus=null; S.sfz=null; S.src=el.getAttribute("data-s"); renderSrc(); renderResults(); persist(); });
+$("srcbox").addEventListener("click", function(e){ var el=e.target.closest("[data-s]"); if(!el) return; S.focus=null; S.sfz=null; S.src=el.getAttribute("data-s"); renderSrc(); renderResults(); persist();
+  // πήγαινε στην αρχή της νέας καρτέλας (όχι στο σημείο που είχες κατέβει)
+  var sb = $("srcbox"); if(sb){ var y = sb.getBoundingClientRect().top + window.scrollY - 10; if(window.scrollY > y + 5) window.scrollTo({top:y, behavior:"smooth"}); } });
 renderSrc();
 document.addEventListener("click", function(e){
   var el = e.target.closest("[data-pi]"); if(!el) return;

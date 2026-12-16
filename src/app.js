@@ -443,7 +443,11 @@ function renderCats(){
 }
 function renderBrands(){
   var list = BRANDS.filter(function(b){ return !b.hidden; }); // κρυφές μάρκες: μόνο από την αναζήτηση
-  var own = list.filter(function(b){return b.own && !b.oem;}), oem = list.filter(function(b){return b.oem;}), fac = list.filter(function(b){return b.fac;}), reb = list.filter(function(b){return !b.own && !b.fac;});
+  // σειρά κατά συχνότητα στην ελληνική αγορά κλιματισμού· οι μάρκες θέρμανσης/αντλιών στο τέλος
+  var POPB = ["Daikin","Mitsubishi Electric","Toshiba","Fujitsu","LG","Samsung","Gree","Panasonic","Hitachi","Midea","Mitsubishi Heavy","Haier","Hisense","AUX","TCL","Carrier","Sharp","Kelon","Chigo","Olimpia Splendid"];
+  var HEATB = ["Vaillant","Ariston","Wolf","Immergas","Viessmann","Buderus","Bosch","Baxi","Ferroli"];
+  var prk = function(n){ var i = POPB.indexOf(n); if(i>=0) return i; var h = HEATB.indexOf(n); return h>=0 ? 500+h : 100; };
+  var own = list.filter(function(b){return b.own && !b.oem;}).map(function(b,i){ return [b,i]; }).sort(function(x,y){ return (prk(x[0].n)-prk(y[0].n)) || (x[1]-y[1]); }).map(function(x){ return x[0]; }), oem = list.filter(function(b){return b.oem;}), fac = list.filter(function(b){return b.fac;}), reb = list.filter(function(b){return !b.own && !b.fac;});
   function btn(b){ return '<button class="br'+(b.n===S.brand?' on':'')+(b.own&&!b.oem?'':b.oem||b.fac?' oem':' reb')+'" data-b="'+esc(b.n)+'">'+badge(b.n,"sm")+esc(b.n)+'</button>'; }
   var cb = brandObj(), editing = !cb || S.bedit;
   $("bchosen").innerHTML = (cb && !editing) ? '<div class="bchosen">'+badge(cb.n,"lg")+'<div class="bt"><b>'+esc(cb.n)+'</b><small>'+esc((!cb.own && S.oem && S.oem!=="__all" && PLAT[S.oem]) ? "Εργοστάσιο: "+PLAT[S.oem].name+(S.model?" (από το μοντέλο "+S.model+")":"") : bSub(cb))+'</small></div><button class="chg ico" id="chgBrand" aria-label="Αλλαγή μάρκας" title="Αλλαγή μάρκας"><svg class="ic"><use href="#i-swap"/></svg></button></div>' : "";
@@ -1497,11 +1501,15 @@ document.addEventListener("click", function(e){
   if(el.id==="chgBrand"){ S.bedit=true; renderBrands(); renderCats(); $("oembox").style.display="none"; setTimeout(function(){ $("bq").value=""; $("bq").focus(); },30); return; }
   if(el.id==="theme"){ var th=["auto","light","dark"], i=th.indexOf(LS.get("vl_theme","auto")); setTheme(th[(i+1)%3]); return; }
   if(el.hasAttribute("data-c")){ S.cat = el.getAttribute("data-c"); S.oem=S.pendOem||null; S.catOpen=false; renderAll(); setTimeout(function(){ var m=$("model"); if(m && !m.value) m.focus(); else $("q").focus(); },50); return; }
-  if(el.hasAttribute("data-b")){ S.brand = el.getAttribute("data-b"); S.bedit=false; S.fw={plate:"",rc:"",comp:"",pcb:"",ser:S.qpend||""}; S.fwOpen=!!S.qpend || NOOFF.indexOf(S.brand)>=0; S.qpend=""; S.catOpen=true; S.oem=null; S.model=""; S.pendOem=null; S.ledv={}; if(el.hasAttribute("data-bmodel")){ S.model = el.getAttribute("data-bmodel"); S.pendOem = el.getAttribute("data-boem"); S.oem = S.pendOem; S.fwOpen = false; } $("bsug").innerHTML=""; $("brandsWrap").classList.remove("open"); $("bq").blur(); renderAll(); setTimeout(function(){ var c=$("catwrap"); if(c) window.scrollTo({top:c.getBoundingClientRect().top+window.scrollY-10,behavior:"smooth"}); },50); return; }
+  if(el.hasAttribute("data-b")){ S.brand = el.getAttribute("data-b"); S.bedit=false; S.fw={plate:"",rc:"",comp:"",pcb:"",ser:S.qpend||""}; S.fwOpen=!!S.qpend || NOOFF.indexOf(S.brand)>=0; S.qpend=""; S.catOpen=true; S.oem=null; S.model=""; S.pendOem=null; S.ledv={}; if(el.hasAttribute("data-bmodel")){ S.model = el.getAttribute("data-bmodel"); S.pendOem = el.getAttribute("data-boem"); S.oem = S.pendOem; S.fwOpen = false; } $("bsug").innerHTML=""; $("brandsWrap").classList.remove("open"); $("bq").blur(); renderAll(); agoTo("catwrap"); return; }
   if(el.hasAttribute("data-o")){ S.oem = el.getAttribute("data-o"); markChips(); renderCtx(); renderResults(); persist(); return; }
   if(el.hasAttribute("data-del")){ var b=brandObj(), p=el.getAttribute("data-del"); myMap = myMap.filter(function(m){return !(m.brand===b.n && m.prefix===p);}); LS.set("vl_mymap",myMap); renderOem(); return; }
   if(el.hasAttribute("data-q")){ S.q = el.getAttribute("data-q"); $("q").value=S.q; renderResults(); window.scrollTo({top:$("q").getBoundingClientRect().top+window.scrollY-80,behavior:"smooth"}); return; }
 });
+// μετά από επιλογή: πήγαινε στο επόμενο βήμα και τόνισέ το (με καθυστέρηση ώστε να έχει κλείσει το πληκτρολόγιο στο iPhone)
+function agoTo(id){ var go = function(sm){ var c = $(id); if(!c) return; window.scrollTo({top:c.getBoundingClientRect().top+window.scrollY-10, behavior: sm ? "smooth" : "auto"}); };
+  setTimeout(function(){ go(true); var c = $(id); if(c){ c.classList.remove("stepflash"); void c.offsetWidth; c.classList.add("stepflash"); } }, 60);
+  setTimeout(function(){ var c = $(id); if(c && Math.abs(c.getBoundingClientRect().top - 10) > 40) go(false); }, 650); }
 // ===== πρόσφατες αναζητήσεις =====
 var recent = LS.get("vl_recent", []);
 var recT = null;

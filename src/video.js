@@ -307,7 +307,7 @@ function gdUrl(id){ return "vid/g_"+id+".mp4"; }
 function gdCached(id){ try{ if(!window.caches) return Promise.resolve(null); return caches.open(GD_CACHE).then(function(c){ return c.match(gdUrl(id)); }); }catch(e){ return Promise.resolve(null); } }
 function gdSave(id){ try{ if(!window.caches) return Promise.resolve(false); return fetch(gdUrl(id), {cache:"no-store"}).then(function(r){ if(!r.ok) return false; return caches.open(GD_CACHE).then(function(c){ return c.put(gdUrl(id), r).then(function(){ return true; }); }); }).catch(function(){ return false; }); }catch(e){ return Promise.resolve(false); } }
 var GD_OBJ = null;
-function gdOpen(id){
+function gdVidOpen(id){
   var g = gdFind(id); if(!g) return;
   gdShell(g[1], '<video poster="vid/g_'+id+'.jpg" controls playsinline autoplay muted preload="auto"></video>'+
     '<div class="vsctl gdspd" style="margin-top:8px"><span class="gdlbl">Ταχύτητα</span><button class="mini" data-gdsp="0.75">0.75×</button><button class="mini on" data-gdsp="1">1×</button><button class="mini" data-gdsp="1.5">1.5×</button></div>'+
@@ -337,7 +337,7 @@ document.addEventListener("click", function(e){
   var b = e.target.closest("[data-gd],[data-gdlist],#mn_guides"); if(!b) return;
   if(b.id==="mn_guides"){ gdList(); return; }
   if(b.hasAttribute("data-gdlist")){ gdList(); return; }
-  gdOpen(b.getAttribute("data-gd"));
+  gdVidOpen(b.getAttribute("data-gd"));
 });
 function gdStop(){ var v = document.querySelector("#vsov video"); if(v){ try{ v.pause(); }catch(e){} } }
 document.addEventListener("click", function(e){ if(e.target.closest("#vsclose") || (e.target.id==="vsov")) gdStop(); }, true);

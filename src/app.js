@@ -186,7 +186,7 @@ var ALIAS = {
  "Izumi":["ιζουμι"], "Kumo":["κουμο"], "Telco":["τελκο"], "Winson":["γουινσον"]
 };
 function stripAcc(s){ return String(s).toLowerCase().normalize ? String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"") : String(s).toLowerCase(); }
-function gr2lat(s){
+function gr2latB(s){
   s = stripAcc(s);
   var di=[["μπ","b"],["ντ","d"],["γκ","g"],["γγ","g"],["τζ","tz"],["τσ","ts"],["ου","u"],["αι","ai"],["ει","i"],["οι","i"],["ψ","ps"],["ξ","x"],["θ","th"],["χ","h"]];
   di.forEach(function(d){ s = s.split(d[0]).join(d[1]); });
@@ -196,7 +196,7 @@ function gr2lat(s){
 function skel(s){ return s.replace(/[^a-z0-9]/g,"").replace(/[aeiouyhw]/g,""); }
 
 function canon(s){
-  s = gr2lat(s).replace(/[^a-z0-9]/g,"");
+  s = gr2latB(s).replace(/[^a-z0-9]/g,"");
   s = s.replace(/ph/g,"f").replace(/ck/g,"k").replace(/[cq]/g,"k").replace(/(tz|dz|j)/g,"z").replace(/z/g,"s").replace(/y/g,"i").replace(/ee/g,"i").replace(/w/g,"v");
   return s.replace(/(.)\1+/g,"$1");
 }
@@ -214,12 +214,12 @@ function fuzzyHit(ql, names){ // επιστρέφει απόσταση (μικρ
 }
 function brandMatches(q){
   var qq = stripAcc(q).trim(); if(!qq) return [];
-  var ql = gr2lat(qq).replace(/[^a-z0-9]/g,""), qs = skel(ql), out = [];
+  var ql = gr2latB(qq).replace(/[^a-z0-9]/g,""), qs = skel(ql), out = [];
   BRANDS.forEach(function(b){
     var name = b.n.toLowerCase().replace(/[^a-z0-9]/g,""), words = b.n.toLowerCase().split(/[^a-z0-9]+/), sc = 0;
     if(name.indexOf(ql)===0 && ql) sc = 100;
     else if(words.some(function(w){return ql && w.indexOf(ql)===0;})) sc = 90;
-    else if((ALIAS[b.n]||[]).some(function(a){ return stripAcc(a).indexOf(qq)===0 || (ql && gr2lat(a).replace(/[^a-z0-9]/g,"").indexOf(ql)===0); })) sc = 85;
+    else if((ALIAS[b.n]||[]).some(function(a){ return stripAcc(a).indexOf(qq)===0 || (ql && gr2latB(a).replace(/[^a-z0-9]/g,"").indexOf(ql)===0); })) sc = 85;
     else if((ALIAS[b.n]||[]).some(function(al){ var x=stripAcc(al); return x.length>=4 && qq.indexOf(x)===0; })) sc = 80;
     else if(ql.length>=2 && qs.length>=2 && skel(name).indexOf(qs)===0) sc = 60;
     else if(ql.length>=3 && name.indexOf(ql)>0) sc = 40;
@@ -619,8 +619,8 @@ function ledSym(key, lamps){
   return '<span class="lsym">'+lamps.map(function(l,i){ var v=vs[i]||"0"; var cls = v==="0"?" off":(v==="c"?" c":v==="s"?" s":"");
     return '<span style="--lc:'+l.col+'"><i class="dot'+cls+'"></i>'+esc(l.n)+' '+esc(lampVal(v))+'</span>'; }).join("")+'</span>';
 }
-function behBox(plat, codes){
-  var b = typeof behFor==="function" ? behFor(plat, codes) : null; if(!b) return "";
+function behBox(plat, codes, key){
+  var b = typeof behFor==="function" ? behFor(plat, codes, key) : null; if(!b) return "";
   var bo = brandObj(), lab = bo && !bo.own && PLAT[plat] ? ' <span class="small">(εργοστάσιο '+esc(PLAT[plat].name)+')</span>' : '';
   return '<div class="beh"><div><b>🩺 Τι κάνει το μηχάνημα'+lab+':</b> '+esc(b.s)+'</div><div class="small">📘 Πότε βγαίνει (manual): '+esc(b.d)+'</div></div>';
 }
@@ -633,7 +633,7 @@ function card(r, showPlat){
   return '<div class="res"'+(kd?' style="--kc:'+kd[1]+'"':'')+'><div class="rhd">'+
     '<div class="rh"><span class="codes">'+(t.tbl.lamps ? ledSym(c[0][0], t.tbl.lamps) : t.tbl.pat ? '<span class="code pat">'+esc(patSym(c[0][0], t.tbl.pat.labels))+'</span>' : c[0].map(function(k){return '<span class="code">'+esc(chCode(t.tbl,k))+'</span>';}).join(""))+'</span>'+
     (showPlat?'<span class="plat">'+esc(PLAT[t.plat].name)+'</span>':(kd?'<span class="kind">'+esc(kd[0])+'</span>':''))+'</div>'+
-    '<div class="rtw">'+(kd?mini(MINI_K[kd[0]],'rmi'):'')+'<div class="rt">'+esc(c[1])+'</div></div></div><div class="atbar"></div><div class="rbody">'+(t.tbl.unoff?'<div class="unoffw">⚠️ <b>Όχι από επίσημο manual.</b> Πηγή: '+esc(t.tbl.src)+'. Επιβεβαίωσε με το manual του μοντέλου.</div>':'')+(/όχι βλάβη|δεν είναι βλάβη|κανονική λειτουργία|^κανονικ|κανονικό στο κρύο/i.test(c[1]+' '+(c[2]||'').slice(0,40)) ? '<div class="pver good">✅ Συνήθως <b>δεν είναι βλάβη εξαρτήματος</b> (κανονική λειτουργία, ειδοποίηση ή προσωρινή προστασία) – διάβασε την περιγραφή πριν αλλάξεις κάτι.</div>' : '')+(function(){ var vn = typeof verifNote==="function" ? verifNote(t.key, c[0]) : ""; return vn ? '<div class="vn">⚠️ <b>Μη επιβεβαιωμένο για Ελλάδα/Ευρώπη.</b> '+esc(vn)+'</div>' : ''; })()+(/_outled$|_multi_out$|_multiled$/.test(t.key) ? '' : behBox(t.plat, c[0]))+
+    '<div class="rtw">'+(kd?mini(MINI_K[kd[0]],'rmi'):'')+'<div class="rt">'+esc(c[1])+'</div></div></div><div class="atbar"></div><div class="rbody">'+(t.tbl.unoff?'<div class="unoffw">⚠️ <b>Όχι από επίσημο manual.</b> Πηγή: '+esc(t.tbl.src)+'. Επιβεβαίωσε με το manual του μοντέλου.</div>':'')+(/όχι βλάβη|δεν είναι βλάβη|κανονική λειτουργία|^κανονικ|κανονικό στο κρύο/i.test(c[1]+' '+(c[2]||'').slice(0,40)) ? '<div class="pver good">✅ Συνήθως <b>δεν είναι βλάβη εξαρτήματος</b> (κανονική λειτουργία, ειδοποίηση ή προσωρινή προστασία) – διάβασε την περιγραφή πριν αλλάξεις κάτι.</div>' : '')+(function(){ var vn = typeof verifNote==="function" ? verifNote(t.key, c[0]) : ""; return vn ? '<div class="vn">⚠️ <b>Μη επιβεβαιωμένο για Ελλάδα/Ευρώπη.</b> '+esc(vn)+'</div>' : ''; })()+(/_outled$|_multi_out$|_multiled$/.test(t.key) ? '' : behBox(t.plat, c[0], t.key))+
     (c[4]?'<div class="rl">↔ '+esc(c[4])+'</div>':'')+
     (function(){ var bo2=brandObj(), bn=bo2&&BNOTE[bo2.n]; var x=bn&&bn[t.plat]&&bn[t.plat][c[0][0]]; return x ? '<div class="vn">🏷️ <b>'+esc(bo2.n)+':</b> '+esc(x)+'</div>' : ''; })()+
     (c[2]?(function(){ var st=stepsOf(c[2]); return st ? '<div class="rd"><b>🔧 Τι ελέγχεις – με τη σειρά:</b><ol class="steps">'+st.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol></div>' : '<div class="rd"><b>🔧 Τι ελέγχεις:</b> '+esc(c[2])+'</div>'; })():'')+
@@ -1183,7 +1183,7 @@ function renderSym(){
   $("notes").innerHTML = "";
   var h = '', q = cq(), bb = brandObj();
   if(q && bb){ var rr = search(q), seenB = {};
-    if(rr.mode!=="none") rr.res.slice(0,6).forEach(function(x){ var be = behFor(x.t.plat, x.c[0]); if(!be || seenB[be.d]) return; seenB[be.d]=1;
+    if(rr.mode!=="none") rr.res.slice(0,6).forEach(function(x){ var be = behFor(x.t.plat, x.c[0], x.t.key); if(!be || seenB[be.d]) return; seenB[be.d]=1;
       h += '<div class="beh big"><div class="small">'+esc(bb.n)+' · κωδικός <b>'+esc(x.c[0][0])+'</b>'+(!bb.own?' – <b>μόνο αν είναι '+esc(PLAT[x.t.plat].name)+'</b>':'')+' – '+esc(x.c[1])+'</div><div style="margin-top:6px"><b>🩺 Τι κάνει το μηχάνημα:</b> '+esc(be.s)+'</div><div class="small" style="margin-top:4px">📘 Πότε βγαίνει (manual): '+esc(be.d)+'</div><div class="small">Πηγή: '+esc(BEHSRC[x.t.plat]||"")+'</div></div>'; });
     if(!h) h = '<div class="small info">Για τον κωδικό «'+esc(q)+'» δεν έχω ακόμα περιγραφή συμπεριφοράς από manual.</div>';
     if(h && !bb.own){ var pls = partPlats(), have = {}; BEH.forEach(function(x){ have[x.plat]=1; }); var miss = pls.filter(function(p){ return !have[p]; });

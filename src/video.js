@@ -296,7 +296,7 @@ var GUIDES = [
   ["inst","Σωλήνες & καλώδια","Ανά μοντέλο"]
 ];
 function gdFind(id){ for(var i=0;i<GUIDES.length;i++) if(GUIDES[i][0]===id) return GUIDES[i]; return null; }
-function gdButton(id){ return gdFind(id) ? '<button class="gdbtn" type="button" data-gd="'+id+'"><span class="gdic">▶</span> Οδηγός: πώς το χρησιμοποιώ</button>' : ''; }
+function gdButton(id){ return gdFind(id) ? '<button class="gdbtn" type="button" data-gd="'+id+'"><span class="gdic">▶</span> Οδηγός χρήσης</button>' : ''; }
 function gdShell(title, body){
   clearTimeout(VS_T); var ov = document.getElementById("vsov"); if(!ov){ ov = document.createElement("div"); ov.id = "vsov"; document.body.appendChild(ov); }
   ov.innerHTML = '<button id="vsx" type="button" aria-label="Κλείσιμο βίντεο">✕</button><div class="vsbox" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="vshd"><b>'+esc(title)+'</b><button class="mini" id="vsclose" aria-label="Κλείσιμο">✕</button></div>'+body+'</div>';

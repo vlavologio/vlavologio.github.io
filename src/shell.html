@@ -947,6 +947,12 @@ header{backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate
 .logo{background:none!important;border-radius:12px!important;box-shadow:0 4px 14px -6px rgba(0,0,0,.45)!important;overflow:hidden}.hair{font-weight:300}header h1{font-weight:800;letter-spacing:-.4px}.hgrow p.hby,.hby{display:flex!important;align-items:center;gap:5px;font-size:12px!important}.hby b{color:var(--text2);font-weight:700}
 .tmul{margin:8px 0 10px;padding-left:20px;font-size:14.5px;line-height:1.45}.tmul li{margin:4px 0}.tmchk{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;font-weight:600;margin:6px 0;cursor:pointer}.tmchk input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:#1E3A6E;-webkit-appearance:checkbox;appearance:checkbox;border-radius:4px}.tmchk a{color:#1E3A6E}
 .discl{margin:14px 4px 6px;font-size:12px;line-height:1.45;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}.discl a{color:var(--acc)}.vdiscl{font-size:11.5px;color:var(--muted);margin:6px 2px 0}
+/* ανοιχτό πληκτρολόγιο (more.js): παράθυρα μόνο στο ορατό μέρος, περιθώριο στο τέλος της σελίδας */
+html.kb .repov,html.kb .mov,html.kb .taov,html.kb .pppop,html.kb #scanov,html.kb #histov,html.kb #gdov{top:var(--vvt,0px)!important;bottom:auto!important;height:var(--vvh,100%)!important;box-sizing:border-box}
+html.kb .repov,html.kb .mov,html.kb .taov{padding-bottom:12px!important}
+html.kb .repbox,html.kb .tabox{max-height:calc(var(--vvh,100vh) - 24px)!important;margin-bottom:0}
+html.kb .pppop>*{max-height:var(--vvh,100vh)!important;overflow-y:auto}
+html.kb body{padding-bottom:calc(76px + env(safe-area-inset-bottom) + var(--kb,0px))}
 </style>
 <meta name="description" content="Κωδικοί βλαβών, λυχνίες, μετρήσεις και εργαλεία για τεχνικούς κλιματισμού – στα ελληνικά, από τα επίσημα service manuals. Δουλεύει και χωρίς internet.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="CheckAir – Βλάβες & εργαλεία κλιματισμού">

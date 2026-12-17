@@ -289,3 +289,20 @@ function sbCalc(box){
 document.addEventListener("input", function(e){ if(e.target.classList && e.target.classList.contains("sbv")) sbCalc(e.target.closest(".sbx")); });
 document.addEventListener("change", function(e){ if(e.target.classList && e.target.classList.contains("sbv")) sbCalc(e.target.closest(".sbx")); });
 document.addEventListener("toggle", function(e){ if(e.target.classList && e.target.classList.contains("sbx") && e.target.open) sbCalc(e.target); }, true);
+
+// ===================== Ανοιχτό πληκτρολόγιο: τα παράθυρα χωράνε στο ορατό μέρος =====================
+// Το πληκτρολόγιο σκεπάζει την οθόνη χωρίς να μικραίνει τη σελίδα. Χωρίς αυτό, το κάτω μέρος κάθε παραθύρου μένει από πίσω και δεν κυλάει.
+(function(){
+  var vv = window.visualViewport, H = document.documentElement; if(!vv) return;
+  var was = false;
+  function edit(){ var a = document.activeElement; return !!(a && (a.isContentEditable || a.tagName==="TEXTAREA" || a.tagName==="SELECT" || (a.tagName==="INPUT" && !/^(button|checkbox|radio|file|range|submit|color)$/.test(a.type)))); }
+  function upd(){
+    var z = vv.scale||1, vis = vv.height*z, kb = Math.round(Math.max(window.innerHeight, H.clientHeight) - vis), on = kb > 120 && (was || edit());
+    if(on){ H.style.setProperty("--kb", kb+"px"); H.style.setProperty("--vvh", Math.round(vis)+"px"); H.style.setProperty("--vvt", (z>1.05 ? 0 : Math.max(0, Math.round(vv.offsetTop)))+"px"); }
+    if(on===was) return;
+    was = on; H.classList.toggle("kb", on);
+    if(!on){ ["--kb","--vvh","--vvt"].forEach(function(k){ H.style.removeProperty(k); }); return; }
+    var a = document.activeElement; if(edit() && a.closest(".repov,.mov,.taov,.pppop,#scanov,#histov,#gdov")) setTimeout(function(){ if(was && document.activeElement===a) a.scrollIntoView({block:"nearest"}); }, 60);
+  }
+  vv.addEventListener("resize", upd); vv.addEventListener("scroll", upd); document.addEventListener("focusin", upd);
+})();

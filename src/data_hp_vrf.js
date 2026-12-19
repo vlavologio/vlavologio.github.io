@@ -617,12 +617,13 @@ T.hr_lg = {
 };
 T.hr_samsung = {
   name: "Samsung DVM Heat Recovery – MCU",
-  src: "Samsung DVM manuals",
+  src: "Samsung DVM manuals · Samsung HVAC Service Guide «E210 Error Code» (DVM Heat Recovery, 1/2025)",
   note: "Στο HR ισχύουν όλοι οι κωδικοί Samsung.",
   codes: [
     [["E211"],"Μία εσωτερική σε 2 θύρες MCU μη διαδοχικές","Συνδεσμολογία θυρών MCU."],
     [["E108"],"Διπλή διεύθυνση (εσωτερικής/MCU)","Διευθύνσεις."],
-    [["E201"],"Ασυμφωνία tracking (αριθμός εσωτερικών/MCU)","Ρυθμίσεις, καλωδίωση."]
+    [["E201"],"Ασυμφωνία tracking (αριθμός εσωτερικών/MCU)","Ρυθμίσεις, καλωδίωση."],
+    [["E210"],"Επικοινωνία εξωτερικής – MCU (2 λεπτά χωρίς σήμα)","Καλωδίωση και τροφοδοσία MCU, διευθύνσεις MCU."]
   ]
 };
 

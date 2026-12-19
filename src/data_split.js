@@ -933,7 +933,7 @@ T.lg_all = {
 
 T.samsung_all = {
   name: "Samsung – Split, FJM, DVM (VRF) & EHS (κοινό σύστημα κωδικών)",
-  src: "Samsung service manuals (AC030/AC036, DVM) & Samsung support · Αισθητήρες διαρροής R32: Samsung – DVM R32 indoor installation manuals (DB68-13227A κ.ά.) · Refrigerant Detection Sensor Kit DB68-13418A · Samsung – επίσημη σελίδα Error codes on Samsung indoor air conditioner (samsung.com) · Samsung service manual split (ενότητες «Communication error E101/E102», «H/W DC_Link Over Voltage E483», «AC Input Voltage Sensor E488»)",
+  src: "Samsung service manuals (AC030/AC036, DVM) & Samsung support · Αισθητήρες διαρροής R32: Samsung – DVM R32 indoor installation manuals (DB68-13227A κ.ά.) · Refrigerant Detection Sensor Kit DB68-13418A · Samsung – επίσημη σελίδα Error codes on Samsung indoor air conditioner (samsung.com) · Samsung service manual split (ενότητες «Communication error E101/E102», «H/W DC_Link Over Voltage E483», «AC Input Voltage Sensor E488») · Samsung HVAC Service Guide «E361 Error Code» (DVM, 12/2024)",
   note: "Αισθητήρια εσωτ./εξωτ./συμπυκνωτή: 10 kΩ @25°C· κατάθλιψη & OLP: 200 kΩ @25°C. DC link: 280–360 VDC. Επικοινωνία: τετραγωνικό σήμα >±0,7 V. Ανεμιστήρας εσωτ.: <120 rpm = βλάβη μοτέρ. Νεότερα DVM δείχνουν C-κωδικούς (π.χ. C401) αντί για E.",
   codes: [
     [["CF"],"Υπενθύμιση καθαρισμού φίλτρου (δεν είναι βλάβη)","Καθάρισε τα φίλτρα και μηδένισε την ένδειξη από το τηλεχειριστήριο."],
@@ -1005,7 +1005,8 @@ T.samsung_all = {
     [["E556"],"Ασυμφωνία ισχύος","Ξαναπέρασε option code εσωτερικής."],
     [["E102"], "Επικοινωνία εσωτερικής–εξωτερικής (εμφανίζεται στην εσωτερική)", "Καλώδιο επικοινωνίας και φίσες, κλέμες, πλακέτες."],
     [["E483"], "Υπέρταση DC link (hardware) – split/FJM· σε DVM/EHS μπορεί να διαφέρει", "Τάση δικτύου (>~300 V AC), πλακέτα εξωτερικής."],
-    [["E488"], "Αισθητήριο τάσης εισόδου AC", "Τάση δικτύου, πλακέτα εξωτερικής."]
+    [["E488"], "Αισθητήριο τάσης εισόδου AC", "Τάση δικτύου, πλακέτα εξωτερικής."],
+    [["E361"],"DVM: αποτυχία εκκίνησης συμπιεστή 2","Καλώδια/αντίσταση περιελίξεων συμπιεστή 2, πλακέτα INV2."]
   ]
 };
 

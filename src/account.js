@@ -5,7 +5,7 @@
 // • Η εφαρμογή κλειδώνει ΑΜΕΣΩΣ μόλις περάσει η ημερομηνία – και χωρίς internet (κρατάμε την ημερομηνία στη συσκευή).
 // • 1 ενεργή συσκευή ανά λογαριασμό. Μεταφορά σε νέα συσκευή με κωδικό που πάει στο email του λογαριασμού.
 // • Μετά τη λήξη ο χρήστης μπορεί μόνο να εξάγει τα δικά του δεδομένα (αντίγραφο).
-// Τα δεδομένα του χρήστη (πελάτες, ατζέντα…) μένουν στη συσκευή. Για μελλοντικό συγχρονισμό δες accSyncHook().
+// Τα δεδομένα του χρήστη (πελάτες, ατζέντα…) μένουν στη συσκευή· αντίγραφο στο cloud (αν το ενεργοποιήσει) από το sync.js μέσω accSyncHook().
 var ACC_ON = true, ACC_FB = true, ACC_SHARED = "";
 var ACC_KEY = "ca_acc", ACC_DEV_KEY = "ca_dev";   // όχι «vl_»: έτσι δεν μπαίνουν στα αντίγραφα που στέλνονται σε συνεργάτες
 var ACC_WARN_DAYS = [7, 1];
@@ -63,7 +63,11 @@ function fbLoad(){
     var app = A.initializeApp(FIREBASE_CONFIG);
     var auth = Au.initializeAuth(app, {persistence:[Au.indexedDBLocalPersistence, Au.browserLocalPersistence], popupRedirectResolver: Au.browserPopupRedirectResolver});
     auth.languageCode = "el";
-    var db = F.getFirestore(app), fns = Fn.getFunctions(app, FB_REGION);
+    // Firestore με μόνιμη τοπική μνήμη (IndexedDB): οι αλλαγές που γίνονται χωρίς internet μένουν στην ουρά και ανεβαίνουν αργότερα.
+    var db; try{ db = F.initializeFirestore(app, {localCache: F.persistentLocalCache({tabManager: F.persistentMultipleTabManager()})}); }catch(x){ db = F.getFirestore(app); }
+    var fns = Fn.getFunctions(app, FB_REGION);
+    var dcol = function(uid){ return F.collection(db, "users", uid, "data"); };
+    var dconv = function(s){ var d = s.data()||{}; if(d.su && d.su.toMillis) d.su = d.su.toMillis(); return {id:s.id, d:d}; };
     var conv = function(d){ d = d||{}; return {email:d.email||"", name:d.name||"", until: d.activeUntil && d.activeUntil.toMillis ? d.activeUntil.toMillis() : 0, deviceId:d.deviceId||"", deviceName:d.deviceName||"", disabled:!!d.disabled, note:d.note||"", xfer:d.xfer||null, created: d.createdAt && d.createdAt.toMillis ? d.createdAt.toMillis() : 0}; };
     return {
       onUser: function(cb){ return Au.onAuthStateChanged(auth, function(x){ cb(x ? {uid:x.uid, email:x.email||"", name:x.displayName||""} : null); }); },
@@ -82,7 +86,14 @@ function fbLoad(){
         Object.keys(p).forEach(function(k){ if(k==="until") o.activeUntil = p.until ? F.Timestamp.fromMillis(p.until) : F.deleteField(); else o[k] = p[k]; });
         return F.updateDoc(F.doc(db, "users", id), o); },
       listAlerts: function(){ return F.getDocs(F.query(F.collection(db, "alerts"), F.where("seen", "==", false))).then(function(q){ return q.docs.map(function(s){ var d = s.data(); return {id:s.id, email:d.email||"", n:d.n||0, month:d.month||""}; }); }); },
-      ackAlert: function(id){ return F.updateDoc(F.doc(db, "alerts", id), {seen:true}); }
+      ackAlert: function(id){ return F.updateDoc(F.doc(db, "alerts", id), {seen:true}); },
+      // ---- Αντίγραφο στο cloud (sync.js): users/{uid}/data/{id} ----
+      // list: [{id, d:{...}, ts:true → d.su = ώρα server}] ή [{id, del:true}] για σβήσιμο εγγράφου
+      dataWrite: function(uid, list){ var b = F.writeBatch(db);
+        list.forEach(function(x){ var r = F.doc(dcol(uid), x.id); if(x.del) b.delete(r); else { var d = Object.assign({}, x.d); if(x.ts) d.su = F.serverTimestamp(); b.set(r, d); } });
+        return b.commit(); },
+      dataSince: function(uid, ms){ return F.getDocs(F.query(dcol(uid), F.where("su", ">", F.Timestamp.fromMillis(Math.max(0, ms||0))), F.orderBy("su"))).then(function(q){ return q.docs.map(dconv); }); },
+      dataGet: function(uid, id){ return F.getDoc(F.doc(dcol(uid), id)).then(function(s){ return s.exists() ? dconv(s).d : null; }); }
     };
   });
   FBP.catch(function(){ FBP = null; });
@@ -144,8 +155,9 @@ function accMsgBox(){ return '<div class="small acmsg" id="ac_msg" role="status"
 function accOfflineNote(){ return navigator.onLine===false ? '<div class="pver warn" style="margin-top:8px">📶 Δεν υπάρχει internet. Η σύνδεση χρειάζεται internet μία φορά.</div>' : ''; }
 function accHasData(){ try{ return (typeof HIST!=="undefined" && HIST.length>0) || !!localStorage.getItem("vl_notes") || !!localStorage.getItem("vl_agenda"); }catch(e){ return false; } }
 function accExportBox(){
-  return '<div class="accwait"><b>⬇️ Τα δεδομένα σου</b><div class="small">Πελάτες, επισκέψεις, φωτογραφίες και σημειώσεις είναι μόνο σε αυτή τη συσκευή και δεν σβήνονται. Μπορείς να κρατήσεις αντίγραφο όποτε θέλεις.</div>'+
-    '<button class="mini" id="ac_export">⬇️ Εξαγωγή των δεδομένων μου</button></div>';
+  var cl = typeof caCloudExportBtn==="function" ? caCloudExportBtn() : '';
+  return '<div class="accwait"><b>⬇️ Τα δεδομένα σου</b><div class="small">Πελάτες, επισκέψεις, φωτογραφίες και σημειώσεις '+(cl ? 'μένουν στη συσκευή και στο αντίγραφο cloud σου' : 'είναι μόνο σε αυτή τη συσκευή')+' και δεν σβήνονται. Μπορείς να κρατήσεις αντίγραφο όποτε θέλεις.</div>'+
+    '<button class="mini" id="ac_export">⬇️ Εξαγωγή των δεδομένων μου</button>'+cl+'</div>';
 }
 function accPayHtml(){
   var a = accGet()||{};
@@ -171,7 +183,7 @@ function accScreen(mode){
       (su ? '<label>Ονοματεπώνυμο<input id="ac_n" autocomplete="name" placeholder="π.χ. Γιώργος Παπαδόπουλος"></label>' : '')+em+
       '<label>Κωδικός'+(su?' <span class="small">(τουλάχιστον 8 χαρακτήρες)</span>':'')+'<input id="ac_p" type="password" autocomplete="'+(su?'new-password':'current-password')+'" autocapitalize="none"></label>'+
       accMsgBox()+accBig(su ? "ac_signup" : "ac_login", su ? "Δημιουργία λογαριασμού" : "Σύνδεση", true)+
-      (su ? '<div class="small" style="margin-top:8px">Με τη δημιουργία αποδέχεσαι τους <a href="terms.html" target="_blank" rel="noopener">Όρους χρήσης</a> και την <a href="privacy.html" target="_blank" rel="noopener">Πολιτική απορρήτου</a>. Κρατάμε μόνο email, όνομα και ημερομηνία συνδρομής.</div><button class="ledreset" id="ac_tologin" style="margin-top:10px">Έχω ήδη λογαριασμό → Σύνδεση</button>'
+      (su ? '<div class="small" style="margin-top:8px">Με τη δημιουργία αποδέχεσαι τους <a href="terms.html" target="_blank" rel="noopener">Όρους χρήσης</a> και την <a href="privacy.html" target="_blank" rel="noopener">Πολιτική απορρήτου</a>. Κρατάμε μόνο email, όνομα και ημερομηνία συνδρομής'+(typeof SYNC_ON!=="undefined" && SYNC_ON ? ' – και αντίγραφο των δεδομένων σου στο cloud, μόνο αν το ενεργοποιήσεις' : '')+'.</div><button class="ledreset" id="ac_tologin" style="margin-top:10px">Έχω ήδη λογαριασμό → Σύνδεση</button>'
           : '<div class="acrow"><button class="ledreset" id="ac_tosignup">Νέος λογαριασμός</button><button class="ledreset" id="ac_toreset">Ξέχασα τον κωδικό</button></div>')+
       (accHasData() ? accExportBox() : '');
   }
@@ -244,9 +256,10 @@ function accPanel(){
     (a.until ? '<div class="small" style="margin-top:4px">Ενεργός έως: <b>'+accDate(a.until)+'</b>'+(n!==null && n>=0 ? ' ('+(n===0?'λήγει σήμερα':n+(n===1?' ημέρα':' ημέρες'))+')' : '')+'</div>' : '')+
     '<div class="small" style="margin-top:4px">Συσκευή: <b>'+esc(a.devName||accDevName())+'</b> (η συνδρομή ισχύει για 1 συσκευή)</div>'+
     '<details class="hx" style="margin-top:10px"'+(n!==null && n<=7 ? ' open' : '')+'><summary>💳 Ανανέωση συνδρομής</summary>'+accPayHtml()+'</details>'+
+    (typeof caSyncPanel==="function" ? caSyncPanel() : '')+
     (a.admin ? '<button class="mini prim" id="ac_admin" style="width:100%;min-height:44px;margin-top:10px">🛠 Διαχείριση λογαριασμών</button>' : '')+
     '<div class="scbtns" style="margin-top:12px"><button class="mini" id="ac_out">Αποσύνδεση</button><button class="mini" id="ac_del" style="color:#b91c1c">Διαγραφή λογαριασμού</button></div>'+
-    '<div class="small" id="ac_dmsg" style="margin-top:8px">Η διαγραφή σβήνει τον λογαριασμό (email, όνομα, συνδρομή) από τον server μας. Τα δεδομένα στη συσκευή σου μένουν – τα σβήνεις από τις ρυθμίσεις του κινητού.</div>';
+    '<div class="small" id="ac_dmsg" style="margin-top:8px">Η διαγραφή σβήνει τον λογαριασμό (email, όνομα, συνδρομή)'+(typeof SYNC_ON!=="undefined" && SYNC_ON ? ' και το αντίγραφο cloud' : '')+' από τον server μας. Τα δεδομένα στη συσκευή σου μένουν – τα σβήνεις από τις ρυθμίσεις του κινητού.</div>';
 }
 
 // ---- Διαχείριση (μόνο για τον ιδιοκτήτη: έγγραφο admins/{uid} στο Firestore) ----

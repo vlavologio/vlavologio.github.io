@@ -105,4 +105,4 @@ firebase deploy --only firestore,functions
 
 **Δοκιμή χωρίς Firebase**: `CHECKAIR_AUTH=firebase python3 src/build.py`, σέρβιρε το `site/` στη θύρα 8771, ξαναχτίσε κανονικά (`python3 src/build.py`) και σέρβιρε σε 8772, μετά `cd tests/accounts && npm i puppeteer-core && node run.js`. **Μην ανεβάσεις build με `CHECKAIR_AUTH=firebase` χωρίς συμπληρωμένο config: όλοι θα έβλεπαν οθόνη σύνδεσης που δεν δουλεύει.**
 
-Μελλοντικός συγχρονισμός: στο `accSyncHook()` του `account.js` (καλείται σε κάθε ενημέρωση ενεργού λογαριασμού). Τα έγγραφα στο `users/{uid}/data/` πρέπει να έχουν πεδίο `dev` = το `ca_dev` της συσκευής.
+Αντίγραφο στο cloud (συγχρονισμός δεδομένων): δες το `docs/cloud-sync.md`.

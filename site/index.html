@@ -267,6 +267,16 @@ details.note p{font-size:13.5px;color:var(--text2)}
 .agamo{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 2px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .agad{margin:8px 0 -2px;font-weight:700;opacity:.8}
 .agarit .agt{min-width:44px}
+.rmore{margin:10px 0 4px;border:1px solid var(--line);border-radius:12px;padding:0 10px}
+.rmore>summary{cursor:pointer;padding:10px 0;font-weight:700;font-size:14px;color:var(--muted);list-style:none}
+.rmore>summary::-webkit-details-marker{display:none}.rmore>summary::before{content:"▸ ";}.rmore[open]>summary::before{content:"▾ ";}
+.rmore[open]{padding-bottom:8px}.rmore .rs{margin-top:8px}.rmore1{margin:0 0 8px}
+.racts .note{background:none;border:0;padding:0;margin:0}.racts .note:has(.notev){flex-basis:100%;background:var(--card);border:1px solid var(--line);padding:10px 12px}
+.racts .repb,.racts .trepbtn{margin:0!important;min-height:38px;padding:6px 10px!important;font-size:13.5px;font-weight:700;border-radius:10px}
+.racts .trepbtn{border-width:1px!important}.racts .note .repb{width:100%;justify-content:center}
+.racts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.racts>*{margin:0!important;flex:1 1 auto;width:auto!important}
+details.hbak>summary{cursor:pointer;list-style:none}details.hbak>summary::-webkit-details-marker{display:none}details.hbak>summary::before{content:"▸ ";}details.hbak[open]>summary::before{content:"▾ ";}details.hbak:not([open]){padding-bottom:10px}
+.agsum1{margin:2px 2px 8px;color:var(--muted)}.agsum1 b{color:var(--text)}.agsum1 .agst-free{color:var(--ok,#16a34a);font-weight:700}
 .pgob{display:inline-flex;align-items:center;gap:4px;margin:4px 2px;padding:6px 10px;border-radius:10px;border:1px solid var(--acc);background:transparent;color:var(--acc);font:inherit;font-weight:700;cursor:pointer}
 .pttab{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}.pttab th,.pttab td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}.pttab th{font-size:12px;color:var(--muted)}
 label.chk{display:flex!important;gap:10px;align-items:center;margin:8px 0}.pcalcw label.chk input[type=checkbox]{width:22px!important;height:22px;min-width:22px;flex:none;margin:0;padding:0;accent-color:var(--acc);-webkit-appearance:checkbox!important;appearance:auto!important;border-radius:4px!important;background:none!important;border:0!important}
@@ -416,12 +426,12 @@ header #hmenu .hmi{align-items:center;gap:12px;padding:10px 12px}header #hmenu .
 .toast{bottom:calc(84px + env(safe-area-inset-bottom))!important}
 .repov,.mov{align-items:center!important;padding-top:max(12px,env(safe-area-inset-top))!important;padding-bottom:max(12px,env(safe-area-inset-bottom))!important}
 .repbox{max-height:calc(100vh - 24px)!important;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;overscroll-behavior:contain}
-.pgrep{display:block;width:100%;margin:18px 0 6px;padding:12px 14px;border-radius:14px;border:1.5px dashed var(--line);background:transparent;color:var(--muted);font:inherit;font-size:14.5px;text-align:center;cursor:pointer}.pgrep b{color:var(--acc)}
+.pgrep{display:block;width:100%;margin:10px 0 0;padding:8px 10px;border-radius:12px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;text-align:center;cursor:pointer}.pgrep b{color:var(--acc)}
 .pgrep.inov{margin:16px 0 8px;flex:none}
 .repctx{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0;font-size:13.5px;line-height:1.45;white-space:pre-wrap;max-height:150px;overflow:auto}.repctx b{font-size:13px}
 #scanov.plbusy .scbtns{display:none}#plprog{margin:10px auto 4px;max-width:340px}#plprog .plpimg{position:relative;height:150px;border-radius:14px;overflow:hidden;background:#000}#plprog .plpimg img{width:100%;height:100%;object-fit:cover;opacity:.75}#plprog .plpimg i{position:absolute;left:0;right:0;top:0;height:3px;background:#3ee6c4;box-shadow:0 0 14px 4px rgba(62,230,196,.7);animation:plscan 1.6s ease-in-out infinite alternate}@keyframes plscan{to{top:calc(100% - 3px)}}#plprog .plpbar{height:10px;border-radius:6px;background:rgba(127,127,127,.25);margin:10px 0 6px;overflow:hidden}#plprog .plpbar b{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#1fb6ff,#3ee6c4);transition:width .25s linear}#plprog .plpt{display:flex;justify-content:space-between;font-weight:800;font-size:15px}#plprog .plphint{font-size:12px;opacity:.75;margin-top:4px}@media (prefers-reduced-motion:reduce){#plprog .plpimg i{animation:none;top:50%}}.plok{color:#1f9d55;font-weight:800}.plwarn{color:#b7791f;font-size:12px;font-weight:700}.plin2{width:100%;font:inherit;font-size:16px;font-weight:700;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit;margin-top:2px}.plin2.plchk{background:#fff4c2;border-color:#e0a800;color:#3a2a00}.plin2.pledit{border-color:#1f9d55}.plnote{margin:6px 0 8px;padding:8px 10px;border-radius:10px;background:#fff4c2;color:#3a2a00;font-size:13px;font-weight:600}.plres{display:grid;gap:6px;margin:8px 0;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.plres>div{display:flex;flex-direction:column}.plres b{font-size:16px}.plgo{width:100%;height:48px;margin:8px 0}
-.platecta{display:flex;align-items:center;gap:12px;margin:10px 0 2px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);cursor:pointer;color:var(--text)}
-.platecta .pcic{font-size:26px;flex:none}.platecta b{display:block;font-size:15px}.platecta small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+.platecta{display:flex;align-items:center;gap:10px;margin:8px 0 0;padding:8px 12px;border-radius:14px;border:1.5px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);cursor:pointer;color:var(--text)}
+.platecta .pcic{font-size:20px;flex:none}.platecta b{display:block;font-size:14.5px}.platecta small{display:block;color:var(--muted);font-size:12.5px;line-height:1.3}
 .platecta.sm{margin:8px 0 4px;padding:9px 12px}.platecta.sm .pcic{font-size:21px}
 .mrem{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0 10px;padding:8px 10px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}.hform .mrem label.chk,.hform .mrem label.mrint{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-weight:600;margin:0}.hform .mrem input[type=checkbox]{-webkit-appearance:checkbox!important;appearance:auto!important;width:24px!important;height:24px!important;min-height:0!important;padding:0!important;flex:none;margin:0;accent-color:var(--acc)}.hform .mrem select{width:auto!important;min-width:0}.mrem .small{font-weight:400}.mrem .mrint{display:flex;align-items:center;gap:6px;font-size:14px}.mrem select{width:auto}
 .mtc{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}.mtc .mtb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mtc .mtb a,.mtc .mtb button{flex:1;min-width:90px;text-align:center;text-decoration:none}
@@ -973,7 +983,7 @@ header{backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate
 .gdit .gdok{display:block;color:#1F9D55!important;font-weight:700}
 .logo{background:none!important;border-radius:12px!important;box-shadow:0 4px 14px -6px rgba(0,0,0,.45)!important;overflow:hidden}.hair{font-weight:300}header h1{font-weight:800;letter-spacing:-.4px}.hgrow p.hby,.hby{display:flex!important;align-items:center;gap:5px;font-size:12px!important}.hby b{color:var(--text2);font-weight:700}
 .tmul{margin:8px 0 10px;padding-left:20px;font-size:14.5px;line-height:1.45}.tmul li{margin:4px 0}.tmchk{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;font-weight:600;margin:6px 0;cursor:pointer}.tmchk input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:#1E3A6E;-webkit-appearance:checkbox;appearance:checkbox;border-radius:4px}.tmchk a{color:#1E3A6E}
-.discl{margin:14px 4px 6px;font-size:12px;line-height:1.45;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}.discl a{color:var(--acc)}.vdiscl{font-size:11.5px;color:var(--muted);margin:6px 2px 0}
+.discl{margin:16px 4px 0;font-size:12px;line-height:1.45;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;text-align:center}.discl a{color:var(--acc)}.vdiscl{font-size:11.5px;color:var(--muted);margin:6px 2px 0}
 /* ανοιχτό πληκτρολόγιο (more.js): παράθυρα μόνο στο ορατό μέρος, περιθώριο στο τέλος της σελίδας */
 html.kb .repov,html.kb .mov,html.kb .taov,html.kb .pppop,html.kb #scanov,html.kb #histov,html.kb #gdov{top:var(--vvt,0px)!important;bottom:auto!important;height:var(--vvh,100%)!important;box-sizing:border-box}
 html.kb .repov,html.kb .mov,html.kb .taov{padding-bottom:12px!important}
@@ -1024,7 +1034,7 @@ html.kb body{padding-bottom:calc(76px + env(safe-area-inset-bottom) + var(--kb,0
   <div class="card" id="brandcard">
     <label class="lbl step"><b>1</b> Μάρκα</label>
     <div id="bchosen"></div>
-    <div id="bpick"><div class="bsearch"><span class="mag"><svg class="ic"><use href="#i-search"/></svg></span><input id="bq" placeholder="π.χ. LG, Daikin, Gree" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button id="brandSel" aria-label="Όλες οι μάρκες"><svg class="ic"><use href="#i-grid"/></svg></button></div><label class="platecta" id="platecta"><span class="pcic">📷</span><span><b>Δεν ξέρεις τη μάρκα ή το εργοστάσιο;</b><small>Βγάλε φωτογραφία την ταμπέλα της μονάδας – βρίσκω μάρκα, μοντέλο και εργοστάσιο</small></span><input type="file" accept="image/*" capture="environment" class="plin" hidden></label>
+    <div id="bpick"><div class="bsearch"><span class="mag"><svg class="ic"><use href="#i-search"/></svg></span><input id="bq" placeholder="π.χ. LG, Daikin, Gree" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button id="brandSel" aria-label="Όλες οι μάρκες"><svg class="ic"><use href="#i-grid"/></svg></button></div><label class="platecta" id="platecta"><span class="pcic">📷</span><span><b>Φωτογράφισε την ταμπέλα</b><small>αν δεν ξέρεις μάρκα ή μοντέλο</small></span><input type="file" accept="image/*" capture="environment" class="plin" hidden></label>
     <div id="bsug"></div><button class="ledreset" id="bcancel" style="display:none">✕ Άκυρο – μένω στην ίδια μάρκα</button></div>
     <div id="brandsWrap"><div id="brands"></div></div>
   </div>
@@ -1043,9 +1053,9 @@ html.kb body{padding-bottom:calc(76px + env(safe-area-inset-bottom) + var(--kb,0
 
   <div id="results"></div>
   <div id="notes"></div>
-  <p class="discl">ⓘ Οι πληροφορίες του CheckAir είναι <b>συμβουλευτικές – όχι οδηγίες εργασίας</b>. Κάθε εργασία γίνεται με ευθύνη του τεχνικού, με τήρηση των κανόνων ασφαλείας και του manual του κατασκευαστή. <a href="disclaimer.html" target="_blank" rel="noopener">Αποποίηση ευθύνης</a></p>
+  <p class="discl">ⓘ Συμβουλευτικές πληροφορίες, όχι οδηγίες εργασίας · <a href="disclaimer.html" target="_blank" rel="noopener">Αποποίηση ευθύνης</a></p>
 
-  <div id="pgfoot"><button class="pgrep" id="pgrep">⚑ Είδες κάτι λάθος σε αυτή τη σελίδα; <b>Αναφορά</b></button></div>
+  <div id="pgfoot"><button class="pgrep" id="pgrep">⚑ Βρήκες λάθος; <b>Αναφορά</b></button></div>
   <details class="foot"><summary>ⓘ Πηγές δεδομένων & σημειώσεις</summary><div class="foot">Τα δεδομένα συγκεντρώθηκαν από service/installation manuals των κατασκευαστών (η πηγή φαίνεται σε κάθε πίνακα). Οι κωδικοί διαφέρουν ανά γενιά/σειρά – για επισκευή πλακέτας ή συμπιεστή επιβεβαίωσε στο manual του μοντέλου. Οι «αντιστοιχίες μου» αποθηκεύονται μόνο σε αυτή τη συσκευή.<br>Ψυκτικό (R410A / R32 / R290): το βλαβολόγιο ακολουθεί τη γενιά της πλακέτας, όχι το ψυκτικό – οι νέοι κωδικοί που εμφανίστηκαν αφορούν κυρίως αισθητήρες διαρροής (π.χ. Daikin VRV 5 R32, Midea EL 0C).<br><br>Τα ονόματα και σήματα των κατασκευαστών ανήκουν στους κατόχους τους. Η εφαρμογή είναι ανεξάρτητη και δεν συνδέεται με κανέναν κατασκευαστή. Βρήκες λάθος; Πάτα «⚑ Αναφορά λάθους» κάτω από τον κωδικό.</div></details>
 </div>
 <nav id="bnav"><button id="nav_code" class="on"><svg class="ic"><use href="#i-code"/></svg><span>Βλάβη</span></button><button id="toolsbtn"><svg class="ic"><use href="#i-gauge"/></svg><span>Εργαλεία</span></button><button id="nav_ag" aria-label="Ατζέντα"><svg class="ic"><use href="#i-cal"/></svg><span>Ατζέντα</span></button><button id="histbtn"><svg class="ic"><use href="#i-log"/></svg><span>Πελάτες</span></button><button id="nav_kb"><svg class="ic"><use href="#i-book"/></svg><span>Γνώσεις</span></button></nav>
@@ -7744,34 +7754,44 @@ function ledSym(key, lamps){
   return '<span class="lsym">'+lamps.map(function(l,i){ var v=vs[i]||"0"; var cls = v==="0"?" off":(v==="c"?" c":v==="s"?" s":"");
     return '<span style="--lc:'+l.col+'"><i class="dot'+cls+'"></i>'+esc(l.n)+' '+esc(lampVal(v))+'</span>'; }).join("")+'</span>';
 }
-function behBox(plat, codes, key){
+function behBox(plat, codes, key, part){
   var b = typeof behFor==="function" ? behFor(plat, codes, key) : null; if(!b) return "";
+  if(part==="more") return b.d ? '<div class="small rmore1">📘 <b>Πότε βγαίνει (manual):</b> '+esc(b.d)+'</div>' : "";
   var bo = brandObj(), lab = bo && !bo.own && PLAT[plat] ? ' <span class="small">(εργοστάσιο '+esc(PLAT[plat].name)+')</span>' : '';
+  if(part==="main") return '<div class="beh"><div><b>🩺 Τι κάνει το μηχάνημα'+lab+':</b> '+esc(b.s)+'</div></div>';
   return '<div class="beh"><div><b>🩺 Τι κάνει το μηχάνημα'+lab+':</b> '+esc(b.s)+'</div><div class="small">📘 Πότε βγαίνει (manual): '+esc(b.d)+'</div></div>';
 }
 // Σημειώσεις ανά μάρκα για συγκεκριμένο κωδικό (από το εγχειρίδιο της μάρκας)
 var BNOTE = {
   "Candy": {haier:{"F25":"Κατά το εγχειρίδιο χρήσης Candy, αν το F25 εμφανιστεί στον αυτοκαθαρισμό (CL) με εξωτερική θερμοκρασία κάτω από 0°C είναι κανονική προστασία: κλείσε το ρεύμα και ξανάνοιξε μετά από 10 δευτερόλεπτα."}}
 };
+// «Περισσότερα» της κάρτας: ό,τι δεν χρειάζεται για την πρώτη απόφαση
+function cardMore(r){
+  var c = r.c, t = r.t, P = [], lbl = [];
+  var add = function(h, l){ if(h){ P.push(h); if(l && lbl.indexOf(l)<0) lbl.push(l); } };
+  add(/_outled$|_multi_out$|_multiled$/.test(t.key) ? '' : behBox(t.plat, c[0], t.key, "more"), "πότε βγαίνει");
+  add(c[4] ? '<div class="rl">↔ '+esc(c[4])+'</div>' : '', "αντιστοιχίες");
+  add(c[3] ? (typeof outRender==="function" ? outRender(c[3]) : '<div class="ro">📟 <b>Πλακέτα εξωτερικής:</b> '+esc(c[3])+'</div>') : '', "πλακέτα εξωτερικής");
+  add(typeof outBox==="function" ? outBox(t, c) : '', "πλακέτα εξωτερικής");
+  add(procBox(c, t.plat), "μετρήσεις");
+  add(typeof sensBlock==="function" ? sensBlock(c, t.plat) : '', "πίνακας αισθητηρίου");
+  add('<div class="rs">📚 Πηγή: '+esc(t.tbl.name)+(typeof VERIF_T!=="undefined" && VERIF_T[t.key] ? '<br>⚠️ '+esc(VERIF_T[t.key]) : '')+'</div>', "πηγή");
+  return '<details class="rmore"><summary>📎 Περισσότερα: '+esc(lbl.join(" · "))+'</summary>'+P.join("")+'</details>';
+}
 function card(r, showPlat){
   var c = r.c, t = r.t, kd = kindOf(c[1]);
   return '<div class="res"'+(kd?' style="--kc:'+kd[1]+'"':'')+'><div class="rhd">'+
     '<div class="rh"><span class="codes">'+(t.tbl.lamps ? ledSym(c[0][0], t.tbl.lamps) : t.tbl.pat ? '<span class="code pat">'+esc(patSym(c[0][0], t.tbl.pat.labels))+'</span>' : c[0].map(function(k){return '<span class="code">'+esc(chCode(t.tbl,k))+'</span>';}).join(""))+'</span>'+
     (showPlat?'<span class="plat">'+esc(PLAT[t.plat].name)+'</span>':(kd?'<span class="kind">'+esc(kd[0])+'</span>':''))+'</div>'+
-    '<div class="rtw">'+(kd?mini(MINI_K[kd[0]],'rmi'):'')+'<div class="rt">'+esc(c[1])+'</div></div></div><div class="atbar"></div><div class="rbody">'+(t.tbl.unoff?'<div class="unoffw">⚠️ <b>Όχι από επίσημο manual.</b> Πηγή: '+esc(t.tbl.src)+'. Επιβεβαίωσε με το manual του μοντέλου.</div>':'')+(/όχι βλάβη|δεν είναι βλάβη|κανονική λειτουργία|^κανονικ|κανονικό στο κρύο/i.test(c[1]+' '+(c[2]||'').slice(0,40)) ? '<div class="pver good">✅ Συνήθως <b>δεν είναι βλάβη εξαρτήματος</b> (κανονική λειτουργία, ειδοποίηση ή προσωρινή προστασία) – διάβασε την περιγραφή πριν αλλάξεις κάτι.</div>' : '')+(function(){ var vn = typeof verifNote==="function" ? verifNote(t.key, c[0]) : ""; return vn ? '<div class="vn">⚠️ <b>Μη επιβεβαιωμένο για Ελλάδα/Ευρώπη.</b> '+esc(vn)+'</div>' : ''; })()+(/_outled$|_multi_out$|_multiled$/.test(t.key) ? '' : behBox(t.plat, c[0], t.key))+
-    (c[4]?'<div class="rl">↔ '+esc(c[4])+'</div>':'')+
+    '<div class="rtw">'+(kd?mini(MINI_K[kd[0]],'rmi'):'')+'<div class="rt">'+esc(c[1])+'</div></div></div><div class="atbar"></div><div class="rbody">'+(t.tbl.unoff?'<div class="unoffw">⚠️ <b>Όχι από επίσημο manual.</b> Πηγή: '+esc(t.tbl.src)+'. Επιβεβαίωσε με το manual του μοντέλου.</div>':'')+(/όχι βλάβη|δεν είναι βλάβη|κανονική λειτουργία|^κανονικ|κανονικό στο κρύο/i.test(c[1]+' '+(c[2]||'').slice(0,40)) ? '<div class="pver good">✅ Συνήθως <b>δεν είναι βλάβη εξαρτήματος</b> (κανονική λειτουργία, ειδοποίηση ή προσωρινή προστασία) – διάβασε την περιγραφή πριν αλλάξεις κάτι.</div>' : '')+(function(){ var vn = typeof verifNote==="function" ? verifNote(t.key, c[0]) : ""; return vn ? '<div class="vn">⚠️ <b>Μη επιβεβαιωμένο για Ελλάδα/Ευρώπη.</b> '+esc(vn)+'</div>' : ''; })()+(/_outled$|_multi_out$|_multiled$/.test(t.key) ? '' : behBox(t.plat, c[0], t.key, "main"))+
     (function(){ var bo2=brandObj(), bn=bo2&&BNOTE[bo2.n]; var x=bn&&bn[t.plat]&&bn[t.plat][c[0][0]]; return x ? '<div class="vn">🏷️ <b>'+esc(bo2.n)+':</b> '+esc(x)+'</div>' : ''; })()+
     (c[2]?(function(){ var st=stepsOf(c[2]); return st ? '<div class="rd"><b>🔧 Τι ελέγχεις – με τη σειρά:</b><ol class="steps">'+st.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol></div>' : '<div class="rd"><b>🔧 Τι ελέγχεις:</b> '+esc(c[2])+'</div>'; })():'')+
     genChecks(c)+
-    (c[3]?(typeof outRender==="function"?outRender(c[3]):'<div class="ro">📟 <b>Πλακέτα εξωτερικής:</b> '+esc(c[3])+'</div>'):'')+
-    (typeof outBox==="function" ? outBox(t, c) : '')+
-    procBox(c, t.plat)+
-    (typeof sensBlock==="function" ? sensBlock(c, t.plat) : '')+
     partLinks(c[1]+' '+(c[2]||''), c)+
-    (typeof noteBox==="function" ? noteBox(t.key, c[0][0], c[1]) : '')+
+    cardMore(r)+
+    '<div class="racts">'+(typeof noteBox==="function" ? noteBox(t.key, c[0][0], c[1]) : '')+
     (typeof trButton==="function" ? trButton(t.key, c[0][0], t.plat) : '')+
-    (typeof repButton==="function" ? repButton(t.key, c[0][0]) : '')+
-    '<div class="rs">'+esc(t.tbl.name)+(typeof VERIF_T!=="undefined" && VERIF_T[t.key] ? '<br>⚠️ '+esc(VERIF_T[t.key]) : '')+'</div>'+
+    (typeof repButton==="function" ? repButton(t.key, c[0][0]) : '')+'</div>'+
   '</div></div>';
 }
 // ===== ΛΥΧΝΙΕΣ ΕΣΩΤΕΡΙΚΗΣ =====
@@ -7861,7 +7881,7 @@ function renderResults(){
   var out = $("results"); var b = brandObj();
   if(S.src==="parts"){ renderParts(); return; }
   if(S.src==="sym"){ renderSym(); return; }
-  if(!b){ var q0 = cq(); out.innerHTML = hpTips() + (q0 && S.src==="in" && !isTextQuery(q0)) ? reverseHtml(q0) : '<div class="empty">Διάλεξε κατηγορία και μάρκα – ή γράψε κατευθείαν τον κωδικό για να δεις σε ποια εργοστάσια υπάρχει.</div>'; $("notes").innerHTML=""; return; }
+  if(!b){ var q0 = cq(); out.innerHTML = hpTips() + (q0 && S.src==="in" && !isTextQuery(q0)) ? reverseHtml(q0) : ''; $("notes").innerHTML=""; return; }
   var tabs = activeTables();
   if(!tabs.length && S.src==="led"){ out.innerHTML = ledGuideOnly(b); $("notes").innerHTML=""; return; }
   if(!tabs.length){ out.innerHTML = '<div class="empty">Δεν υπάρχει ακόμα βλαβολόγιο για '+esc(b.n)+' σε αυτή την κατηγορία.</div>'; $("notes").innerHTML=""; return; }
@@ -7985,7 +8005,7 @@ function renderMine(){
   var el = $("pmine"); if(!el) return;
   var k = mkey(S.model), b = brandObj(), mine = meas.filter(function(m){ return k && m.m===k && (!S.focus || m.part===S.part); });
   if(S.focus){ el.innerHTML = mine.length ? '<div class="small" style="margin-top:8px"><b>📒 Οι μετρήσεις μου:</b></div>'+mine.map(function(m){ return '<div class="mm"><span>'+esc(m.v)+' <span class="small">· '+esc(m.d)+'</span></span><button class="x" data-mdel="'+m.id+'">✕</button></div>'; }).join("") : ""; return; }
-  el.innerHTML = (k ? (mine.length ? '<div class="small"><b>📒 Οι μετρήσεις μου για '+esc(k)+':</b></div>'+mine.map(function(m){ var p=partById(m.part); return '<div class="mm"><span>'+(p?p.icon+' ':'')+esc(m.v)+' <span class="small">· '+esc(m.d)+'</span></span><button class="x" data-mdel="'+m.id+'">✕</button></div>'; }).join("") : '<div class="small">Δεν έχεις αποθηκεύσει ακόμα μετρήσεις για '+esc(k)+'. Όταν μετρήσεις ένα καλό εξάρτημα, γράψε την τιμή παρακάτω για να την έχεις την επόμενη φορά.</div>') : '<div class="small">Γράψε το μοντέλο από το ταμπελάκι για να δεις/κρατήσεις τις δικές σου μετρήσεις.</div>');
+  el.innerHTML = (k ? (mine.length ? '<div class="small"><b>📒 Οι μετρήσεις μου για '+esc(k)+':</b></div>'+mine.map(function(m){ var p=partById(m.part); return '<div class="mm"><span>'+(p?p.icon+' ':'')+esc(m.v)+' <span class="small">· '+esc(m.d)+'</span></span><button class="x" data-mdel="'+m.id+'">✕</button></div>'; }).join("") : '<div class="small">Δεν έχεις αποθηκεύσει ακόμα μετρήσεις για '+esc(k)+'. Όταν μετρήσεις ένα καλό εξάρτημα, γράψε την τιμή παρακάτω για να την έχεις την επόμενη φορά.</div>') : '');
   var info = $("pplat"); if(!info) return;
   var pl = partPlats();
   info.innerHTML = !b ? 'Χωρίς μάρκα βλέπεις γενικές οδηγίες. <button class="pgob" data-gobrand>🏷️ Διάλεξε μάρκα</button> για τιμές από τα manuals της.' :
@@ -8558,12 +8578,12 @@ function renderParts(){
   var h = "";
   if(S.pmode==="tools"){
     var tl = PARTS.filter(isTool).sort(function(a,b){ return TOOL_IDS.indexOf(a.id)-TOOL_IDS.indexOf(b.id); });
-    if(!cp0) h += '<div class="thead"><div class="tkick">Για τεχνικούς σέρβις</div><div class="ttitle">Εργαλεία & υπολογισμοί</div><div class="tsub">Από τα επίσημα manuals – σωστά νούμερα, όχι στο περίπου.</div></div><div class="tgrid" id="toolsgrp">'+tl.map(function(p){ var nm = String(p.name), m = nm.match(/^(.*?)(?:\s*[(–-]\s*(.*?)\)?)?$/), t1 = (TOOL_SUB[p.id]||[])[0] || (m?m[1]:nm), t2 = (TOOL_SUB[p.id]||[])[1] || (m&&m[2]?m[2]:'');
+    if(!cp0) h += '<div class="kbh">🧰 Εργαλεία</div><div class="tgrid" id="toolsgrp">'+tl.map(function(p){ var nm = String(p.name), m = nm.match(/^(.*?)(?:\s*[(–-]\s*(.*?)\)?)?$/), t1 = (TOOL_SUB[p.id]||[])[0] || (m?m[1]:nm), t2 = (TOOL_SUB[p.id]||[])[1] || (m&&m[2]?m[2]:'');
       return '<button class="ttile" data-pc="'+p.id+'"><span class="tico">'+(mini(p.id)||p.icon)+'</span><span class="tt1">'+esc(t1)+'</span>'+(t2?'<span class="tt2">'+esc(t2)+'</span>':'')+'</button>'; }).join("")+'</div>';
     else h += '<div class="pchips trow" id="toolsgrp">'+tl.map(function(p){ var sn = (TOOL_SUB[p.id]||[])[0] || String(p.name).split(/[:(–]/)[0].trim();
       return '<button class="pc'+(S.part===p.id?' on':'')+'" data-pc="'+p.id+'" title="'+esc(p.name)+'">'+(mini(p.id,'pcm')||p.icon)+' '+esc(sn)+'</button>'; }).join("")+'</div>';
   } else {
-  h += '<div class="kbh">📚 Τράπεζα γνώσεων</div><div class="small" style="margin:-4px 2px 10px">Οδηγοί πολυμέτρου, μετρήσεις εξαρτημάτων, πιέσεις. Για να ελέγξεις μια βλάβη, ξεκίνα από τον κωδικό – θα σε φέρει εδώ μόνο με ό,τι χρειάζεσαι.</div><div class="pbox"><label class="lbl">Μοντέλο κλιματιστικού (ταμπελάκι)</label>'+
+  h += '<div class="kbh">📚 Τράπεζα γνώσεων</div><div class="small" style="margin:-4px 2px 10px">Μετρήσεις εξαρτημάτων με πολύμετρο.</div><div class="pbox"><label class="lbl">Μοντέλο κλιματιστικού (ταμπελάκι)</label>'+
     '<input id="pmodel" placeholder="π.χ. GWH12AGB-K6DNA1A" autocapitalize="characters" spellcheck="false" value="'+esc(S.model||"")+'">'+
     '<div class="small pinfo" id="pplat"></div><div id="pmodelinfo"></div><div id="pmine"></div></div>';
     h += mmGuide(false);
@@ -9229,8 +9249,8 @@ function histOpen(mode, id){
     h += (typeof agBanner==="function"?agBanner():"")+(typeof bakDue==="function"?bakDue():"")+mtDueBanner()+fgDueBanner()+'<button class="mini scanbtn prim" id="histnew">➕ Νέα επίσκεψη</button>'+
       '<input id="histq" placeholder="🔍 Πελάτης, μοντέλο, σειριακός, κωδικός" value="'+esc(S.hq||"")+'">'+
       '<div id="histl"></div>'+
-      '<div class="hbak"><div class="hbakh">💾 Αντίγραφο ασφαλείας</div><div class="small">Οι πελάτες σου μένουν μόνο σε αυτό το κινητό. Κράτα αντίγραφο πριν αλλάξεις κινητό.</div>'+
-      '<div class="hbakb"><button class="mini" id="histexp">⬇️ Εξαγωγή</button><label class="mini scphoto">⬆️ Επαναφορά<input type="file" accept=".json,application/json" id="histimp" hidden></label><button class="mini" id="techedit">👤 Τα στοιχεία μου</button></div></div>';
+      '<details class="hbak"><summary class="hbakh">💾 Αντίγραφο ασφαλείας · τα στοιχεία μου</summary><div class="small">Οι πελάτες σου μένουν μόνο σε αυτό το κινητό. Κράτα αντίγραφο πριν αλλάξεις κινητό.</div>'+
+      '<div class="hbakb"><button class="mini" id="histexp">⬇️ Εξαγωγή</button><label class="mini scphoto">⬆️ Επαναφορά<input type="file" accept=".json,application/json" id="histimp" hidden></label><button class="mini" id="techedit">👤 Τα στοιχεία μου</button></div></details>';
   }
   ov.innerHTML = h;
   if(mode==="form") sigInit(e.sig); else histList();
@@ -10255,7 +10275,7 @@ function repFlush(){
 window.addEventListener("online", repFlush); setTimeout(repFlush, 3000);
 var REPORT_KINDS = ["Λάθος σημασία κωδικού","Λάθος ένδειξη πλακέτας εξωτερικής","Λάθος βήματα ελέγχου","Λείπει κωδικός / σειρά","Άλλο"];
 var REPORT_KINDS_GEN = ["Πρόβλημα στην εφαρμογή (κολλάει, δεν κλείνει κ.λπ.)","Λείπει μάρκα / μοντέλο / κωδικός","Λάθος σε πληροφορία","Πρόταση βελτίωσης","Άλλο"];
-function repButton(tkey, code){ return '<button class="repb" data-rep="'+esc(tkey)+'|'+esc(code)+'">⚑ Αναφορά λάθους</button>'; }
+function repButton(tkey, code){ return '<button class="repb" data-rep="'+esc(tkey)+'|'+esc(code)+'">⚑ Λάθος;</button>'; }
 function repCtx(){
   var c=null; try{ CATS.forEach(function(x){ if(x.id===S.cat) c=x.label; }); }catch(x){}
   var q=""; try{ q=(document.getElementById("q")||{}).value||""; }catch(x){}
@@ -11888,7 +11908,7 @@ function noteBox(tkey, code, title){
 }
 function noteInner(n){
   return n && n.t ? '<div class="notev"><b>📝 Η σημείωσή μου</b> <span class="small">· '+esc(n.d||"")+'</span>\n'+esc(n.t)+'</div><button class="repb" data-noted>✏️ Αλλαγή σημείωσης</button>'
-                  : '<button class="repb" data-noted>📝 Πρόσθεσε δική σου σημείωση</button>';
+                  : '<button class="repb" data-noted>📝 Σημείωση</button>';
 }
 document.addEventListener("click", function(e){
   var b = e.target.closest("[data-noted],[data-nsave],[data-ndel],[data-ncancel]"); if(!b) return;
@@ -12726,7 +12746,7 @@ function heroHtml(){
   var st = hist.length ? '<div class="hstats"><span><b>'+fixed+'</b> βλάβες λύθηκαν</span><span><b>'+Object.keys(cust).length+'</b> πελάτες</span>'+(due?'<span style="border-color:var(--hot)"><b>'+due+'</b> συντηρήσεις</span>':'')+'</div>' : '';
   return '<p class="hg">'+g+' 👋</p><div class="hd">'+esc(ds.charAt(0).toUpperCase()+ds.slice(1))+' · τι έχουμε σήμερα;</div><div class="tbar"></div>'+(typeof agHeroHtml==="function"?agHeroHtml():'')+st+
     '<div class="hacts"><button data-hx="plate"><span class="hi">'+mini('camera')+'</span>Ταμπέλα</button><button data-hx="pipe"><span class="hi">'+mini('pipe')+'</span>Σωλήνες VRF</button><button data-hx="visit"><span class="hi">'+mini('plus')+'</span>Νέα επίσκεψη</button><button data-hx="maint"><span class="hi">'+mini('bell')+'</span>Συντήρηση'+(due?'<span class="bd">'+due+'</span>':'')+'</button></div>'+
-    (tip[2]?'<button type="button" class="htip htipb" data-hx="'+tip[2]+'"><span>'+tip[0]+'</span><span><b>Ήξερες ότι…</b> '+tip[1]+' <b class="htgo">Δοκίμασέ το ›</b></span></button>':'<div class="htip"><span>'+tip[0]+'</span><span><b>Ήξερες ότι…</b> '+tip[1]+'</span></div>');
+    '';
 }
 function heroRender(){
   var el = document.getElementById("hero"); if(!el) return;
@@ -13078,7 +13098,7 @@ document.addEventListener("click", function(e){ var b = e.target.closest("[data-
 // Προσυμπληρώνει μονάδα, βλάβη, ευρήματα και τεχνικό· ο χρήστης γράφει μόνο τα στοιχεία πελάτη.
 // Το συνοδευτικό κείμενο το προτείνει η εφαρμογή και ξαναγράφεται μόνο του μέχρι να το αλλάξεις με το χέρι.
 var TR = null;
-function trButton(key, code, plat){ return '<button class="mini trepbtn" data-trep="'+esc(key)+'|'+esc(plat||"")+'|'+esc(code)+'">'+(typeof mini==="function"?mini('book','epic'):'📄 ')+'<span>Τεχνική έκθεση για τον πελάτη</span></button>'; }
+function trButton(key, code, plat){ return '<button class="mini trepbtn" data-trep="'+esc(key)+'|'+esc(plat||"")+'|'+esc(code)+'">'+(typeof mini==="function"?mini('book','epic'):'📄 ')+'<span>Έκθεση πελάτη</span></button>'; }
 function trFind(key, code){ var t = T[key]; if(!t) return null; for(var i=0;i<t.codes.length;i++) if(t.codes[i][0].indexOf(code)>=0) return {tbl:t, c:t.codes[i]}; return null; }
 // «Καλωδίωση, πλακέτες» → [Καλωδίωση, Πλακέτα εσωτερικής, Πλακέτα εξωτερικής]
 function trSteps(st){
@@ -14165,7 +14185,8 @@ function agHeroHtml(){
   if(r) return b(" hagr", "💬", 'Στείλε υπενθύμιση σε <b>'+r+'</b> '+(r===1?'πελάτη':'πελάτες')+' για '+(agTomorrow()===agTomorrowCal()?'τα αυριανά ραντεβού':'τα ραντεβού της '+AG_DAYS[agDate(agTomorrow()).getDay()]), "agrem");
   if(left.length) return b("", "📅", 'Σήμερα <b>'+td.length+'</b> ραντεβού · επόμενο <b>'+esc(left[0].t)+'</b> '+esc(String(left[0].cust||"").split(/[–-]/)[0].trim()), "ag");
   if(tm.length) return b("", "📅", agTmWord()+' <b>'+tm.length+'</b> ραντεβού · πρώτο στις <b>'+esc(tm[0].t)+'</b>', "ag");
-  return b("", "📅", (LS.get("vl_agseen", false) ? '<b>Ατζέντα</b> – κλείσε ραντεβού, η ώρα υπολογίζεται μόνη της' : '<b>Νέο: Ατζέντα ραντεβού</b> – οργάνωσε την εβδομάδα σου και στείλε υπενθυμίσεις με ένα πάτημα'), "ag");
+  if(LS.get("vl_agseen", false)) return '';
+  return b("", "📅", (false ? '' : '<b>Νέο: Ατζέντα ραντεβού</b> – οργάνωσε την εβδομάδα σου και στείλε υπενθυμίσεις με ένα πάτημα'), "ag");
 }
 function agTabChip(mode){ return '<button class="chip'+(String(mode).indexOf("ag")===0?' on':'')+'" data-ag="agenda">📅 Ατζέντα'+agBadge()+'</button>'; }
 
@@ -14183,7 +14204,7 @@ function agDefWeek(){ var n = new Date(), td = agToday(), dw = n.getDay(), after
 var AG_COL = {ins:"#3b82f6", srv:"#16a34a", rep:"#f59e0b", hp:"#ef4444", fg:"#06b6d4", aut:"#8b5cf6"};
 function agCol(k){ return AG_COL[k] || "#94a3b8"; }
 function agStrip(mon){ var td = agToday(), c = agCfg(), av = agMin(c.end)-agMin(c.start), h = '<div class="agstrip" role="list">';
-  var WD = agWorkDays(mon).filter(function(d){ return d >= td; }); if(!WD.length) return ''; h = h.replace('class="agstrip"', 'class="agstrip" style="grid-template-columns:repeat('+WD.length+',minmax(0,1fr))"');
+  var WD = agWorkDays(mon).filter(function(d){ return d >= td; }); if(WD.length < 2) return ''; h = h.replace('class="agstrip"', 'class="agstrip" style="grid-template-columns:repeat('+WD.length+',minmax(0,1fr))"');
   for(var i=0;i<WD.length;i++){ var d = WD[i], L = agOfDay(d), busy = L.reduce(function(s,a){ return s+(+a.dur||0); },0), pct = av>0 ? busy/av : 0, dt = agDate(d);
     var lv = !L.length ? "" : pct >= .85 ? " agsfull" : pct >= .5 ? " agsmid" : " agslow";
     h += '<button class="agsd'+(d===td?' agstd':'')+(d<td?' agspast':'')+lv+'" data-agjump="'+d+'" role="listitem" aria-label="'+esc(agDayLbl(d))+(L.length?', '+L.length+' ραντεβού':', ελεύθερη')+'"><small>'+AG_DAYS[dt.getDay()].slice(0,3)+'</small><b>'+dt.getDate()+'</b><i>'+(L.length||"")+'</i></button>'; }
@@ -14226,9 +14247,9 @@ function agWeekHtml(){
   }
   var wL = AG.filter(function(a){ return a.d>=mon && a.d>=td && a.d<=sun; }), ws = agSum(wL), wf = 0;
   agWorkDays(mon).forEach(function(dd2){ if(dd2 >= td) wf += agFreeMin(dd2); });
-  h += '<div class="agstats agsum"><div><b>'+cnt+'</b><small>ραντεβού</small></div><div><b>'+(wk?agDur(wk):'0')+'</b><small>δουλειά</small></div>'+(sun >= td ? '<div class="agst-free"><b>'+(wf?agDur(wf):'0')+'</b><small>ελεύθερο</small></div>' : '')+(ws?'<div><b>'+agEur(ws)+'</b><small>τζίρος</small></div>':'')+'</div>' + days;
+  h += '<div class="agsum agsum1 small"><b>Εβδομάδα:</b> '+cnt+' ραντ. · '+(wk?agDur(wk):'0')+' δουλειά'+(sun >= td ? ' · <span class="agst-free">'+(wf?agDur(wf):'0')+' ελεύθερο</span>' : '')+(ws?' · '+agEur(ws):'')+'</div>' + days;
   h += '<div class="scbtns" style="margin-top:10px"><button class="mini agwrap" id="agics">📅 Η εβδομάδα στο ημερολόγιο του κινητού (.ics)</button></div>'+
-    '<div class="small" style="margin-top:8px">Η ατζέντα μένει μόνο σε αυτό το κινητό (μπαίνει και στο αντίγραφο ασφαλείας). Τα μηνύματα στέλνονται από το δικό σου SMS / Viber / WhatsApp.</div>';
+    '';
   return h;
 }
 var FC = null;
@@ -14535,7 +14556,7 @@ setTimeout(function(){ if(location.hash==="#ag"){ try{ history.replaceState(null
 // μετάβαση σε ημερομηνία + σύρσιμο αριστερά/δεξιά για αλλαγή εβδομάδας
 document.addEventListener("change", function(e){ var t = e.target; if(!t || t.id!=="ag_jump" || !t.value) return; S.agw = agMonday(t.value); var d = t.value; agGo("agenda"); setTimeout(function(){ var el = document.getElementById("agd-"+d); if(el && el.scrollIntoView) el.scrollIntoView({behavior:"smooth", block:"start"}); }, 80); });
 (function(){ var x0 = null, y0 = 0, t0 = 0;
-  document.addEventListener("touchstart", function(e){ var ov = document.getElementById("histov"); if(!ov || ov.getAttribute("data-agm")!=="1" || !e.target.closest || !e.target.closest(".agnav,.agstrip,.agweeks,.agstats,.agday")) { x0 = null; return; } if(e.target.closest("input,textarea,select,a")){ x0 = null; return; } var p = e.touches[0]; x0 = p.clientX; y0 = p.clientY; t0 = Date.now(); }, {passive:true});
+  document.addEventListener("touchstart", function(e){ var ov = document.getElementById("histov"); if(!ov || ov.getAttribute("data-agm")!=="1" || !e.target.closest || !e.target.closest(".agnav,.agstrip,.agweeks,.agstats,.agsum1,.agday")) { x0 = null; return; } if(e.target.closest("input,textarea,select,a")){ x0 = null; return; } var p = e.touches[0]; x0 = p.clientX; y0 = p.clientY; t0 = Date.now(); }, {passive:true});
   document.addEventListener("touchend", function(e){ if(x0===null) return; var p = e.changedTouches[0], dx = p.clientX - x0, dy = p.clientY - y0; x0 = null;
     if(Math.abs(dx) > 70 && Math.abs(dx) > 2*Math.abs(dy) && Date.now()-t0 < 700 && document.querySelector("#histov .agnav")){ S.agw = agAdd(S.agw || agDefWeek(), dx < 0 ? 7 : -7); agGo("agenda"); } }, {passive:true});
 })();

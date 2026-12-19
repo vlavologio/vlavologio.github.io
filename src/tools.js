@@ -245,7 +245,7 @@ function repFlush(){
 window.addEventListener("online", repFlush); setTimeout(repFlush, 3000);
 var REPORT_KINDS = ["Λάθος σημασία κωδικού","Λάθος ένδειξη πλακέτας εξωτερικής","Λάθος βήματα ελέγχου","Λείπει κωδικός / σειρά","Άλλο"];
 var REPORT_KINDS_GEN = ["Πρόβλημα στην εφαρμογή (κολλάει, δεν κλείνει κ.λπ.)","Λείπει μάρκα / μοντέλο / κωδικός","Λάθος σε πληροφορία","Πρόταση βελτίωσης","Άλλο"];
-function repButton(tkey, code){ return '<button class="repb" data-rep="'+esc(tkey)+'|'+esc(code)+'">⚑ Αναφορά λάθους</button>'; }
+function repButton(tkey, code){ return '<button class="repb" data-rep="'+esc(tkey)+'|'+esc(code)+'">⚑ Λάθος;</button>'; }
 function repCtx(){
   var c=null; try{ CATS.forEach(function(x){ if(x.id===S.cat) c=x.label; }); }catch(x){}
   var q=""; try{ q=(document.getElementById("q")||{}).value||""; }catch(x){}

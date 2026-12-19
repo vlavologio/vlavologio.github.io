@@ -307,8 +307,8 @@ function histOpen(mode, id){
     h += (typeof agBanner==="function"?agBanner():"")+(typeof bakDue==="function"?bakDue():"")+mtDueBanner()+fgDueBanner()+'<button class="mini scanbtn prim" id="histnew">➕ Νέα επίσκεψη</button>'+
       '<input id="histq" placeholder="🔍 Πελάτης, μοντέλο, σειριακός, κωδικός" value="'+esc(S.hq||"")+'">'+
       '<div id="histl"></div>'+
-      '<div class="hbak"><div class="hbakh">💾 Αντίγραφο ασφαλείας</div><div class="small">Οι πελάτες σου μένουν μόνο σε αυτό το κινητό. Κράτα αντίγραφο πριν αλλάξεις κινητό.</div>'+
-      '<div class="hbakb"><button class="mini" id="histexp">⬇️ Εξαγωγή</button><label class="mini scphoto">⬆️ Επαναφορά<input type="file" accept=".json,application/json" id="histimp" hidden></label><button class="mini" id="techedit">👤 Τα στοιχεία μου</button></div></div>';
+      '<details class="hbak"><summary class="hbakh">💾 Αντίγραφο ασφαλείας · τα στοιχεία μου</summary><div class="small">Οι πελάτες σου μένουν μόνο σε αυτό το κινητό. Κράτα αντίγραφο πριν αλλάξεις κινητό.</div>'+
+      '<div class="hbakb"><button class="mini" id="histexp">⬇️ Εξαγωγή</button><label class="mini scphoto">⬆️ Επαναφορά<input type="file" accept=".json,application/json" id="histimp" hidden></label><button class="mini" id="techedit">👤 Τα στοιχεία μου</button></div></details>';
   }
   ov.innerHTML = h;
   if(mode==="form") sigInit(e.sig); else histList();

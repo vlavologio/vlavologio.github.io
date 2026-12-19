@@ -7,7 +7,7 @@ function noteBox(tkey, code, title){
 }
 function noteInner(n){
   return n && n.t ? '<div class="notev"><b>📝 Η σημείωσή μου</b> <span class="small">· '+esc(n.d||"")+'</span>\n'+esc(n.t)+'</div><button class="repb" data-noted>✏️ Αλλαγή σημείωσης</button>'
-                  : '<button class="repb" data-noted>📝 Πρόσθεσε δική σου σημείωση</button>';
+                  : '<button class="repb" data-noted>📝 Σημείωση</button>';
 }
 document.addEventListener("click", function(e){
   var b = e.target.closest("[data-noted],[data-nsave],[data-ndel],[data-ncancel]"); if(!b) return;

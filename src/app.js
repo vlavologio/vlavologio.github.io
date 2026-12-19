@@ -620,34 +620,44 @@ function ledSym(key, lamps){
   return '<span class="lsym">'+lamps.map(function(l,i){ var v=vs[i]||"0"; var cls = v==="0"?" off":(v==="c"?" c":v==="s"?" s":"");
     return '<span style="--lc:'+l.col+'"><i class="dot'+cls+'"></i>'+esc(l.n)+' '+esc(lampVal(v))+'</span>'; }).join("")+'</span>';
 }
-function behBox(plat, codes, key){
+function behBox(plat, codes, key, part){
   var b = typeof behFor==="function" ? behFor(plat, codes, key) : null; if(!b) return "";
+  if(part==="more") return b.d ? '<div class="small rmore1">📘 <b>Πότε βγαίνει (manual):</b> '+esc(b.d)+'</div>' : "";
   var bo = brandObj(), lab = bo && !bo.own && PLAT[plat] ? ' <span class="small">(εργοστάσιο '+esc(PLAT[plat].name)+')</span>' : '';
+  if(part==="main") return '<div class="beh"><div><b>🩺 Τι κάνει το μηχάνημα'+lab+':</b> '+esc(b.s)+'</div></div>';
   return '<div class="beh"><div><b>🩺 Τι κάνει το μηχάνημα'+lab+':</b> '+esc(b.s)+'</div><div class="small">📘 Πότε βγαίνει (manual): '+esc(b.d)+'</div></div>';
 }
 // Σημειώσεις ανά μάρκα για συγκεκριμένο κωδικό (από το εγχειρίδιο της μάρκας)
 var BNOTE = {
   "Candy": {haier:{"F25":"Κατά το εγχειρίδιο χρήσης Candy, αν το F25 εμφανιστεί στον αυτοκαθαρισμό (CL) με εξωτερική θερμοκρασία κάτω από 0°C είναι κανονική προστασία: κλείσε το ρεύμα και ξανάνοιξε μετά από 10 δευτερόλεπτα."}}
 };
+// «Περισσότερα» της κάρτας: ό,τι δεν χρειάζεται για την πρώτη απόφαση
+function cardMore(r){
+  var c = r.c, t = r.t, P = [], lbl = [];
+  var add = function(h, l){ if(h){ P.push(h); if(l && lbl.indexOf(l)<0) lbl.push(l); } };
+  add(/_outled$|_multi_out$|_multiled$/.test(t.key) ? '' : behBox(t.plat, c[0], t.key, "more"), "πότε βγαίνει");
+  add(c[4] ? '<div class="rl">↔ '+esc(c[4])+'</div>' : '', "αντιστοιχίες");
+  add(c[3] ? (typeof outRender==="function" ? outRender(c[3]) : '<div class="ro">📟 <b>Πλακέτα εξωτερικής:</b> '+esc(c[3])+'</div>') : '', "πλακέτα εξωτερικής");
+  add(typeof outBox==="function" ? outBox(t, c) : '', "πλακέτα εξωτερικής");
+  add(procBox(c, t.plat), "μετρήσεις");
+  add(typeof sensBlock==="function" ? sensBlock(c, t.plat) : '', "πίνακας αισθητηρίου");
+  add('<div class="rs">📚 Πηγή: '+esc(t.tbl.name)+(typeof VERIF_T!=="undefined" && VERIF_T[t.key] ? '<br>⚠️ '+esc(VERIF_T[t.key]) : '')+'</div>', "πηγή");
+  return '<details class="rmore"><summary>📎 Περισσότερα: '+esc(lbl.join(" · "))+'</summary>'+P.join("")+'</details>';
+}
 function card(r, showPlat){
   var c = r.c, t = r.t, kd = kindOf(c[1]);
   return '<div class="res"'+(kd?' style="--kc:'+kd[1]+'"':'')+'><div class="rhd">'+
     '<div class="rh"><span class="codes">'+(t.tbl.lamps ? ledSym(c[0][0], t.tbl.lamps) : t.tbl.pat ? '<span class="code pat">'+esc(patSym(c[0][0], t.tbl.pat.labels))+'</span>' : c[0].map(function(k){return '<span class="code">'+esc(chCode(t.tbl,k))+'</span>';}).join(""))+'</span>'+
     (showPlat?'<span class="plat">'+esc(PLAT[t.plat].name)+'</span>':(kd?'<span class="kind">'+esc(kd[0])+'</span>':''))+'</div>'+
-    '<div class="rtw">'+(kd?mini(MINI_K[kd[0]],'rmi'):'')+'<div class="rt">'+esc(c[1])+'</div></div></div><div class="atbar"></div><div class="rbody">'+(t.tbl.unoff?'<div class="unoffw">⚠️ <b>Όχι από επίσημο manual.</b> Πηγή: '+esc(t.tbl.src)+'. Επιβεβαίωσε με το manual του μοντέλου.</div>':'')+(/όχι βλάβη|δεν είναι βλάβη|κανονική λειτουργία|^κανονικ|κανονικό στο κρύο/i.test(c[1]+' '+(c[2]||'').slice(0,40)) ? '<div class="pver good">✅ Συνήθως <b>δεν είναι βλάβη εξαρτήματος</b> (κανονική λειτουργία, ειδοποίηση ή προσωρινή προστασία) – διάβασε την περιγραφή πριν αλλάξεις κάτι.</div>' : '')+(function(){ var vn = typeof verifNote==="function" ? verifNote(t.key, c[0]) : ""; return vn ? '<div class="vn">⚠️ <b>Μη επιβεβαιωμένο για Ελλάδα/Ευρώπη.</b> '+esc(vn)+'</div>' : ''; })()+(/_outled$|_multi_out$|_multiled$/.test(t.key) ? '' : behBox(t.plat, c[0], t.key))+
-    (c[4]?'<div class="rl">↔ '+esc(c[4])+'</div>':'')+
+    '<div class="rtw">'+(kd?mini(MINI_K[kd[0]],'rmi'):'')+'<div class="rt">'+esc(c[1])+'</div></div></div><div class="atbar"></div><div class="rbody">'+(t.tbl.unoff?'<div class="unoffw">⚠️ <b>Όχι από επίσημο manual.</b> Πηγή: '+esc(t.tbl.src)+'. Επιβεβαίωσε με το manual του μοντέλου.</div>':'')+(/όχι βλάβη|δεν είναι βλάβη|κανονική λειτουργία|^κανονικ|κανονικό στο κρύο/i.test(c[1]+' '+(c[2]||'').slice(0,40)) ? '<div class="pver good">✅ Συνήθως <b>δεν είναι βλάβη εξαρτήματος</b> (κανονική λειτουργία, ειδοποίηση ή προσωρινή προστασία) – διάβασε την περιγραφή πριν αλλάξεις κάτι.</div>' : '')+(function(){ var vn = typeof verifNote==="function" ? verifNote(t.key, c[0]) : ""; return vn ? '<div class="vn">⚠️ <b>Μη επιβεβαιωμένο για Ελλάδα/Ευρώπη.</b> '+esc(vn)+'</div>' : ''; })()+(/_outled$|_multi_out$|_multiled$/.test(t.key) ? '' : behBox(t.plat, c[0], t.key, "main"))+
     (function(){ var bo2=brandObj(), bn=bo2&&BNOTE[bo2.n]; var x=bn&&bn[t.plat]&&bn[t.plat][c[0][0]]; return x ? '<div class="vn">🏷️ <b>'+esc(bo2.n)+':</b> '+esc(x)+'</div>' : ''; })()+
     (c[2]?(function(){ var st=stepsOf(c[2]); return st ? '<div class="rd"><b>🔧 Τι ελέγχεις – με τη σειρά:</b><ol class="steps">'+st.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol></div>' : '<div class="rd"><b>🔧 Τι ελέγχεις:</b> '+esc(c[2])+'</div>'; })():'')+
     genChecks(c)+
-    (c[3]?(typeof outRender==="function"?outRender(c[3]):'<div class="ro">📟 <b>Πλακέτα εξωτερικής:</b> '+esc(c[3])+'</div>'):'')+
-    (typeof outBox==="function" ? outBox(t, c) : '')+
-    procBox(c, t.plat)+
-    (typeof sensBlock==="function" ? sensBlock(c, t.plat) : '')+
     partLinks(c[1]+' '+(c[2]||''), c)+
-    (typeof noteBox==="function" ? noteBox(t.key, c[0][0], c[1]) : '')+
+    cardMore(r)+
+    '<div class="racts">'+(typeof noteBox==="function" ? noteBox(t.key, c[0][0], c[1]) : '')+
     (typeof trButton==="function" ? trButton(t.key, c[0][0], t.plat) : '')+
-    (typeof repButton==="function" ? repButton(t.key, c[0][0]) : '')+
-    '<div class="rs">'+esc(t.tbl.name)+(typeof VERIF_T!=="undefined" && VERIF_T[t.key] ? '<br>⚠️ '+esc(VERIF_T[t.key]) : '')+'</div>'+
+    (typeof repButton==="function" ? repButton(t.key, c[0][0]) : '')+'</div>'+
   '</div></div>';
 }
 // ===== ΛΥΧΝΙΕΣ ΕΣΩΤΕΡΙΚΗΣ =====
@@ -737,7 +747,7 @@ function renderResults(){
   var out = $("results"); var b = brandObj();
   if(S.src==="parts"){ renderParts(); return; }
   if(S.src==="sym"){ renderSym(); return; }
-  if(!b){ var q0 = cq(); out.innerHTML = hpTips() + (q0 && S.src==="in" && !isTextQuery(q0)) ? reverseHtml(q0) : '<div class="empty">Διάλεξε κατηγορία και μάρκα – ή γράψε κατευθείαν τον κωδικό για να δεις σε ποια εργοστάσια υπάρχει.</div>'; $("notes").innerHTML=""; return; }
+  if(!b){ var q0 = cq(); out.innerHTML = hpTips() + (q0 && S.src==="in" && !isTextQuery(q0)) ? reverseHtml(q0) : ''; $("notes").innerHTML=""; return; }
   var tabs = activeTables();
   if(!tabs.length && S.src==="led"){ out.innerHTML = ledGuideOnly(b); $("notes").innerHTML=""; return; }
   if(!tabs.length){ out.innerHTML = '<div class="empty">Δεν υπάρχει ακόμα βλαβολόγιο για '+esc(b.n)+' σε αυτή την κατηγορία.</div>'; $("notes").innerHTML=""; return; }
@@ -861,7 +871,7 @@ function renderMine(){
   var el = $("pmine"); if(!el) return;
   var k = mkey(S.model), b = brandObj(), mine = meas.filter(function(m){ return k && m.m===k && (!S.focus || m.part===S.part); });
   if(S.focus){ el.innerHTML = mine.length ? '<div class="small" style="margin-top:8px"><b>📒 Οι μετρήσεις μου:</b></div>'+mine.map(function(m){ return '<div class="mm"><span>'+esc(m.v)+' <span class="small">· '+esc(m.d)+'</span></span><button class="x" data-mdel="'+m.id+'">✕</button></div>'; }).join("") : ""; return; }
-  el.innerHTML = (k ? (mine.length ? '<div class="small"><b>📒 Οι μετρήσεις μου για '+esc(k)+':</b></div>'+mine.map(function(m){ var p=partById(m.part); return '<div class="mm"><span>'+(p?p.icon+' ':'')+esc(m.v)+' <span class="small">· '+esc(m.d)+'</span></span><button class="x" data-mdel="'+m.id+'">✕</button></div>'; }).join("") : '<div class="small">Δεν έχεις αποθηκεύσει ακόμα μετρήσεις για '+esc(k)+'. Όταν μετρήσεις ένα καλό εξάρτημα, γράψε την τιμή παρακάτω για να την έχεις την επόμενη φορά.</div>') : '<div class="small">Γράψε το μοντέλο από το ταμπελάκι για να δεις/κρατήσεις τις δικές σου μετρήσεις.</div>');
+  el.innerHTML = (k ? (mine.length ? '<div class="small"><b>📒 Οι μετρήσεις μου για '+esc(k)+':</b></div>'+mine.map(function(m){ var p=partById(m.part); return '<div class="mm"><span>'+(p?p.icon+' ':'')+esc(m.v)+' <span class="small">· '+esc(m.d)+'</span></span><button class="x" data-mdel="'+m.id+'">✕</button></div>'; }).join("") : '<div class="small">Δεν έχεις αποθηκεύσει ακόμα μετρήσεις για '+esc(k)+'. Όταν μετρήσεις ένα καλό εξάρτημα, γράψε την τιμή παρακάτω για να την έχεις την επόμενη φορά.</div>') : '');
   var info = $("pplat"); if(!info) return;
   var pl = partPlats();
   info.innerHTML = !b ? 'Χωρίς μάρκα βλέπεις γενικές οδηγίες. <button class="pgob" data-gobrand>🏷️ Διάλεξε μάρκα</button> για τιμές από τα manuals της.' :
@@ -1434,12 +1444,12 @@ function renderParts(){
   var h = "";
   if(S.pmode==="tools"){
     var tl = PARTS.filter(isTool).sort(function(a,b){ return TOOL_IDS.indexOf(a.id)-TOOL_IDS.indexOf(b.id); });
-    if(!cp0) h += '<div class="thead"><div class="tkick">Για τεχνικούς σέρβις</div><div class="ttitle">Εργαλεία & υπολογισμοί</div><div class="tsub">Από τα επίσημα manuals – σωστά νούμερα, όχι στο περίπου.</div></div><div class="tgrid" id="toolsgrp">'+tl.map(function(p){ var nm = String(p.name), m = nm.match(/^(.*?)(?:\s*[(–-]\s*(.*?)\)?)?$/), t1 = (TOOL_SUB[p.id]||[])[0] || (m?m[1]:nm), t2 = (TOOL_SUB[p.id]||[])[1] || (m&&m[2]?m[2]:'');
+    if(!cp0) h += '<div class="kbh">🧰 Εργαλεία</div><div class="tgrid" id="toolsgrp">'+tl.map(function(p){ var nm = String(p.name), m = nm.match(/^(.*?)(?:\s*[(–-]\s*(.*?)\)?)?$/), t1 = (TOOL_SUB[p.id]||[])[0] || (m?m[1]:nm), t2 = (TOOL_SUB[p.id]||[])[1] || (m&&m[2]?m[2]:'');
       return '<button class="ttile" data-pc="'+p.id+'"><span class="tico">'+(mini(p.id)||p.icon)+'</span><span class="tt1">'+esc(t1)+'</span>'+(t2?'<span class="tt2">'+esc(t2)+'</span>':'')+'</button>'; }).join("")+'</div>';
     else h += '<div class="pchips trow" id="toolsgrp">'+tl.map(function(p){ var sn = (TOOL_SUB[p.id]||[])[0] || String(p.name).split(/[:(–]/)[0].trim();
       return '<button class="pc'+(S.part===p.id?' on':'')+'" data-pc="'+p.id+'" title="'+esc(p.name)+'">'+(mini(p.id,'pcm')||p.icon)+' '+esc(sn)+'</button>'; }).join("")+'</div>';
   } else {
-  h += '<div class="kbh">📚 Τράπεζα γνώσεων</div><div class="small" style="margin:-4px 2px 10px">Οδηγοί πολυμέτρου, μετρήσεις εξαρτημάτων, πιέσεις. Για να ελέγξεις μια βλάβη, ξεκίνα από τον κωδικό – θα σε φέρει εδώ μόνο με ό,τι χρειάζεσαι.</div><div class="pbox"><label class="lbl">Μοντέλο κλιματιστικού (ταμπελάκι)</label>'+
+  h += '<div class="kbh">📚 Τράπεζα γνώσεων</div><div class="small" style="margin:-4px 2px 10px">Μετρήσεις εξαρτημάτων με πολύμετρο.</div><div class="pbox"><label class="lbl">Μοντέλο κλιματιστικού (ταμπελάκι)</label>'+
     '<input id="pmodel" placeholder="π.χ. GWH12AGB-K6DNA1A" autocapitalize="characters" spellcheck="false" value="'+esc(S.model||"")+'">'+
     '<div class="small pinfo" id="pplat"></div><div id="pmodelinfo"></div><div id="pmine"></div></div>';
     h += mmGuide(false);

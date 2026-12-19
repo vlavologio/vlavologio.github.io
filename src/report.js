@@ -2,7 +2,7 @@
 // Προσυμπληρώνει μονάδα, βλάβη, ευρήματα και τεχνικό· ο χρήστης γράφει μόνο τα στοιχεία πελάτη.
 // Το συνοδευτικό κείμενο το προτείνει η εφαρμογή και ξαναγράφεται μόνο του μέχρι να το αλλάξεις με το χέρι.
 var TR = null;
-function trButton(key, code, plat){ return '<button class="mini trepbtn" data-trep="'+esc(key)+'|'+esc(plat||"")+'|'+esc(code)+'">'+(typeof mini==="function"?mini('book','epic'):'📄 ')+'<span>Τεχνική έκθεση για τον πελάτη</span></button>'; }
+function trButton(key, code, plat){ return '<button class="mini trepbtn" data-trep="'+esc(key)+'|'+esc(plat||"")+'|'+esc(code)+'">'+(typeof mini==="function"?mini('book','epic'):'📄 ')+'<span>Έκθεση πελάτη</span></button>'; }
 function trFind(key, code){ var t = T[key]; if(!t) return null; for(var i=0;i<t.codes.length;i++) if(t.codes[i][0].indexOf(code)>=0) return {tbl:t, c:t.codes[i]}; return null; }
 // «Καλωδίωση, πλακέτες» → [Καλωδίωση, Πλακέτα εσωτερικής, Πλακέτα εξωτερικής]
 function trSteps(st){

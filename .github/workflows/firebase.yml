@@ -1,0 +1,40 @@
+name: Δημοσίευση στο Firebase Hosting
+# Μένει ανενεργό μέχρι να μπει η μεταβλητή FIREBASE_PROJECT_ID και το secret FIREBASE_SERVICE_ACCOUNT
+# (Settings → Secrets and variables → Actions). Μέχρι τότε κάθε run απλώς παραλείπεται.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+concurrency:
+  group: firebase-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # Κάθε PR παίρνει δική του δοκιμαστική διεύθυνση (λήγει σε 7 μέρες). Οι χρήστες δεν τη βλέπουν.
+  preview:
+    if: github.event_name == 'pull_request' && vars.FIREBASE_PROJECT_ID != '' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
+          expires: 7d
+  # Το push στο main ανεβαίνει στην κανονική διεύθυνση (live).
+  live:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.FIREBASE_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
+          channelId: live

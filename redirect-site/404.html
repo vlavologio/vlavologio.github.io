@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>CheckAir – νέα διεύθυνση</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#1E3A6E;color:#14213d;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.c{background:#fff;border-radius:16px;max-width:440px;width:100%;padding:20px 18px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+h1{font-size:20px;margin:0 0 8px}
+p{margin:8px 0}
+.u{word-break:break-all;font-weight:600;color:#1E3A6E}
+button,a.b{display:block;width:100%;margin:10px 0 0;padding:13px 12px;border:0;border-radius:10px;font:inherit;font-weight:600;text-align:center;text-decoration:none;cursor:pointer}
+.p{background:#1E3A6E;color:#fff}
+.s{background:#e8edf6;color:#1E3A6E}
+.small{font-size:13px;color:#555}
+.ok{color:#17703a;font-weight:600}
+.err{color:#a3261b;font-weight:600}
+[hidden]{display:none!important}
+@media (prefers-color-scheme:dark){.c{background:#17213a;color:#e9eef8}.p{background:#3F8BE0;color:#06192C}.u{color:#9cc0ff}.s{background:#25345a;color:#e9eef8}.small{color:#b8c2d6}.ok{color:#6fdc98}.err{color:#ff8a80}}
+</style>
+</head>
+<body>
+<div class="c">
+  <h1>Το CheckAir μετακόμισε 🏠</h1>
+  <p>Η νέα διεύθυνση είναι: <span class="u" id="nu"></span></p>
+  <div id="go">
+    <p>Σε μεταφέρουμε…</p>
+    <a class="b p" id="golink" href="#">Άνοιγμα της νέας διεύθυνσης</a>
+  </div>
+  <div id="mig" hidden>
+    <p>Σε αυτή τη συσκευή έχεις αποθηκευμένα στοιχεία (<span id="what"></span>). Πάρ' τα μαζί σου στη νέα διεύθυνση με ένα πάτημα:</p>
+    <button class="p" id="move">📦 Μεταφορά στοιχείων και άνοιγμα</button>
+    <p class="small" id="st"></p>
+    <div id="fb" hidden>
+      <p class="small">Αν η μεταφορά δεν ολοκληρώνεται, κατέβασε αντίγραφο και άνοιξέ το από τη νέα διεύθυνση: <b>Πελάτες → Αντίγραφο ασφαλείας → Επαναφορά</b>.</p>
+      <button class="s" id="dl">⬇️ Κατέβασε αντίγραφο</button>
+    </div>
+    <button class="s" id="skip">Συνέχεια χωρίς μεταφορά</button>
+  </div>
+  <div id="done" hidden>
+    <p class="ok">✅ Τα στοιχεία σου μεταφέρθηκαν.</p>
+    <a class="b p" id="golink2" href="#">Συνέχεια στο CheckAir</a>
+  </div>
+  <p class="small">Αν έχεις το CheckAir στην αρχική οθόνη: άνοιξε τη νέα διεύθυνση, πρόσθεσέ την ξανά στην αρχική οθόνη και σβήσε το παλιό εικονίδιο.</p>
+</div>
+<script>
+(function(){
+  // ΑΛΛΑΞΕ ΜΟΝΟ ΑΥΤΗ ΤΗ ΓΡΑΜΜΗ: η νέα διεύθυνση, με / στο τέλος.
+  var NEW = "https://ΣΥΜΠΛΗΡΩΣΕ/";
+
+  var NEW_ORIGIN = new URL(NEW).origin;
+  var target = NEW.replace(/\/$/, "") + location.pathname.replace(/index\.html$/, "") + location.search + location.hash;
+  var $ = function(id){ return document.getElementById(id); };
+  $("nu").textContent = NEW.replace(/^https:\/\//, "").replace(/\/$/, "");
+  $("golink").href = $("golink2").href = target;
+
+  function ls(){ var o = {}; try{ for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(/^vl_/.test(k)) o[k] = localStorage.getItem(k); } }catch(x){} return o; }
+  function photos(){
+    return new Promise(function(res){
+      try{
+        if(!window.indexedDB) return res([]);
+        var r = indexedDB.open("vlphotos");
+        r.onupgradeneeded = function(){ try{ r.transaction.abort(); }catch(x){} res([]); };
+        r.onerror = function(){ res([]); };
+        r.onsuccess = function(){
+          var db = r.result, out = [];
+          if(!db.objectStoreNames.contains("p")){ db.close(); return res([]); }
+          var q = db.transaction("p").objectStore("p").openCursor();
+          q.onsuccess = function(){ var c = q.result; if(c){ out.push(c.value); c.continue(); } else { db.close(); res(out); } };
+          q.onerror = function(){ db.close(); res(out); };
+        };
+      }catch(x){ res([]); }
+    });
+  }
+  function filled(v){ return v && !/^\s*(\[\s*\]|\{\s*\}|null|""|0|false)\s*$/.test(v); }
+  var L = ls(), parts = [];
+  function cnt(k){ try{ var v = JSON.parse(L[k] || "null"); return Array.isArray(v) ? v.length : (v && typeof v === "object" ? Object.keys(v).length : 0); }catch(x){ return 0; } }
+  if(cnt("vl_hist")) parts.push(cnt("vl_hist") + " επισκέψεις/πελάτες");
+  if(cnt("vl_jobs") || cnt("vl_appt")) parts.push("ραντεβού");
+  if(cnt("vl_notes")) parts.push("σημειώσεις");
+  if(filled(L.vl_tech)) parts.push("τα στοιχεία σου");
+  ["vl_meas","vl_mymap","vl_serlearn","vl_plist"].forEach(function(k){ if(filled(L[k]) && parts.indexOf("ρυθμίσεις") < 0) parts.push("ρυθμίσεις"); });
+  var moved = !!L.vl_moved;
+
+  photos().then(function(ph){
+    if(ph.length) parts.push(ph.length + " φωτογραφίες");
+    if(!parts.length || moved){ location.replace(target); return; }
+    $("go").hidden = true; $("mig").hidden = false; $("what").textContent = parts.join(", ");
+    var payload = {t: "vlmig", ls: L, photos: ph}, win = null, timer = null, sent = false;
+
+    window.addEventListener("message", function(e){
+      if(e.origin !== NEW_ORIGIN || !e.data) return;
+      if(e.data.t === "vlmig-ready" && win && !sent){ sent = true; $("st").textContent = "Μεταφορά…"; try{ win.postMessage(payload, NEW_ORIGIN); }catch(x){ $("st").innerHTML = '<span class="err">Δεν έγινε η μεταφορά.</span>'; $("fb").hidden = false; } }
+      if(e.data.t === "vlmig-ok"){
+        clearTimeout(timer);
+        try{ localStorage.setItem("vl_moved", String(Date.now())); }catch(x){}
+        $("mig").hidden = true; $("done").hidden = false;
+      }
+    });
+    $("move").onclick = function(){
+      sent = false; $("st").textContent = "Άνοιγμα της νέας διεύθυνσης…";
+      win = window.open(NEW + "#mig=1", "_blank");
+      clearTimeout(timer);
+      timer = setTimeout(function(){ $("st").textContent = ""; $("fb").hidden = false; }, win ? 20000 : 0);
+    };
+    $("dl").onclick = function(){
+      var o = {app: "vlavologio", v: 3, ts: Date.now(), hist: JSON.parse(L.vl_hist || "[]"), serLearn: JSON.parse(L.vl_serlearn || "{}"), myMap: JSON.parse(L.vl_mymap || "[]"), ls: L, photos: ph};
+      var b = new Blob([JSON.stringify(o)], {type: "application/json"}), a = document.createElement("a");
+      a.href = URL.createObjectURL(b); a.download = "vlavologio-antigrafo-" + new Date().toISOString().slice(0, 10) + ".json";
+      document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); }, 500);
+    };
+    $("skip").onclick = function(){ location.href = target; };
+  });
+})();
+</script>
+</body>
+</html>

@@ -15,16 +15,18 @@ function plateParse(raw){
   var flat = " "+lines.filter(function(l){ var bad = BAD.test(l); if(/IMPORT|MANUFACTUR|ADDRESS/.test(l)) after = 3; else if(after > 0) after--; return (!bad && !(after > 0 && !/^[^A-Z]*[A-Z]+[^A-Z]*$/.test(l))) || (!bad && /^[^A-Z]*[A-Z]+[^A-Z]*$/.test(l)); }).join(" ").replace(/[^A-Z0-9]+/g," ")+" ";
   var flatAll = " "+T.replace(/[^A-Z0-9]+/g," ")+" ";
   BRANDS.forEach(function(b){ if(b.n==="Άλλη μάρκα…") return; var keys = [b.n].concat((typeof ALIAS!=="undefined" && ALIAS[b.n]) ? ALIAS[b.n].filter(function(a){ return /^[a-z0-9 ]+$/i.test(a); }) : []);
-    keys.forEach(function(k){ var K = " "+String(k).toUpperCase().replace(/[^A-Z0-9]+/g," ").trim()+" "; var ix = K.length>4 ? flat.indexOf(K) : -1; if(ix<0 && K.length>6) ix = flat.indexOf(K.replace(/ $/,"")); if(ix>=0 && R.brands.indexOf(b.n)<0){ R.brands.push(b.n); R.bpos = R.bpos||{}; R.bpos[b.n] = ix; } }); });
+    keys.forEach(function(k){ var K = " "+String(k).toUpperCase().replace(/[^A-Z0-9]+/g," ").trim()+" "; var ix = K.length>4 ? flat.indexOf(K) : -1; if(ix<0 && K.length>6){ var k2 = K.replace(/ $/,""), j2 = flat.indexOf(k2); if(j2>=0){ var tail = (flat.slice(j2+k2.length).match(/^[A-Z]*/)||[""])[0]; if(tail.length <= 2) ix = j2; } } if(ix>=0 && R.brands.indexOf(b.n)<0){ R.brands.push(b.n); R.bpos = R.bpos||{}; R.bpos[b.n] = ix; } }); });
   if(!R.brands.length) BRANDS.forEach(function(b){ var K = " "+String(b.n).toUpperCase().replace(/[^A-Z0-9]+/g," ").trim()+" "; if(K.length>4 && flatAll.indexOf(K)>=0 && b.n!=="Άλλη μάρκα…") R.brands.push(b.n); });
   if(R.bpos) R.brands.sort(function(a,b){ return R.bpos[a]-R.bpos[b]; });
   // υποψήφια μοντέλα: πρώτα ό,τι γράφει δίπλα/κάτω από «MODEL», μετά κάθε «κωδικός» με γράμματα+αριθμούς
-  var cands = [];
+  var cands = [], GEN = /^(SPLIT|AIR|CONDITIONER|CONDITIONING|INDOOR|OUTDOOR|UNIT|INVERTER|HEAT|PUMP|MODEL|COOLING|HEATING|CAPACITY|TYPE|NAME|NUMBER|SERIAL|POWER|SUPPLY|RATED|WORKING|CONDITION)$/;
+  var mtok = function(str){ var r = null; (str.match(/[A-Z0-9][A-Z0-9\-\/\.]{2,}/g)||[]).some(function(t){ t = t.replace(/[\.\-\/]+$/,""); if(t.length >= 4 && /\d/.test(t) && /[A-Z]/.test(t) && !GEN.test(t) && !/^(\d+(BTU|KW|W|V|A|HZ|KG|DB)|R\d+A?)$/.test(t)){ r = t; return true; } return false; }); return r; };
   lines.forEach(function(l, i){
-    var m = l.match(/MOD[EF]L\b[^A-Z0-9]*(?:NO\.?|NAME)?[^A-Z0-9]*([A-Z0-9][A-Z0-9\-\/\.]{3,})/);
-    if(m) cands.push(m[1]); else if(/^MOD[EF]L\b/.test(l) && lines[i+1]){ var n = lines[i+1].match(/([A-Z0-9][A-Z0-9\-\/\.]{3,})/); if(n) cands.push(n[1]); }
+    if(!/MOD[EF]L\b/.test(l)) return;
+    var same = mtok(l.replace(/^.*?MOD[EF]L\b[^A-Z0-9]*(?:NO\.?|NAME)?/, "")); if(same){ cands.push(same); return; }
+    for(var k=1; k<=3 && lines[i+k]; k++){ var n = mtok(lines[i+k]); if(n){ cands.push(n); return; } }
   });
-  (T.match(/\b[A-Z]{1,6}[-\/]?[A-Z0-9]{2,}[A-Z0-9\-\/]*\b/g)||[]).forEach(function(t){ if(/\d/.test(t) && !/^(R32|R410A|R22|R290|IPX\d|EN\d+|MPA|KWH|BTU|PRC|LOT\d+|CE)$/.test(t) && cands.indexOf(t)<0) cands.push(t); });
+  (T.match(/\b[A-Z]{1,6}[-\/]?[A-Z0-9]{2,}[A-Z0-9\-\/]*\b/g)||[]).forEach(function(t){ if(/\d/.test(t) && !GEN.test(t) && !/^(R32|R410A|R22|R290|IPX\d|EN\d+|MPA|KWH|BTU|PRC|LOT\d+|CE)$/.test(t) && !/^\d+(BTU|BT|KW|W|V|A|HZ|KG|DB|M3|MM)/.test(t) && cands.indexOf(t)<0) cands.push(t); });
   cands = cands.map(function(c){ return c.replace(/[\.\-\/]+$/,""); });
   R.modelRaw = cands[0]||"";
   var bObjs = R.brands.length ? R.brands.map(function(n){ return BRANDS.filter(function(b){ return b.n===n; })[0]; }).filter(Boolean) : BRANDS;
@@ -52,6 +54,17 @@ function plateParse(raw){
     if(cs.length){ var L = cs[0].length, same = cs.filter(function(v){ return v.length===L; });
       // ψήφος ανά χαρακτήρα ανάμεσα στις αναγνώσεις· σε ισοπαλία προτιμάμε ψηφίο (B/8, O/0, I/1, S/5)
       R.ser = cs[0].split("").map(function(ch, i){ var c = {}; same.forEach(function(v){ c[v[i]] = (c[v[i]]||0) + 1; }); return Object.keys(c).sort(function(x,y){ return (c[y]-c[x]) || (/\d/.test(y)-/\d/.test(x)); })[0]; }).join(""); } }
+  // ισχύς, τροφοδοσία, εσωτερική/εξωτερική
+  var bt = T.match(/(\d{4,6})\s*B\s?T/); if(bt && +bt[1] >= 5000 && +bt[1] <= 200000) R.btu = bt[1];
+  var kw = T.match(/(?:COOLING|CAPACITY|ΨΥΞΗ)[^\n]{0,40}?(\d{1,2}[\.,]\d{1,2})\s*K\s?W\b/) || T.match(/(\d{1,2}[\.,]\d{1,2})\s*K\s?W\b/); if(kw) R.kw = kw[1].replace(",", ".");
+  var pv = T.match(/\b(220|230|240|380|400|415)\s*(?:[-–\/]\s*(?:220|230|240|380|400|415))?\s*V\b[^\n]{0,12}/);
+  if(pv){ var tri = /^(380|400|415)$/.test(pv[1]) || /\b3\s*(N|PH|~)|3N~|3PH/.test(pv[0]); R.pwr = pv[0].replace(/(\d{3})Y\b/g,"$1V").replace(/\s+/g," ").replace(/[^A-Z0-9~]+$/,"").replace(/HZ$/,"Hz"); R.phase = tri ? 3 : 1; }
+  var head = lines.slice(0, 6).join(" ");
+  if(/INDOOR\s*UNIT|INDOOR UNIT|\bIDU\b/.test(head) || (/INDOOR\s*UNIT/.test(T) && !/OUTDOOR\s*UNIT/.test(T))) R.indoor = true;
+  else if(/OUTDOOR\s*UNIT|\bODU\b/.test(head)) R.outdoor = true;
+  // σειριακός μόνο με ψηφία, σε δική του γραμμή (π.χ. κάτω από το λογότυπο)
+  if(!R.ser){ var dg = lines.filter(function(l){ return /^[^A-Z0-9]*\d{9,20}[^A-Z0-9]*$/.test(l); }).map(function(l){ return l.replace(/\D/g,""); }).filter(function(v){ return !/^(69|21|23|22|00)\d{8}$/.test(v); });
+    if(dg.length) R.ser = dg[dg.length-1]; }
   return R;
 }
 function ocrOpt(o){ var b = location.href.replace(/[#?].*$/,"").replace(/[^\/]*$/,""); o = o || {}; o.workerPath = b+"ocr/worker.min.js"; o.corePath = b+"ocr/core"; o.langPath = b+"ocr/lang"; o.workerBlobURL = false; return o; }
@@ -134,6 +147,8 @@ function plateVerify(P, texts, serFromCode){
   var Ps = texts.filter(function(t){ return String(t||"").trim().length > 3; }).map(plateParse), n = function(v){ return String(v||"").replace(/[^A-Z0-9.]/gi,"").toUpperCase(); };
   var agree = function(f, v){ return v ? Ps.filter(function(p){ return n(p[f]) === n(v); }).length : 0; };
   // κάθε πεδίο παίρνει την τιμή που βγάζουν οι περισσότερες αναγνώσεις (ο σειριακός από barcode έχει πάντα προτεραιότητα)
+  ["btu","kw","pwr"].forEach(function(f){ if(!P[f]) Ps.some(function(p){ if(p[f]){ P[f] = p[f]; if(f==="pwr") P.phase = p.phase; return true; } return false; }); });
+  if(!P.indoor && !P.outdoor) Ps.some(function(p){ if(p.indoor || p.outdoor){ P.indoor = p.indoor; P.outdoor = p.outdoor; return true; } return false; });
   ["ref","chg","date"].concat(serFromCode ? [] : ["ser"]).forEach(function(f){ var best = P[f], bc = agree(f, P[f]);
     Ps.forEach(function(p){ var c = agree(f, p[f]); if(p[f] && c > bc && c >= 2){ best = p[f]; bc = c; } }); P[f] = best; });
   var ok = {}, y = new Date().getFullYear();
@@ -173,7 +188,7 @@ function platePhoto(file){
   plProgStart(url); scanMsg("🏷️ Βρίσκω την ταμπέλα στη φωτογραφία…");
   img.onload = function(){
     var IW = img.naturalWidth || img.width, IH = img.naturalHeight || img.height, codes = [], worker = null, txt = [];
-    var done = function(){ try{ if(worker) worker.terminate(); }catch(x){} URL.revokeObjectURL(url); var text = txt.join("\n"), P = plateParse(text), bs = ocrSerOf(codes); P.ser = bs || P.ser || ""; P.codes = codes; P.ok = plateVerify(P, txt, !!bs); plateShow(P, text); };
+    var done = function(){ try{ if(worker) worker.terminate(); }catch(x){} URL.revokeObjectURL(url); var text = txt.join("\n"), P = plateParse(text); window.__plraw = text; var _p = P, bs = ocrSerOf(codes); P.ser = bs || P.ser || ""; P.codes = codes; P.ok = plateVerify(P, txt, !!bs); window.__plP = JSON.stringify(P); plateShow(P, text); };
     zxLoad().catch(function(){}).then(function(){ try{ codes = ocrBarcodes(img); }catch(x){} }).then(ocrLoad).then(function(){
       return Tesseract.createWorker("eng", 1, ocrOpt({}));
     }).then(function(w){
@@ -253,16 +268,21 @@ function plateShow(P, raw){
   rows.push(["Μάρκα", esc(P.hit ? P.hit.b : (P.brands.join(", ") || "– δεν βρέθηκε –"))+(P.hit||P.brands.length ? mark("brand") : "")]);
   rows.push(["Μοντέλο", esc(P.model||"– δεν βρέθηκε –")+(P.modelRaw && P.model && P.modelRaw.replace(/\s/g,"")!==P.model ? '  <span class="small">(διάβασα «'+esc(P.modelRaw)+'», το διόρθωσα)</span>' : "")+(P.model ? (ok.model ? ' <span class="plok" title="Διαβάστηκε ίδιο δύο φορές και υπάρχει στη βάση μοντέλων">✓</span>' : (P.hit ? ' <span class="plwarn">⚠ διαβάστηκε μία φορά – έλεγξέ το</span>' : ' <span class="plwarn">⚠ δεν είναι στη βάση – έλεγξέ το</span>')) : "")]);
   if(P.hit) rows.push(["Εργοστάσιο", esc(PLAT[P.hit.o]?PLAT[P.hit.o].name:P.hit.o)]);
-  rows.push(["Ψυκτικό"+mark("ref"), inp("ref", P.ref, "π.χ. R32")]);
-  rows.push(["Φορτίο (kg)"+mark("chg"), inp("chg", P.chg, "π.χ. 0.85")]);
+  if(P.indoor) rows.push(["Μονάδα", "Εσωτερική"]); else if(P.outdoor) rows.push(["Μονάδα", "Εξωτερική"]);
+  if(P.btu || P.kw) rows.push(["Ισχύς", esc(P.btu ? (+P.btu).toLocaleString("el-GR")+" BTU/h ≈ "+(P.btu/3412).toFixed(1).replace(".", ",")+" kW" : P.kw.replace(".", ",")+" kW ≈ "+Math.round(P.kw*3412/1000)*1000+" BTU/h")]);
+  if(P.pwr) rows.push(["Τροφοδοσία", esc(P.pwr)+' <span class="small">· '+(P.phase===3?'τριφασικό':'μονοφασικό')+'</span>']);
+  var noRef = P.indoor && !P.ref && !P.chg;
+  if(noRef) rows.push(["Ψυκτικό / φορτίο", '<span class="small" style="font-weight:400">Γράφεται στην ταμπέλα της εξωτερικής</span>']);
+  else { rows.push(["Ψυκτικό"+mark("ref"), inp("ref", P.ref, "π.χ. R32")]);
+    rows.push(["Φορτίο (kg)"+mark("chg"), inp("chg", P.chg, "π.χ. 0.85")]); }
   rows.push(["Κατασκευή"+mark("date"), inp("date", P.date, "π.χ. 2025.03")]);
   rows.push(["Σειριακός"+mark("ser"), inp("ser", P.ser, "όπως στην ταμπέλα")]);
   var h = '<div class="plres">'+rows.map(function(r){ return '<div><span class="small">'+r[0]+'</span><b>'+r[1]+'</b></div>'; }).join("")+'</div>';
-  var nbad = ["ref","chg","date","ser"].filter(function(k){ return !ok[k]; }).length + (P.model && !ok.model ? 1 : 0);
+  var nbad = (noRef ? ["date","ser"] : ["ref","chg","date","ser"]).filter(function(k){ return !ok[k]; }).length + (P.model && !ok.model ? 1 : 0);
   if(nbad >= 3) h += '<div class="plnote">📸 Η φωτογραφία δεν ήταν αρκετά καθαρή. Για αποτέλεσμα με ✓ παντού: πλησίασε ώστε η ταμπέλα να γεμίζει την οθόνη, κράτα το κινητό ίσια και πάτα «🔁 Νέα φωτογραφία».</div>';
   else if(nbad) h += '<div class="plnote">⚠ Τα κίτρινα πεδία δεν τα επιβεβαίωσα με δεύτερη ανάγνωση. Κοίταξέ τα με την ταμπέλα και διόρθωσέ τα εδώ πριν συνεχίσεις.</div>';
   if(P.hit) h += '<div class="small">'+esc(P.hit.w)+'</div>';
-  if(!P.model || !P.ref) h += '<div class="small" style="margin:6px 0">💡 Λείπουν στοιχεία; Πλησίασε ώστε η ταμπέλα να γεμίζει τη φωτογραφία, ίσια και χωρίς αντανάκλαση, και πάτα «🔁 Νέα φωτογραφία».</div>';
+  if(!P.model || (!P.ref && !noRef)) h += '<div class="small" style="margin:6px 0">💡 Λείπουν στοιχεία; Πλησίασε ώστε η ταμπέλα να γεμίζει τη φωτογραφία, ίσια και χωρίς αντανάκλαση, και πάτα «🔁 Νέα φωτογραφία».</div>';
   var bn = P.hit ? P.hit.b : (P.brands[0]||"");
   if(bn) h += '<button class="mini prim plgo" data-qb="'+esc(bn)+'" data-qm="'+esc(P.model||"")+'" data-qo="'+esc(P.hit?P.hit.o:"")+'" data-qr="'+esc(P.ref||"")+'" data-qc="'+esc(P.chg||"")+'">'+(nbad?'✅ Τα έλεγξα – συνέχεια με ':'✅ Σωστά – συνέχεια με ')+esc(bn)+'</button>';
   h += '<button class="mini plhist" data-plhist="1" data-pb="'+esc(bn)+'" data-pm="'+esc(P.model||"")+'" data-po="'+esc(P.hit?P.hit.o:"")+'" data-pr="'+esc(P.ref||"")+'" data-pc2="'+esc(P.chg||"")+'" data-ps="'+esc(P.ser||"")+'" data-pd="'+esc(P.date||"")+'">📒 Νέα επίσκεψη πελάτη με αυτά (και F‑gas)</button>';

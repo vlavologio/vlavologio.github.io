@@ -549,7 +549,7 @@ function renderOem(){
     (NOOFF.indexOf(b.n)>=0 ? '<div class="pver" style="border-color:var(--acc)">🔎 <b>Η '+esc(b.n)+' δεν έχει δημοσιευμένο επίσημο βλαβολόγιο.</b> Κάθε μοντέλο είναι φτιαγμένο από κάποιο από τα μεγάλα εργοστάσια – βρες ποιο (μοντέλο, τηλεχειριστήριο, συμπιεστής ή πλακέτα παρακάτω) και θα δεις τον επίσημο πίνακα εκείνου του εργοστασίου. Όταν το βρεις, πάτα «Αποθήκευση» – και στείλε το μας για να το έχουν όλοι.</div>' : '')+
     '<label class="lbl step"><b>3</b> Μοντέλο (από το ταμπελάκι)</label>'+
     '<div class="row2"><input id="model" placeholder="μοντέλο εξωτερικής ή εσωτερικής – π.χ. V5MFO32-60" autocapitalize="characters" spellcheck="false"><button id="saveMap" class="mini">Αποθήκευση</button></div>'+
-    '<label class="platecta sm"><span class="pcic">📷</span><span><b>Φωτογραφία ταμπέλας</b><small>Διαβάζω το μοντέλο και βρίσκω το εργοστάσιο</small></span><input type="file" accept="image/*" capture="environment" class="plin" hidden></label>'+
+    '<div class="platerow"><label class="platecta sm"><span class="pcic">📷</span><span><b>Φωτογραφία ταμπέλας</b><small>Διαβάζω το μοντέλο και βρίσκω το εργοστάσιο</small></span><input type="file" accept="image/*" capture="environment" class="plin" hidden></label><label class="plategal" aria-label="Φωτογραφία ταμπέλας από τη συλλογή"><span>🖼️</span><small>Συλλογή</small><input type="file" accept="image/*" class="plin" hidden></label></div>'+
     '<div id="mapMsg" class="small"></div>'+
     '<label class="lbl">Εργοστάσιο παραγωγής</label>'+
     '<div class="chips">'+(cs.length>1?'<button class="chip'+(S.oem==="__all"?' on':'')+'" data-o="__all">Σύγκριση όλων</button>':'')+

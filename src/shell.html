@@ -649,8 +649,8 @@ html.field .srcbox button i .ic{width:24px;height:24px}
 
 /* ===== v103 – «Θερμοστάτης»: ψύξη ↔ θέρμανση ===== */
 :root{--bg:#0B1521;--bg2:#08111B;--card:#12202F;--card2:#182A3C;--card3:#1F3449;--line:#24394E;--line2:#31495F;--text:#EEF4F9;--text2:#C7D4DF;--muted:#8EA3B5;--acc:#38C6F4;--acc2:#1FAEDF;--accbg:rgba(56,198,244,.13);--acctx:#CFF2FD;--onacc:#04202B;--hot:#FFB23F;--hotbg:rgba(255,178,63,.14);--lo:#38C6F4;--mid:#9AA8FF;--hi:#FFB23F;--r:18px;--sh:0 1px 0 rgba(0,0,0,.25),0 10px 24px -14px rgba(0,0,0,.6)}
-:root[data-theme=light]{--bg:#EEF3F8;--bg2:#E6EDF4;--card:#FFFFFF;--card2:#F3F7FB;--card3:#E8EFF6;--line:#D8E2EB;--line2:#C2D0DC;--text:#0D1B2A;--text2:#2A3E52;--muted:#5E7183;--acc:#0B7DC1;--acc2:#086AA5;--accbg:rgba(11,125,193,.09);--acctx:#08507C;--onacc:#FFFFFF;--hot:#E07B00;--hotbg:rgba(224,123,0,.1);--lo:#0B7DC1;--mid:#6A6FE0;--hi:#E07B00;--sh:0 1px 0 rgba(13,27,42,.04),0 10px 24px -16px rgba(13,27,42,.35)}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#EEF3F8;--bg2:#E6EDF4;--card:#FFFFFF;--card2:#F3F7FB;--card3:#E8EFF6;--line:#D8E2EB;--line2:#C2D0DC;--text:#0D1B2A;--text2:#2A3E52;--muted:#5E7183;--acc:#0B7DC1;--acc2:#086AA5;--accbg:rgba(11,125,193,.09);--acctx:#08507C;--onacc:#FFFFFF;--hot:#E07B00;--hotbg:rgba(224,123,0,.1);--lo:#0B7DC1;--mid:#6A6FE0;--hi:#E07B00;--sh:0 1px 0 rgba(13,27,42,.04),0 10px 24px -16px rgba(13,27,42,.35)}}
+:root[data-theme=light]{--bg:#EEF3F8;--bg2:#E6EDF4;--card:#FFFFFF;--card2:#F3F7FB;--card3:#E8EFF6;--line:#D8E2EB;--line2:#C2D0DC;--text:#0D1B2A;--text2:#2A3E52;--muted:#526577;--acc:#0A6DAA;--acc2:#085C91;--accbg:rgba(10,109,170,.09);--acctx:#08507C;--onacc:#FFFFFF;--hot:#E07B00;--hotbg:rgba(224,123,0,.1);--lo:#0A6DAA;--mid:#6A6FE0;--hi:#E07B00;--sh:0 1px 0 rgba(13,27,42,.04),0 10px 24px -16px rgba(13,27,42,.35)}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#EEF3F8;--bg2:#E6EDF4;--card:#FFFFFF;--card2:#F3F7FB;--card3:#E8EFF6;--line:#D8E2EB;--line2:#C2D0DC;--text:#0D1B2A;--text2:#2A3E52;--muted:#526577;--acc:#0A6DAA;--acc2:#085C91;--accbg:rgba(10,109,170,.09);--acctx:#08507C;--onacc:#FFFFFF;--hot:#E07B00;--hotbg:rgba(224,123,0,.1);--lo:#0A6DAA;--mid:#6A6FE0;--hi:#E07B00;--sh:0 1px 0 rgba(13,27,42,.04),0 10px 24px -16px rgba(13,27,42,.35)}}
 body{font-family:"Commissioner",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:radial-gradient(900px 420px at 0% -120px,color-mix(in srgb,var(--lo) 16%,transparent),transparent 70%),radial-gradient(900px 420px at 100% -160px,color-mix(in srgb,var(--hi) 12%,transparent),transparent 70%),var(--bg)}
 h1{font-size:20px;font-weight:800;letter-spacing:-.3px}
 header::after{background:linear-gradient(90deg,var(--lo),var(--mid) 50%,var(--hi))}
@@ -1001,6 +1001,14 @@ html.kb body{padding-bottom:calc(76px + env(safe-area-inset-bottom) + var(--kb,0
 html.hov #histov{z-index:9996;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 html.hov #bnav{z-index:9997;background:var(--card);box-shadow:0 40px 0 12px var(--bg)}
 html.hov .agsavebar{bottom:-20px;padding-bottom:10px;border-radius:14px}
+/* Μικρές οθόνες: πιο χαμηλά κουμπιά «Με τι έχεις να κάνεις», για να φαίνεται νωρίτερα ο κωδικός και η απάντηση. */
+@media (max-width:360px){#catwrap .cat{flex-direction:row;justify-content:flex-start;text-align:left;padding:6px 8px;gap:8px;min-height:48px}#catwrap .cat span{width:30px;height:30px}#catwrap .cat span .ic{width:20px;height:20px}}
+/* Αντίθεση: η ετικέτα κατηγορίας στην κάρτα κωδικού (π.χ. «Επικοινωνία») πιο σκούρα στο ανοιχτό / πιο φωτεινή στο σκούρο θέμα. */
+.kind{color:color-mix(in srgb,var(--kc,var(--acc)) 55%,var(--text))}
+/* Μεγαλύτερα σημεία αφής (και με γάντια): τουλάχιστον 44px. */
+header .hbtn,header #theme{width:44px!important;height:44px!important}
+.discl a{display:inline-block;padding:12px 6px;margin:-6px 0}
+.pgrep,.discl summary,.foot summary{min-height:44px}
 html.kb.hov #bnav{display:none}
 html.kb.hov #histov{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 html.kb.hov .agsavebar{bottom:calc(-16px - env(safe-area-inset-bottom));padding-bottom:calc(10px + env(safe-area-inset-bottom));border-radius:0 0 14px 14px}

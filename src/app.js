@@ -291,6 +291,12 @@ function detectOem(b, model){
   return null;
 }
 
+// Στα μικρά κινητά, μόλις γράψεις κωδικό, η σελίδα ανεβαίνει ώστε το πεδίο να είναι ψηλά και η απάντηση να φαίνεται από κάτω.
+document.addEventListener("input", function(e){
+  var q = e.target; if(!q || q.id!=="q" || window.innerWidth>480 || q._vlsc) return; q._vlsc = 1;
+  q.addEventListener("blur", function(){ q._vlsc = 0; }, {once:true});
+  setTimeout(function(){ var r = q.getBoundingClientRect(), vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight; if(r.top > vh*0.35) window.scrollBy({top: r.top - 70, behavior: "smooth"}); }, 120);
+});
 // ===== state =====
 var S = {cat:"split", brand:null, oem:null, q:"", src:"in"};
 var LS = {

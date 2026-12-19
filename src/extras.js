@@ -85,9 +85,9 @@ document.addEventListener("click", function(e){ var b = e.target.closest("#mov .
 
 // ===================== Αντίγραφο ασφαλείας & συνεργάτες =====================
 function bakDays(){ var t = LS.get("vl_lastbak", 0); return t ? Math.floor((Date.now()-t)/864e5) : null; }
-function bakBuild(){ return pEvery().then(function(ph){ return {app:"vlavologio", v:3, ts:Date.now(), hist:HIST, serLearn:serLearn, myMap:LS.get("vl_mymap",[]), ls:vlAllLS(), photos:ph}; }); }
+function bakBuild(partner){ return pEvery().then(function(ph){ return {app:"vlavologio", v:3, ts:Date.now(), hist:HIST, serLearn:serLearn, myMap:LS.get("vl_mymap",[]), ls:vlAllLS(partner), photos:ph}; }); }
 function bakShare(partner){
-  return bakBuild().then(function(o){
+  return bakBuild(partner).then(function(o){
     var j = JSON.stringify(o), fn = (partner?"vlavologio-gia-synergati-":"vlavologio-antigrafo-")+new Date().toISOString().slice(0,10)+".json", blob = new Blob([j], {type:"application/json"});
     var done = function(){ if(!partner) LS.set("vl_lastbak", Date.now()); if(typeof repToast==="function") repToast(partner?"📤 Έτοιμο για αποστολή":"☁️ Το αντίγραφο έγινε"); };
     try{ var f = new File([blob], fn, {type:"application/json"}); if(navigator.canShare && navigator.canShare({files:[f]})){ return navigator.share({files:[f], title: partner?"CheckAir – για συνεργάτη":"CheckAir – αντίγραφο ασφαλείας"}).then(done).catch(function(){}); } }catch(x){}
@@ -96,7 +96,7 @@ function bakShare(partner){
 }
 function bakRestore(file){
   var rd = new FileReader(); rd.onload = function(){ try{ var d = JSON.parse(rd.result); if(!d || d.app!=="vlavologio") throw 0;
-    var n = 0; if(d.ls) n += vlMergeLS(d.ls);
+    var n = 0; if(d.ls) n += vlMergeLS(d.ls, true);
     if(d.hist && d.hist.length){ var cur = JSON.parse(localStorage.getItem("vl_hist")||"[]"), ids = {}; cur.forEach(function(h){ ids[h.id]=1; }); d.hist.forEach(function(h){ if(h && h.id && !ids[h.id]){ cur.push(h); n++; } }); localStorage.setItem("vl_hist", JSON.stringify(cur)); }
     var ph = d.photos||[]; ph.reduce(function(p, x){ return p.then(function(){ return pPut(x); }); }, Promise.resolve()).then(function(){ var tot = JSON.parse(localStorage.getItem("vl_hist")||"[]").length; alert("✅ Η επαναφορά έγινε: "+tot+" επισκέψεις συνολικά"+(ph.length?", "+ph.length+" φωτογραφίες":"")+". Όσα υπήρχαν ήδη δεν διπλασιάστηκαν."); location.reload(); });
   }catch(x){ alert("Το αρχείο δεν είναι αντίγραφο του Βλαβολογίου."); } }; rd.readAsText(file);

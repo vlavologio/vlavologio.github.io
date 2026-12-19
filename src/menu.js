@@ -114,10 +114,15 @@ document.addEventListener("click", function(e){
 });
 // ===== Μεταφορά δεδομένων από την παλιά διεύθυνση (kalivakos1-arch.github.io/vlavologio) =====
 var OLD_ORIGIN = "https://kalivakos1-arch.github.io";
-function vlMergeLS(ls){
+// Κλειδιά που ΔΕΝ μπαίνουν ποτέ σε αντίγραφο και δεν επαναφέρονται από αρχείο (κωδικός πρόσβασης, PIN αναφορών).
+var VL_SECRET = /^vl_(acc|admpin)$/;
+// Στοιχεία του τεχνικού: μένουν στο δικό του αντίγραφο, όχι στο αρχείο για συνεργάτη.
+var VL_PERSONAL = /^vl_(tech)$/;
+function vlMergeLS(ls, fromFile){
   var n = 0;
   Object.keys(ls||{}).forEach(function(k){
     if(!/^vl_/.test(k) || /^vl_(replast|repq|migrated|state)$/.test(k)) return;
+    if(fromFile && VL_SECRET.test(k)) return;
     var v = ls[k], cur = localStorage.getItem(k);
     try{
       if(k==="vl_hist"){ var a = JSON.parse(cur||"[]"), b = JSON.parse(v||"[]"), ids = {}; a.forEach(function(h){ ids[h.id]=1; }); b.forEach(function(h){ if(h && h.id && !ids[h.id]){ a.push(h); n++; } }); localStorage.setItem(k, JSON.stringify(a)); return; }
@@ -127,7 +132,7 @@ function vlMergeLS(ls){
   });
   return n;
 }
-function vlAllLS(){ var o = {}; for(var i=0;i<localStorage.length;i++){ var k = localStorage.key(i); if(/^vl_/.test(k)) o[k] = localStorage.getItem(k); } return o; }
+function vlAllLS(partner){ var o = {}; for(var i=0;i<localStorage.length;i++){ var k = localStorage.key(i); if(/^vl_/.test(k) && !VL_SECRET.test(k) && !(partner && VL_PERSONAL.test(k))) o[k] = localStorage.getItem(k); } return o; }
 (function(){
   if(!/mig=1/.test(location.hash) || !window.opener) return;
   window.addEventListener("message", function(e){

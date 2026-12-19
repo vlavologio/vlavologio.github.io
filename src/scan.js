@@ -346,7 +346,7 @@ document.addEventListener("input", function(e){ if(e.target && e.target.id==="hi
 document.addEventListener("change", function(e){
   if(!e.target || e.target.id!=="histimp" || !e.target.files || !e.target.files[0]) return;
   var rd = new FileReader(); rd.onload = function(){ try{ var d = JSON.parse(rd.result); if(!d || d.app!=="vlavologio") throw 0;
-    if(d.ls){ vlMergeLS(d.ls); alert("✅ Η επαναφορά έγινε."); location.reload(); return; }
+    if(d.ls){ vlMergeLS(d.ls, true); alert("✅ Η επαναφορά έγινε."); location.reload(); return; }
     var ids = {}; HIST.forEach(function(h){ ids[h.id]=1; }); (d.hist||[]).forEach(function(h){ if(h && h.id && !ids[h.id]) HIST.push(h); }); histSave();
     if(d.serLearn){ d.serLearn.forEach(function(l){ if(!serLearn.some(function(x){ return x.b===l.b && x.p===l.p; })) serLearn.push(l); }); LS.set("vl_serlearn", serLearn); }
     histOpen("list"); } catch(x){ alert("Το αρχείο δεν είναι αντίγραφο του Βλαβολογίου."); } };

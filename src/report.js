@@ -109,7 +109,7 @@ document.addEventListener("click", function(e){
   if(el.id==="tr_save"){
     var h = {id:"h"+Date.now().toString(36), ts:Date.now(), cust:[trVal("cust"), trVal("addr")].filter(Boolean).join(" – "), tel:trVal("tel"), brand:trVal("brand"), oem:TR.oem, model:trVal("model"), ser:trVal("ser"), code:TR.code,
       fix:TR.pick.map(function(i){ return TR.steps[i]; }).concat(trVal("other")?[trVal("other")]:[]).join(", "), note:trVal("txt")};
-    HIST.push(h); histSave(); el.textContent = "✅ Αποθηκεύτηκε στους πελάτες"; el.disabled = true; return; }
+    HIST.push(h); if(!histSave()) return; el.textContent = "✅ Αποθηκεύτηκε στους πελάτες"; el.disabled = true; return; }
 });
 document.addEventListener("input", function(e){
   var t = e.target; if(!TR || !t.id || t.id.indexOf("tr_")!==0) return;

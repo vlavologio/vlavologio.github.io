@@ -295,8 +295,17 @@ function detectOem(b, model){
 var S = {cat:"split", brand:null, oem:null, q:"", src:"in"};
 var LS = {
   get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},
-  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){vlStoreFail(e);return false;}}
 };
+// Όταν γεμίσει η μνήμη της συσκευής, η αποθήκευση αποτυγχάνει: το λέμε καθαρά αντί να φαίνεται ότι σώθηκε.
+function vlQuota(e){ return !!e && (e.name==="QuotaExceededError" || e.name==="NS_ERROR_DOM_QUOTA_REACHED" || e.code===22 || e.code===1014); }
+function vlStoreFail(e, force){
+  if(!vlQuota(e)) return;
+  var t = Date.now(); if(!force && vlStoreFail._t && t - vlStoreFail._t < 60000) return; vlStoreFail._t = t;
+  setTimeout(function(){ alert("⚠️ Η μνήμη της εφαρμογής γέμισε και η τελευταία αλλαγή ΔΕΝ αποθηκεύτηκε.\n\nΚάνε τώρα αντίγραφο ασφαλείας (Μενού → Αντίγραφο ασφαλείας) και σβήσε παλιές επισκέψεις ή υπογραφές για να ελευθερωθεί χώρος."); }, 0);
+}
+// Ζητάμε από τον browser να μη σβήνει μόνος του τα δεδομένα (πελάτες, ατζέντα) όταν πιέζεται ο χώρος.
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(function(p){ if(!p) navigator.storage.persist(); }).catch(function(){}); }catch(e){}
 // Επιλογές της στιγμής (μάρκα, κατηγορία, εξάρτημα) κρατιούνται ΜΟΝΟ όσο είναι ανοιχτή η εφαρμογή:
 // όταν την κλείσεις, ξεκινά από την αρχή. Μόνιμα μένουν πελάτες, σημειώσεις, συντηρήσεις, δικές σου αντιστοιχίσεις, θέμα.
 var SS = {

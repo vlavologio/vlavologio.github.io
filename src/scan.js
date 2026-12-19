@@ -260,7 +260,7 @@ window.scanFound = scanFound;
 
 // ===== Ιστορικό επισκέψεων (μόνο στο κινητό) =====
 var HIST = LS.get("vl_hist", []); // [{id,ts,cust,brand,cat,oem,model,ser,code,fix,note}]
-function histSave(){ LS.set("vl_hist", HIST); }
+function histSave(){ try{ localStorage.setItem("vl_hist", JSON.stringify(HIST)); return true; }catch(e){ HIST = LS.get("vl_hist", []); vlStoreFail(e, true); if(!vlQuota(e)) alert("⚠️ Η αλλαγή δεν αποθηκεύτηκε."); return false; } }
 function histFind(ser, model){
   var sv = serClean(ser), mv = serClean(model);
   return HIST.filter(function(h){ return (sv.length>=6 && serClean(h.ser)===sv) || (!sv && mv.length>=6 && serClean(h.model)===mv); });
@@ -333,7 +333,7 @@ document.addEventListener("click", function(e){
     var id = el.getAttribute("data-id"), o = histReadForm();
     if(id){ HIST.forEach(function(h){ if(h.id===id){ for(var k in o) h[k]=o[k]; } }); }
     else { o.id = S.formPid || ("h"+Date.now().toString(36)); o.ts = Date.now(); o.cat = S.cat; HIST.push(o); }
-    histSave(); histOpen("list"); return;
+    if(!histSave()) return; histOpen("list"); return;
   }
   if(el.id==="histdel"){ var d = el.getAttribute("data-id"); if(el.getAttribute("data-c")!=="1"){ el.setAttribute("data-c","1"); el.textContent="Πάτα ξανά για διαγραφή"; return; } HIST = HIST.filter(function(h){ return h.id!==d; }); histSave(); histOpen("list"); return; }
   if(el.id==="histexp"){

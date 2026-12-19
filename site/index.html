@@ -78,6 +78,7 @@ header .hgrow{flex:1;min-width:0}
 input,select{font-family:inherit}
 input{width:100%;font-size:17px;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px;outline:none;-webkit-appearance:none}
 input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+input[aria-invalid=true]{border-color:var(--bad)!important;box-shadow:0 0 0 3px var(--badbg)}
 /* μάρκα */
 .bsearch{display:flex;gap:6px;position:relative}
 .bsearch input{flex:1;font-size:18px;font-weight:650;padding:13px 14px 13px 42px;min-width:0}
@@ -997,6 +998,13 @@ html.kb .repov,html.kb .mov,html.kb .taov{padding-bottom:12px!important}
 html.kb .repbox,html.kb .tabox{max-height:calc(var(--vvh,100vh) - 24px)!important;margin-bottom:0}
 html.kb .pppop>*{max-height:var(--vvh,100vh)!important;overflow-y:auto}
 html.kb body{padding-bottom:calc(76px + env(safe-area-inset-bottom) + var(--kb,0px))}
+/* Ατζέντα/Πελάτες: το κάτω μενού μένει ορατό (όπως στις άλλες καρτέλες). Κρύβεται μόνο όταν είναι ανοιχτό το πληκτρολόγιο. */
+html.hov #histov{z-index:9996;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+html.hov #bnav{z-index:9997;background:var(--card);box-shadow:0 40px 0 12px var(--bg)}
+html.hov .agsavebar{bottom:-20px;padding-bottom:10px;border-radius:14px}
+html.kb.hov #bnav{display:none}
+html.kb.hov #histov{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+html.kb.hov .agsavebar{bottom:calc(-16px - env(safe-area-inset-bottom));padding-bottom:calc(10px + env(safe-area-inset-bottom));border-radius:0 0 14px 14px}
 </style>
 <meta name="description" content="Κωδικοί βλαβών, λυχνίες, μετρήσεις και εργαλεία για τεχνικούς κλιματισμού – στα ελληνικά, από τα επίσημα service manuals. Δουλεύει και χωρίς internet.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="CheckAir – Βλάβες & εργαλεία κλιματισμού">
@@ -7436,8 +7444,17 @@ function detectOem(b, model){
 var S = {cat:"split", brand:null, oem:null, q:"", src:"in"};
 var LS = {
   get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},
-  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){vlStoreFail(e);return false;}}
 };
+// Όταν γεμίσει η μνήμη της συσκευής, η αποθήκευση αποτυγχάνει: το λέμε καθαρά αντί να φαίνεται ότι σώθηκε.
+function vlQuota(e){ return !!e && (e.name==="QuotaExceededError" || e.name==="NS_ERROR_DOM_QUOTA_REACHED" || e.code===22 || e.code===1014); }
+function vlStoreFail(e, force){
+  if(!vlQuota(e)) return;
+  var t = Date.now(); if(!force && vlStoreFail._t && t - vlStoreFail._t < 60000) return; vlStoreFail._t = t;
+  setTimeout(function(){ alert("⚠️ Η μνήμη της εφαρμογής γέμισε και η τελευταία αλλαγή ΔΕΝ αποθηκεύτηκε.\n\nΚάνε τώρα αντίγραφο ασφαλείας (Μενού → Αντίγραφο ασφαλείας) και σβήσε παλιές επισκέψεις ή υπογραφές για να ελευθερωθεί χώρος."); }, 0);
+}
+// Ζητάμε από τον browser να μη σβήνει μόνος του τα δεδομένα (πελάτες, ατζέντα) όταν πιέζεται ο χώρος.
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(function(p){ if(!p) navigator.storage.persist(); }).catch(function(){}); }catch(e){}
 // Επιλογές της στιγμής (μάρκα, κατηγορία, εξάρτημα) κρατιούνται ΜΟΝΟ όσο είναι ανοιχτή η εφαρμογή:
 // όταν την κλείσεις, ξεκινά από την αρχή. Μόνιμα μένουν πελάτες, σημειώσεις, συντηρήσεις, δικές σου αντιστοιχίσεις, θέμα.
 var SS = {
@@ -8086,9 +8103,20 @@ function colJudge(t, cols){
   return '';
 }
 function num(id){ var e=$(id); if(!e) return NaN; return parseFloat(String(e.value).replace(",",".")); }
+// Έλεγχος λογικών ορίων στα εργαλεία: [[id, min, max, όνομα, μονάδα], ...]. Επιστρέφει προειδοποίηση (ή "") και κοκκινίζει το πεδίο.
+// Με λάθος τιμή ΔΕΝ βγάζουμε αποτέλεσμα: ένας λάθος αριθμός σε μέτρηση μπορεί να οδηγήσει σε λάθος γέμισμα φρέον.
+function vlRange(L){
+  var bad = [];
+  L.forEach(function(c){ var e = document.getElementById(c[0]); if(!e) return; var v = parseFloat(String(e.value).replace(",", ".")), b = !isNaN(v) && (v<c[1] || v>c[2]);
+    if(b){ e.setAttribute("aria-invalid", "true"); bad.push('<b>'+esc(c[3])+'</b>: '+esc(e.value)+(c[4]?' '+c[4]:'')+' – λογικά όρια '+String(c[1]).replace(".", ",")+' έως '+String(c[2]).replace(".", ",")+(c[4]?' '+c[4]:'')); }
+    else e.removeAttribute("aria-invalid"); });
+  return bad.length ? '<div class="pver bad">⚠️ <b>Έλεγξε την τιμή</b> – δεν βγάζω αποτέλεσμα με αδύνατη μέτρηση.<br>'+bad.join('<br>')+'</div>' : '';
+}
 function fanVerdict(){
   var el = $("fverd"); if(!el) return;
   var t = S.ft, kn = fanKnown().filter(function(e){return e.t===t && e.w===(S.fw||"out");})[0], out = [];
+  var rg = vlRange([["fr1",0,1e6,"Ωμ","Ω"],["fr2",0,1e6,"Ωμ","Ω"],["fr3",0,1e6,"Ωμ","Ω"],["fr4",0,1e6,"Ωμ","Ω"],["fr5",0,1e6,"Ωμ","Ω"],["fr6",0,1e6,"Ωμ","Ω"],["fcap",0,200,"Πυκνωτής","μF"],["fcapr",0,200,"Πυκνωτής ετικέτα","μF"],["fvm",0,800,"Vm","V"],["fvc",0,800,"Τάση","V"],["fvs",0,800,"Τάση","V"],["fvh",0,800,"Τάση","V"]]);
+  if(rg){ el.innerHTML = rg; return; }
   function pairCheck(i0, lab){
     var a=num("fr"+(i0||1)), b=num("fr"+((i0||1)+1)), c=num("fr"+((i0||1)+2));
     if(isNaN(a)||isNaN(b)||isNaN(c)) return '';
@@ -8436,6 +8464,8 @@ function presCalc(){
   var ref=$("pref").value, u=$("punit").value, ty=$("ptype").value, md=$("pmode").value;
   S.pref=ref; S.punit=u;
   function g(id){ var v=num(id); return isNaN(v)?NaN:(u==="psi"?v/14.5038:v); }
+  var pk = u==="psi" ? 14.5 : 1, rg = vlRange([["ptin",-10,50,"Θερμ. χώρου","°C"],["ptout",-30,55,"Θερμ. έξω","°C"],["plp",-1*pk,50*pk,"Χαμηλή πίεση",u],["php",-1*pk,50*pk,"Υψηλή πίεση",u],["ptsuc",-40,90,"Θερμόμετρο αναρρόφησης","°C"],["ptliq",-40,90,"Θερμόμετρο υγρού","°C"]]);
+  if(rg){ el.innerHTML = rg; return; }
   var tin=num("ptin"), tout=num("ptout"), lp=g("plp"), hp=g("php"), tsuc=num("ptsuc"), tliq=num("ptliq");
   var o=[], f1=function(x){return (Math.round(x*10)/10).toFixed(1);}, pu=function(bar){ return u==="psi"? (bar*14.5038).toFixed(0)+' psi' : bar.toFixed(1)+' bar'; };
   if(md==="heat" && ty!=="vrf") o.push('<div class="small info">ℹ️ Σε θέρμανση, στα split η βαλβίδα service (σωλήνας αερίου) δείχνει την ΥΨΗΛΗ πίεση. Γράψ\' την στο «Υψηλή πίεση».</div>');
@@ -9209,7 +9239,7 @@ window.scanFound = scanFound;
 
 // ===== Ιστορικό επισκέψεων (μόνο στο κινητό) =====
 var HIST = LS.get("vl_hist", []); // [{id,ts,cust,brand,cat,oem,model,ser,code,fix,note}]
-function histSave(){ LS.set("vl_hist", HIST); }
+function histSave(){ try{ localStorage.setItem("vl_hist", JSON.stringify(HIST)); return true; }catch(e){ HIST = LS.get("vl_hist", []); vlStoreFail(e, true); if(!vlQuota(e)) alert("⚠️ Η αλλαγή δεν αποθηκεύτηκε."); return false; } }
 function histFind(ser, model){
   var sv = serClean(ser), mv = serClean(model);
   return HIST.filter(function(h){ return (sv.length>=6 && serClean(h.ser)===sv) || (!sv && mv.length>=6 && serClean(h.model)===mv); });
@@ -9226,7 +9256,7 @@ function histOpen(mode, id){
   var ov = document.getElementById("histov");
   if(!ov){ ov = document.createElement("div"); ov.id = "histov"; document.body.appendChild(ov); }
   ov.style.display = "flex"; document.body.style.overflow = "hidden";
-  var isAg = String(mode).indexOf("ag")===0; ov.setAttribute("data-agm", isAg?"1":"0");
+  var isAg = String(mode).indexOf("ag")===0; ov.setAttribute("data-agm", isAg?"1":"0"); histNav(isAg?"ag":"hist");
   var h = '<div class="schead"><b>'+(isAg?'📅 Ατζέντα ραντεβού':'📒 Πελάτες')+'</b><button class="mini" id="histclose">✕</button></div>'+
     (isAg ? '' : '<div class="chips htabs">'+(typeof agTabChip==="function"?agTabChip(mode):'')+'<button class="chip'+(mode!=="parts"&&mode!=="fgas"&&mode!=="maint"&&String(mode).indexOf("ag")!==0?' on':'')+'" id="htab_h">📒 Επισκέψεις ('+HIST.length+')</button><button class="chip'+(mode==="parts"?' on':'')+'" id="htab_p">🧾 Ανταλλακτικά ('+PLIST.filter(function(p){return !p.done;}).length+')</button><button class="chip'+(mode==="fgas"?' on':'')+'" id="htab_f">❄️ F‑gas'+fgBadge()+'</button><button class="chip'+(mode==="maint"?' on':'')+'" id="htab_m">🔔 Συντήρηση'+mtBadge()+'</button></div>');
   if(mode==="parts"){ ov.innerHTML = h + plistHtml(); return; }
@@ -9268,7 +9298,13 @@ function histList(){
   el.innerHTML = r.length ? r.map(function(h){ return '<div class="hcard" data-hid="'+esc(h.id)+'"><div><b>'+esc(h.cust||"—")+'</b>'+(h.code?' · κωδ. <b>'+esc(h.code)+'</b>':'')+'</div><div class="hm">'+esc(histDate(h.ts))+' · '+esc([h.brand,h.oem,h.model].filter(Boolean).join(" · "))+(h.ser?' · S/N '+esc(h.ser):'')+'</div>'+(h.fix?'<div class="small">🔧 '+esc(h.fix)+'</div>':'')+'</div>'; }).join("")
     : (HIST.length ? '<div class="small">Δεν βρέθηκε.</div>' : '<div class="hempty"><div class="hemi">📒</div><b>Δεν έχεις ακόμα πελάτες</b><div class="small">Μετά από κάθε δουλειά πάτα «➕ Νέα επίσκεψη»: κρατάς ιστορικό, φωτογραφίες, ανταλλακτικά, F‑gas και η εφαρμογή σού θυμίζει τη συντήρηση.</div></div>');
 }
-function histClose(){ var ov = document.getElementById("histov"); if(ov){ ov.style.display="none"; ov.innerHTML=""; } document.body.style.overflow = ""; ovPop(); }
+function histClose(){ var ov = document.getElementById("histov"); if(ov){ ov.style.display="none"; ov.innerHTML=""; } document.body.style.overflow = ""; histNav(null); ovPop(); }
+// Το κάτω μενού μένει ορατό και στην Ατζέντα/Πελάτες, όπως στα Εργαλεία/Γνώσεις, με τη σωστή καρτέλα επιλεγμένη.
+function histNav(m){
+  document.documentElement.classList.toggle("hov", !!m);
+  if(!m){ ["nav_ag","histbtn"].forEach(function(x){ var b = document.getElementById(x); if(b) b.classList.remove("on"); }); if(typeof navSync==="function") navSync(); return; }
+  [["nav_code",""],["toolsbtn",""],["nav_kb",""],["nav_ag","ag"],["histbtn","hist"]].forEach(function(x){ var b = document.getElementById(x[0]); if(b) b.classList.toggle("on", x[1]===m); });
+}
 document.addEventListener("click", function(e){
   var el = e.target.closest("#histbtn,#histclose,#histnew,#histsave,#histlist,#histdel,#histexp,[data-hid],#qscan,[data-qb]"); if(!el) return;
   if(el.id==="qscan"){ scanOpen("quick"); return; }
@@ -9282,7 +9318,7 @@ document.addEventListener("click", function(e){
     var id = el.getAttribute("data-id"), o = histReadForm();
     if(id){ HIST.forEach(function(h){ if(h.id===id){ for(var k in o) h[k]=o[k]; } }); }
     else { o.id = S.formPid || ("h"+Date.now().toString(36)); o.ts = Date.now(); o.cat = S.cat; HIST.push(o); }
-    histSave(); histOpen("list"); return;
+    if(!histSave()) return; histOpen("list"); return;
   }
   if(el.id==="histdel"){ var d = el.getAttribute("data-id"); if(el.getAttribute("data-c")!=="1"){ el.setAttribute("data-c","1"); el.textContent="Πάτα ξανά για διαγραφή"; return; } HIST = HIST.filter(function(h){ return h.id!==d; }); histSave(); histOpen("list"); return; }
   if(el.id==="histexp"){
@@ -9295,7 +9331,7 @@ document.addEventListener("input", function(e){ if(e.target && e.target.id==="hi
 document.addEventListener("change", function(e){
   if(!e.target || e.target.id!=="histimp" || !e.target.files || !e.target.files[0]) return;
   var rd = new FileReader(); rd.onload = function(){ try{ var d = JSON.parse(rd.result); if(!d || d.app!=="vlavologio") throw 0;
-    if(d.ls){ vlMergeLS(d.ls); alert("✅ Η επαναφορά έγινε."); location.reload(); return; }
+    if(d.ls){ vlMergeLS(d.ls, true); alert("✅ Η επαναφορά έγινε."); location.reload(); return; }
     var ids = {}; HIST.forEach(function(h){ ids[h.id]=1; }); (d.hist||[]).forEach(function(h){ if(h && h.id && !ids[h.id]) HIST.push(h); }); histSave();
     if(d.serLearn){ d.serLearn.forEach(function(l){ if(!serLearn.some(function(x){ return x.b===l.b && x.p===l.p; })) serLearn.push(l); }); LS.set("vl_serlearn", serLearn); }
     histOpen("list"); } catch(x){ alert("Το αρχείο δεν είναι αντίγραφο του Βλαβολογίου."); } };
@@ -9376,7 +9412,7 @@ function ovPop(){ if(OVN>0){ OVN--; try{ if(history.state && history.state.vlov)
 window.addEventListener("popstate", function(){
   var sc = document.getElementById("scanov"), hi = document.getElementById("histov");
   if(sc && sc.style.display && sc.style.display!=="none"){ OVN=Math.max(0,OVN-1); scanStop(); sc.style.display="none"; sc.innerHTML=""; document.body.style.overflow=""; return; }
-  if(hi && hi.style.display==="flex"){ OVN=Math.max(0,OVN-1); hi.style.display="none"; hi.innerHTML=""; document.body.style.overflow=""; }
+  if(hi && hi.style.display==="flex"){ OVN=Math.max(0,OVN-1); hi.style.display="none"; hi.innerHTML=""; document.body.style.overflow=""; histNav(null); }
 });
 document.addEventListener("keydown", function(e){ if(e.key!=="Escape") return; var sc=document.getElementById("scanov"), hi=document.getElementById("histov");
   if(sc && sc.style.display && sc.style.display!=="none") scanClose(); else if(hi && hi.style.display==="flex") histClose(); });
@@ -10060,6 +10096,7 @@ function ptForm(){
 function ptCalc(){
   var o=document.getElementById("pt_out"); if(!o) return;
   var r=document.getElementById("pt_ref").value, u=document.getElementById("pt_u").value; S.ptref=r; S.punit=u;
+  var rg = vlRange([["pt_p",u==="psi"?-14.5:-1,u==="psi"?870:60,"Πίεση",u],["pt_t",-60,100,"Θερμοκρασία","°C"]]); if(rg){ o.innerHTML = rg; return; }
   var gl = !!PTB[r], p=nval("pt_p"), t=nval("pt_t"), h=[];
   var pu=function(bar){ return u==="psi" ? fx(bar*14.5038,0)+' psi' : fx(bar,2)+' bar'; };
   var tmin=PT[r][0][0], tmax=PT[r][PT[r].length-1][0];
@@ -10097,6 +10134,7 @@ function fgasCalc(){
   var o=document.getElementById("fg_out"); if(!o) return;
   var r=document.getElementById("fg_ref").value; S.fgref=r;
   document.getElementById("fg_gwpw").style.display = r==="other" ? "" : "none";
+  var rg = vlRange([["fg_kg",0,1000,"Κιλά","kg"],["fg_gwp",0,25000,"GWP",""]]); if(rg){ o.innerHTML = rg; return; }
   var i=REFI[r], kg=nval("fg_kg"), herm=document.getElementById("fg_herm").checked, lds=document.getElementById("fg_lds").checked;
   if(i && i.natural){ o.innerHTML = V("good","<b>"+r+"</b> είναι φυσικό ψυκτικό – δεν μετράει σε τόνους CO₂ του Κανονισμού F-gas. Ισχύουν όμως οι κανόνες ασφαλείας για εύφλεκτα."); return; }
   if(i && i.hcfc){ o.innerHTML = V("mid","<b>R22</b> είναι HCFC – ανήκει στον κανονισμό για τις ουσίες που καταστρέφουν το όζον, όχι στον F-gas. Στην ΕΕ δεν επιτρέπεται συμπλήρωση· μόνο ανάκτηση από πιστοποιημένο τεχνικό."); return; }
@@ -10128,6 +10166,7 @@ function airForm(){
 }
 function airCalc(){
   var o=document.getElementById("ai_o"); if(!o) return;
+  var rg = vlRange([["ai_in",-30,70,"Θερμοκρασία","°C"],["ai_out",-30,70,"Θερμοκρασία","°C"],["ai_rh",0,100,"Υγρασία","%"],["ai_s",-30,70,"Θερμοκρασία επιφάνειας","°C"]]); if(rg){ o.innerHTML = rg; return; }
   var m=document.getElementById("ai_m").value, ti=nval("ai_in"), to=nval("ai_out"), rh=nval("ai_rh"), ts=nval("ai_s"), h=[];
   if(!isNaN(ti)&&!isNaN(to)){
     var dt = m==="cool" ? ti-to : to-ti, lo = m==="cool"?8:15, hi = m==="cool"?14:25;
@@ -10172,6 +10211,7 @@ document.addEventListener("click", function(e){
   var hm = document.getElementById("hmenu");
   if(hm && !hm.hidden && !e.target.closest("#hmenu,#menubtn")) hmSet(false);
   if(!el){ return; }
+  if(/^(toolsbtn|nav_code|nav_kb)$/.test(el.id)){ var hov = document.getElementById("histov"); if(hov && hov.style.display==="flex") histClose(); }
   if(el.id==="toolsbtn"){ navGo("tools"); return; }
   if(el.id==="nav_code"){ navGo("code"); return; }
   if(el.id==="nav_kb"){ navGo("kb"); return; }
@@ -12022,10 +12062,15 @@ document.addEventListener("click", function(e){
 });
 // ===== Μεταφορά δεδομένων από την παλιά διεύθυνση (kalivakos1-arch.github.io/vlavologio) =====
 var OLD_ORIGIN = "https://kalivakos1-arch.github.io";
-function vlMergeLS(ls){
+// Κλειδιά που ΔΕΝ μπαίνουν ποτέ σε αντίγραφο και δεν επαναφέρονται από αρχείο (κωδικός πρόσβασης, PIN αναφορών).
+var VL_SECRET = /^vl_(acc|admpin)$/;
+// Στοιχεία του τεχνικού: μένουν στο δικό του αντίγραφο, όχι στο αρχείο για συνεργάτη.
+var VL_PERSONAL = /^vl_(tech)$/;
+function vlMergeLS(ls, fromFile){
   var n = 0;
   Object.keys(ls||{}).forEach(function(k){
     if(!/^vl_/.test(k) || /^vl_(replast|repq|migrated|state)$/.test(k)) return;
+    if(fromFile && VL_SECRET.test(k)) return;
     var v = ls[k], cur = localStorage.getItem(k);
     try{
       if(k==="vl_hist"){ var a = JSON.parse(cur||"[]"), b = JSON.parse(v||"[]"), ids = {}; a.forEach(function(h){ ids[h.id]=1; }); b.forEach(function(h){ if(h && h.id && !ids[h.id]){ a.push(h); n++; } }); localStorage.setItem(k, JSON.stringify(a)); return; }
@@ -12035,7 +12080,7 @@ function vlMergeLS(ls){
   });
   return n;
 }
-function vlAllLS(){ var o = {}; for(var i=0;i<localStorage.length;i++){ var k = localStorage.key(i); if(/^vl_/.test(k)) o[k] = localStorage.getItem(k); } return o; }
+function vlAllLS(partner){ var o = {}; for(var i=0;i<localStorage.length;i++){ var k = localStorage.key(i); if(/^vl_/.test(k) && !VL_SECRET.test(k) && !(partner && VL_PERSONAL.test(k))) o[k] = localStorage.getItem(k); } return o; }
 (function(){
   if(!/mig=1/.test(location.hash) || !window.opener) return;
   window.addEventListener("message", function(e){
@@ -12677,9 +12722,9 @@ document.addEventListener("click", function(e){ var b = e.target.closest("#mov .
 
 // ===================== Αντίγραφο ασφαλείας & συνεργάτες =====================
 function bakDays(){ var t = LS.get("vl_lastbak", 0); return t ? Math.floor((Date.now()-t)/864e5) : null; }
-function bakBuild(){ return pEvery().then(function(ph){ return {app:"vlavologio", v:3, ts:Date.now(), hist:HIST, serLearn:serLearn, myMap:LS.get("vl_mymap",[]), ls:vlAllLS(), photos:ph}; }); }
+function bakBuild(partner){ return pEvery().then(function(ph){ return {app:"vlavologio", v:3, ts:Date.now(), hist:HIST, serLearn:serLearn, myMap:LS.get("vl_mymap",[]), ls:vlAllLS(partner), photos:ph}; }); }
 function bakShare(partner){
-  return bakBuild().then(function(o){
+  return bakBuild(partner).then(function(o){
     var j = JSON.stringify(o), fn = (partner?"vlavologio-gia-synergati-":"vlavologio-antigrafo-")+new Date().toISOString().slice(0,10)+".json", blob = new Blob([j], {type:"application/json"});
     var done = function(){ if(!partner) LS.set("vl_lastbak", Date.now()); if(typeof repToast==="function") repToast(partner?"📤 Έτοιμο για αποστολή":"☁️ Το αντίγραφο έγινε"); };
     try{ var f = new File([blob], fn, {type:"application/json"}); if(navigator.canShare && navigator.canShare({files:[f]})){ return navigator.share({files:[f], title: partner?"CheckAir – για συνεργάτη":"CheckAir – αντίγραφο ασφαλείας"}).then(done).catch(function(){}); } }catch(x){}
@@ -12688,7 +12733,7 @@ function bakShare(partner){
 }
 function bakRestore(file){
   var rd = new FileReader(); rd.onload = function(){ try{ var d = JSON.parse(rd.result); if(!d || d.app!=="vlavologio") throw 0;
-    var n = 0; if(d.ls) n += vlMergeLS(d.ls);
+    var n = 0; if(d.ls) n += vlMergeLS(d.ls, true);
     if(d.hist && d.hist.length){ var cur = JSON.parse(localStorage.getItem("vl_hist")||"[]"), ids = {}; cur.forEach(function(h){ ids[h.id]=1; }); d.hist.forEach(function(h){ if(h && h.id && !ids[h.id]){ cur.push(h); n++; } }); localStorage.setItem("vl_hist", JSON.stringify(cur)); }
     var ph = d.photos||[]; ph.reduce(function(p, x){ return p.then(function(){ return pPut(x); }); }, Promise.resolve()).then(function(){ var tot = JSON.parse(localStorage.getItem("vl_hist")||"[]").length; alert("✅ Η επαναφορά έγινε: "+tot+" επισκέψεις συνολικά"+(ph.length?", "+ph.length+" φωτογραφίες":"")+". Όσα υπήρχαν ήδη δεν διπλασιάστηκαν."); location.reload(); });
   }catch(x){ alert("Το αρχείο δεν είναι αντίγραφο του Βλαβολογίου."); } }; rd.readAsText(file);
@@ -13251,7 +13296,7 @@ document.addEventListener("click", function(e){
   if(el.id==="tr_save"){
     var h = {id:"h"+Date.now().toString(36), ts:Date.now(), cust:[trVal("cust"), trVal("addr")].filter(Boolean).join(" – "), tel:trVal("tel"), brand:trVal("brand"), oem:TR.oem, model:trVal("model"), ser:trVal("ser"), code:TR.code,
       fix:TR.pick.map(function(i){ return TR.steps[i]; }).concat(trVal("other")?[trVal("other")]:[]).join(", "), note:trVal("txt")};
-    HIST.push(h); histSave(); el.textContent = "✅ Αποθηκεύτηκε στους πελάτες"; el.disabled = true; return; }
+    HIST.push(h); if(!histSave()) return; el.textContent = "✅ Αποθηκεύτηκε στους πελάτες"; el.disabled = true; return; }
 });
 document.addEventListener("input", function(e){
   var t = e.target; if(!TR || !t.id || t.id.indexOf("tr_")!==0) return;
@@ -14684,7 +14729,8 @@ document.addEventListener("click", function(e){ var b = e.target.closest && e.ta
       '<label class="small">Άτομα που μένουν συνήθως<input id="btu_p" class="mrv" inputmode="numeric" value="2"></label></div>'+
       '<label class="small"><input type="checkbox" id="btu_k" class="mrv"> Είναι κουζίνα (+4.000 BTU/h)</label><div id="btu_out" style="margin-top:8px"></div></div>';
   }, calc:function(){
-    var A = ival("btu_a"), H = ival("btu_h"), o = el("btu_out"); if(!o) return; S.btuA = el("btu_a").value; S.btuH = el("btu_h").value;
+    var A = ival("btu_a"), H = ival("btu_h"), o = el("btu_out"); if(!o) return;
+    var rg = vlRange([["btu_a",0,2000,"Εμβαδόν","m²"],["btu_h",1.5,10,"Ύψος ταβανιού","m"]]); if(rg){ o.innerHTML = rg; return; } S.btuA = el("btu_a").value; S.btuH = el("btu_h").value;
     if(isNaN(A) || A<=0){ o.innerHTML = '<div class="small">Γράψε το εμβαδόν.</div>'; return; }
     var ft = A*10.7639, base = null; for(var i=0;i<BTU_TAB.length;i++) if(ft <= BTU_TAB[i][0]){ base = BTU_TAB[i][1]; break; }
     if(ft < 100) base = 5000;
@@ -14711,7 +14757,9 @@ document.addEventListener("click", function(e){ var b = e.target.closest && e.ta
       '<div id="fl_out"></div><div class="psec"><div class="pst">Κανόνες ασφαλείας</div><ul class="svcol">'+FLAM_RULES.map(function(r){ return '<li>'+esc(r)+'</li>'; }).join("")+'</ul></div>'+
       '<div class="small">Πηγή: '+esc(FLAM_SRC)+'. Ο πίνακας ελάχιστου εμβαδού στο manual του μηχανήματος υπερισχύει.</div></div>';
   }, calc:function(){
-    var o = el("fl_out"); if(!o) return; var r = el("fl_r").value, h0 = parseFloat(el("fl_h").value), M = ival("fl_m"), A = ival("fl_a");
+    var o = el("fl_out"); if(!o) return;
+    var rg = vlRange([["fl_m",0,100,"Φορτίο","kg"],["fl_a",0,2000,"Εμβαδόν","m²"]]); if(rg){ o.innerHTML = rg; return; }
+    var r = el("fl_r").value, h0 = parseFloat(el("fl_h").value), M = ival("fl_m"), A = ival("fl_a");
     S.flR = r; S.flH = el("fl_h").value; S.flM = el("fl_m").value; S.flA = el("fl_a").value;
     var L = FLAM[r].lfl, k = 2.5*Math.pow(L,1.25)*h0, m1 = 4*L, m2 = 26*L, m3 = 130*L, h = [];
     h.push('<div class="small" style="margin:6px 0">'+r+' – '+FLAM[r].cls+' · m1 = '+f(m1,3)+' kg · m2 = '+f(m2,3)+' kg · m3 = '+f(m3,2)+' kg</div>');

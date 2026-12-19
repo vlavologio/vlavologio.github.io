@@ -997,6 +997,13 @@ html.kb .repov,html.kb .mov,html.kb .taov{padding-bottom:12px!important}
 html.kb .repbox,html.kb .tabox{max-height:calc(var(--vvh,100vh) - 24px)!important;margin-bottom:0}
 html.kb .pppop>*{max-height:var(--vvh,100vh)!important;overflow-y:auto}
 html.kb body{padding-bottom:calc(76px + env(safe-area-inset-bottom) + var(--kb,0px))}
+/* Ατζέντα/Πελάτες: το κάτω μενού μένει ορατό (όπως στις άλλες καρτέλες). Κρύβεται μόνο όταν είναι ανοιχτό το πληκτρολόγιο. */
+html.hov #histov{z-index:9996;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+html.hov #bnav{z-index:9997;background:var(--card);box-shadow:0 40px 0 12px var(--bg)}
+html.hov .agsavebar{bottom:-20px;padding-bottom:10px;border-radius:14px}
+html.kb.hov #bnav{display:none}
+html.kb.hov #histov{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+html.kb.hov .agsavebar{bottom:calc(-16px - env(safe-area-inset-bottom));padding-bottom:calc(10px + env(safe-area-inset-bottom));border-radius:0 0 14px 14px}
 </style>
 <meta name="description" content="Κωδικοί βλαβών, λυχνίες, μετρήσεις και εργαλεία για τεχνικούς κλιματισμού – στα ελληνικά, από τα επίσημα service manuals. Δουλεύει και χωρίς internet.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="CheckAir – Βλάβες & εργαλεία κλιματισμού">

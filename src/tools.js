@@ -138,6 +138,7 @@ document.addEventListener("click", function(e){
   var hm = document.getElementById("hmenu");
   if(hm && !hm.hidden && !e.target.closest("#hmenu,#menubtn")) hmSet(false);
   if(!el){ return; }
+  if(/^(toolsbtn|nav_code|nav_kb)$/.test(el.id)){ var hov = document.getElementById("histov"); if(hov && hov.style.display==="flex") histClose(); }
   if(el.id==="toolsbtn"){ navGo("tools"); return; }
   if(el.id==="nav_code"){ navGo("code"); return; }
   if(el.id==="nav_kb"){ navGo("kb"); return; }

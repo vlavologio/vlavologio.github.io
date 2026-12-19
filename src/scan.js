@@ -277,7 +277,7 @@ function histOpen(mode, id){
   var ov = document.getElementById("histov");
   if(!ov){ ov = document.createElement("div"); ov.id = "histov"; document.body.appendChild(ov); }
   ov.style.display = "flex"; document.body.style.overflow = "hidden";
-  var isAg = String(mode).indexOf("ag")===0; ov.setAttribute("data-agm", isAg?"1":"0");
+  var isAg = String(mode).indexOf("ag")===0; ov.setAttribute("data-agm", isAg?"1":"0"); histNav(isAg?"ag":"hist");
   var h = '<div class="schead"><b>'+(isAg?'📅 Ατζέντα ραντεβού':'📒 Πελάτες')+'</b><button class="mini" id="histclose">✕</button></div>'+
     (isAg ? '' : '<div class="chips htabs">'+(typeof agTabChip==="function"?agTabChip(mode):'')+'<button class="chip'+(mode!=="parts"&&mode!=="fgas"&&mode!=="maint"&&String(mode).indexOf("ag")!==0?' on':'')+'" id="htab_h">📒 Επισκέψεις ('+HIST.length+')</button><button class="chip'+(mode==="parts"?' on':'')+'" id="htab_p">🧾 Ανταλλακτικά ('+PLIST.filter(function(p){return !p.done;}).length+')</button><button class="chip'+(mode==="fgas"?' on':'')+'" id="htab_f">❄️ F‑gas'+fgBadge()+'</button><button class="chip'+(mode==="maint"?' on':'')+'" id="htab_m">🔔 Συντήρηση'+mtBadge()+'</button></div>');
   if(mode==="parts"){ ov.innerHTML = h + plistHtml(); return; }
@@ -319,7 +319,13 @@ function histList(){
   el.innerHTML = r.length ? r.map(function(h){ return '<div class="hcard" data-hid="'+esc(h.id)+'"><div><b>'+esc(h.cust||"—")+'</b>'+(h.code?' · κωδ. <b>'+esc(h.code)+'</b>':'')+'</div><div class="hm">'+esc(histDate(h.ts))+' · '+esc([h.brand,h.oem,h.model].filter(Boolean).join(" · "))+(h.ser?' · S/N '+esc(h.ser):'')+'</div>'+(h.fix?'<div class="small">🔧 '+esc(h.fix)+'</div>':'')+'</div>'; }).join("")
     : (HIST.length ? '<div class="small">Δεν βρέθηκε.</div>' : '<div class="hempty"><div class="hemi">📒</div><b>Δεν έχεις ακόμα πελάτες</b><div class="small">Μετά από κάθε δουλειά πάτα «➕ Νέα επίσκεψη»: κρατάς ιστορικό, φωτογραφίες, ανταλλακτικά, F‑gas και η εφαρμογή σού θυμίζει τη συντήρηση.</div></div>');
 }
-function histClose(){ var ov = document.getElementById("histov"); if(ov){ ov.style.display="none"; ov.innerHTML=""; } document.body.style.overflow = ""; ovPop(); }
+function histClose(){ var ov = document.getElementById("histov"); if(ov){ ov.style.display="none"; ov.innerHTML=""; } document.body.style.overflow = ""; histNav(null); ovPop(); }
+// Το κάτω μενού μένει ορατό και στην Ατζέντα/Πελάτες, όπως στα Εργαλεία/Γνώσεις, με τη σωστή καρτέλα επιλεγμένη.
+function histNav(m){
+  document.documentElement.classList.toggle("hov", !!m);
+  if(!m){ ["nav_ag","histbtn"].forEach(function(x){ var b = document.getElementById(x); if(b) b.classList.remove("on"); }); if(typeof navSync==="function") navSync(); return; }
+  [["nav_code",""],["toolsbtn",""],["nav_kb",""],["nav_ag","ag"],["histbtn","hist"]].forEach(function(x){ var b = document.getElementById(x[0]); if(b) b.classList.toggle("on", x[1]===m); });
+}
 document.addEventListener("click", function(e){
   var el = e.target.closest("#histbtn,#histclose,#histnew,#histsave,#histlist,#histdel,#histexp,[data-hid],#qscan,[data-qb]"); if(!el) return;
   if(el.id==="qscan"){ scanOpen("quick"); return; }
@@ -427,7 +433,7 @@ function ovPop(){ if(OVN>0){ OVN--; try{ if(history.state && history.state.vlov)
 window.addEventListener("popstate", function(){
   var sc = document.getElementById("scanov"), hi = document.getElementById("histov");
   if(sc && sc.style.display && sc.style.display!=="none"){ OVN=Math.max(0,OVN-1); scanStop(); sc.style.display="none"; sc.innerHTML=""; document.body.style.overflow=""; return; }
-  if(hi && hi.style.display==="flex"){ OVN=Math.max(0,OVN-1); hi.style.display="none"; hi.innerHTML=""; document.body.style.overflow=""; }
+  if(hi && hi.style.display==="flex"){ OVN=Math.max(0,OVN-1); hi.style.display="none"; hi.innerHTML=""; document.body.style.overflow=""; histNav(null); }
 });
 document.addEventListener("keydown", function(e){ if(e.key!=="Escape") return; var sc=document.getElementById("scanov"), hi=document.getElementById("histov");
   if(sc && sc.style.display && sc.style.display!=="none") scanClose(); else if(hi && hi.style.display==="flex") histClose(); });

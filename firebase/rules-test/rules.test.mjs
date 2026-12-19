@@ -57,12 +57,27 @@ test("ο διαχειριστής βλέπει όλους και αλλάζει 
   await assertSucceeds(updateDoc(doc(db, "alerts/a1"), { seen: true }));
   await assertFails(updateDoc(doc(db, "users/alice"), { email: "other@x.gr" }));
 });
-test("μελλοντικός συγχρονισμός: μόνο με ενεργή συνδρομή και από την ενεργή συσκευή", async () => {
+test("αντίγραφο cloud: εγγραφή μόνο με ενεργή συνδρομή και από την ενεργή συσκευή", async () => {
   const a = as("alice", "alice@x.gr"), b = as("bob", "bob@x.gr");
-  await assertSucceeds(setDoc(doc(a, "users/alice/data/clients"), { dev: "dev-alice-1", v: 1 }));
-  await assertFails(setDoc(doc(a, "users/alice/data/clients"), { dev: "dev-other", v: 1 }));
-  await assertSucceeds(getDoc(doc(a, "users/alice/data/clients")));
-  await assertFails(setDoc(doc(b, "users/bob/data/clients"), { dev: "dev-bob-1", v: 1 }));   // έληξε
-  await assertFails(getDoc(doc(b, "users/bob/data/clients")));
-  await assertFails(getDoc(doc(b, "users/alice/data/clients")));
+  const rec = (dev, extra) => Object.assign({ k: "h", id: "h1", j: "{}", u: Date.now(), su: serverTimestamp(), dev }, extra || {});
+  await assertSucceeds(setDoc(doc(a, "users/alice/data/h_h1"), rec("dev-alice-1")));
+  await assertSucceeds(setDoc(doc(a, "users/alice/data/p_x~0"), { k: "pd", j: "data:image/jpeg;base64,AAAA", dev: "dev-alice-1" }));
+  await assertFails(setDoc(doc(a, "users/alice/data/h_h1"), rec("dev-other")));                 // άλλη συσκευή
+  await assertFails(setDoc(doc(a, "users/alice/data/h_h1"), rec("dev-alice-1", { evil: 1 })));   // άγνωστο πεδίο
+  await assertFails(setDoc(doc(a, "users/alice/data/h_h1"), rec("dev-alice-1", { k: "zz" })));   // άγνωστο είδος
+  await assertFails(setDoc(doc(a, "users/alice/data/h_h1"), rec("dev-alice-1", { su: Timestamp.fromMillis(1) })));   // ψεύτικη ώρα server
+  await assertFails(setDoc(doc(a, "users/alice/data/h_h1"), rec("dev-alice-1", { j: "x".repeat(800001) })));        // πολύ μεγάλο
+  await assertSucceeds(getDoc(doc(a, "users/alice/data/h_h1")));
+  await assertFails(setDoc(doc(b, "users/bob/data/h_h1"), rec("dev-bob-1")));   // έληξε → όχι εγγραφή
+  await assertFails(getDoc(doc(b, "users/alice/data/h_h1")));                      // ξένα δεδομένα
+  await assertFails(setDoc(doc(b, "users/alice/data/h_h2"), rec("dev-alice-1")));
+  await assertFails(deleteDoc(doc(b, "users/alice/data/h_h1")));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "users/alice/data/h_h1")));
+});
+test("αντίγραφο cloud: μετά τη λήξη ο χρήστης διαβάζει (εξαγωγή) και σβήνει τα δικά του", async () => {
+  await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), "users/bob/data/h_h1"), { k: "h", id: "h1", j: "{}", dev: "dev-bob-1" }); });
+  const b = as("bob", "bob@x.gr");
+  await assertSucceeds(getDoc(doc(b, "users/bob/data/h_h1")));
+  await assertSucceeds(getDocs(collection(b, "users/bob/data")));
+  await assertSucceeds(deleteDoc(doc(b, "users/bob/data/h_h1")));
 });

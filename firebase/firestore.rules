@@ -30,12 +30,25 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeUntil', 'note', 'disabled', 'deviceId', 'deviceName']));
       allow delete: if isAdmin();
 
-      // ΜΕΛΛΟΝΤΙΚΟΣ ΣΥΓΧΡΟΝΙΣΜΟΣ δεδομένων (πελάτες, ατζέντα…): μόνο με ενεργή συνδρομή,
-      // και εγγραφή μόνο από την ενεργή συσκευή (κάθε έγγραφο γράφει το deviceId της στο πεδίο «dev»).
-      match /data/{doc=**} {
-        allow read: if isSelf(uid) && hasAccess(uid);
-        allow create, update: if isSelf(uid) && hasAccess(uid) && request.resource.data.dev == userDoc(uid).deviceId;
-        allow delete: if isSelf(uid) && hasAccess(uid);
+      // ΑΝΤΙΓΡΑΦΟ ΣΤΟ CLOUD (src/sync.js): πελάτες/επισκέψεις, ατζέντα, σημειώσεις, φωτογραφίες.
+      // • Κάθε χρήστης βλέπει ΜΟΝΟ τα δικά του.
+      // • Ανάγνωση και σβήσιμο: πάντα από τον ίδιο – και μετά τη λήξη, για να μπορεί να εξάγει ή να σβήσει τα δεδομένα του.
+      // • Εγγραφή: μόνο με ενεργή συνδρομή και μόνο από την ενεργή συσκευή (πεδίο «dev» = deviceId του λογαριασμού).
+      // Μορφή εγγράφου: k = h (επίσκεψη) | ls (ρύθμιση/λίστα) | p (στοιχεία φωτογραφίας) | pd (κομμάτι φωτογραφίας),
+      // j = τα δεδομένα ως κείμενο JSON (≤ 800 KB), su = ώρα server.
+      match /data/{doc} {
+        function okData() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['k', 'id', 'j', 'n', 'i', 'del', 'u', 'su', 'dev', 'hid', 'ts'])
+            && d.k in ['h', 'ls', 'p', 'pd']
+            && d.dev is string
+            && (!('j' in d) || (d.j is string && d.j.size() <= 800000))
+            && (!('su' in d) || d.su == request.time)
+            && (!('n' in d) || (d.n is int && d.n >= 0 && d.n <= 20));
+        }
+        allow read: if isSelf(uid);
+        allow create, update: if isSelf(uid) && hasAccess(uid) && okData() && request.resource.data.dev == userDoc(uid).deviceId;
+        allow delete: if isSelf(uid);
       }
     }
 

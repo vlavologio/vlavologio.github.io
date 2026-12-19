@@ -1,0 +1,59 @@
+rules_version = '2';
+// CheckAir – κανόνες ασφαλείας Firestore.
+// Ο χρήστης ΔΕΝ μπορεί να αλλάξει μόνος του: «Ενεργό έως», συσκευή, απενεργοποίηση, μεταφορές.
+// Αυτά τα αλλάζουν μόνο ο ιδιοκτήτης (admins/{uid}) και οι Cloud Functions (admin SDK, παρακάμπτουν τους κανόνες).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function userDoc(uid) { return get(/databases/$(database)/documents/users/$(uid)).data; }
+    // Ενεργός λογαριασμός: έχει ημερομηνία, δεν έχει λήξει, δεν είναι απενεργοποιημένος
+    function hasAccess(uid) {
+      let u = userDoc(uid);
+      return u.get('activeUntil', null) != null && u.activeUntil > request.time && u.get('disabled', false) != true;
+    }
+
+    match /users/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
+      // Πρώτη δημιουργία από τον ίδιο: μόνο email (το δικό του), όνομα, ώρα. ΧΩΡΙΣ ημερομηνία/συσκευή.
+      allow create: if isSelf(uid)
+        && request.resource.data.keys().hasOnly(['email', 'name', 'createdAt'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100
+        && request.resource.data.createdAt == request.time;
+      // Ο ίδιος αλλάζει μόνο το όνομά του. Ο ιδιοκτήτης αλλάζει συνδρομή, σημείωση, συσκευή, απενεργοποίηση.
+      allow update: if (isSelf(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 100)
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeUntil', 'note', 'disabled', 'deviceId', 'deviceName']));
+      allow delete: if isAdmin();
+
+      // ΜΕΛΛΟΝΤΙΚΟΣ ΣΥΓΧΡΟΝΙΣΜΟΣ δεδομένων (πελάτες, ατζέντα…): μόνο με ενεργή συνδρομή,
+      // και εγγραφή μόνο από την ενεργή συσκευή (κάθε έγγραφο γράφει το deviceId της στο πεδίο «dev»).
+      match /data/{doc=**} {
+        allow read: if isSelf(uid) && hasAccess(uid);
+        allow create, update: if isSelf(uid) && hasAccess(uid) && request.resource.data.dev == userDoc(uid).deviceId;
+        allow delete: if isSelf(uid) && hasAccess(uid);
+      }
+    }
+
+    // Ποιος είναι διαχειριστής: το έγγραφο το φτιάχνει ο ιδιοκτήτης με το χέρι στο Firebase Console.
+    match /admins/{uid} {
+      allow read: if isSelf(uid);
+      allow write: if false;
+    }
+    // Ειδοποιήσεις για τον ιδιοκτήτη (π.χ. >3 μεταφορές συσκευής τον μήνα). Τις γράφουν μόνο οι Functions.
+    match /alerts/{id} {
+      allow read: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen']);
+      allow create, delete: if false;
+    }
+    // Κωδικοί μεταφοράς και ουρά email: μόνο οι Functions.
+    match /xferCodes/{uid} { allow read, write: if false; }
+    match /mail/{id} { allow read, write: if false; }
+
+    match /{path=**} { allow read, write: if false; }
+  }
+}

@@ -1,5 +1,9 @@
 import os
+<<<<<<< Updated upstream
 VER='vl-v288'
+=======
+VER='vl-v287'
+>>>>>>> Stashed changes
 R=os.path.dirname(os.path.abspath(__file__)); SITE=os.path.join(R,'..','site'); os.chdir(R)
 # Είσοδος: λογαριασμοί Firebase (account.js) μόνο όταν το firebase_config.js είναι συμπληρωμένο (FIREBASE_READY)·
 # αλλιώς η παλιά είσοδος με κωδικό (access.js), ακριβώς όπως πριν.

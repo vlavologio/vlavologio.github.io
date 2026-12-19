@@ -1,13 +1,13 @@
 {
   "name": "checkair-rules-test",
   "private": true,
-  "description": "Έλεγχος των κανόνων Firestore με τον emulator: npm install && npm test (θέλει Java)",
+  "description": "Έλεγχος των κανόνων Firestore με τον emulator: npm install && npm test (θέλει Java 21+· το firebase-tools 14 δουλεύει με Java 21)",
   "scripts": {
     "test": "firebase emulators:exec --only firestore --project demo-checkair --config ../../firebase.json \"node --test rules.test.mjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.0",
     "firebase": "^12.0.0",
-    "firebase-tools": "^16.0.1"
+    "firebase-tools": "^14.0.0"
   }
 }

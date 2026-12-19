@@ -100,7 +100,8 @@ exports.confirmTransfer = onCall(async (req) => {
 
 exports.deleteAccount = onCall(async (req) => {
   const uid = need(req);
-  await Promise.all([db.doc(`users/${uid}`).delete(), db.doc(`xferCodes/${uid}`).delete()]);
+  // recursiveDelete: σβήνει και το αντίγραφο cloud (users/{uid}/data/*), όχι μόνο το έγγραφο του λογαριασμού.
+  await Promise.all([db.recursiveDelete(db.doc(`users/${uid}`)), db.doc(`xferCodes/${uid}`).delete()]);
   await getAuth().deleteUser(uid);
   return { ok: true };
 });

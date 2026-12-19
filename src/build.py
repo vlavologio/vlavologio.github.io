@@ -1,8 +1,17 @@
 import os
-VER='vl-v284'
+VER='vl-v285'
 R=os.path.dirname(os.path.abspath(__file__)); SITE=os.path.join(R,'..','site'); os.chdir(R)
+# Είσοδος: λογαριασμοί Firebase (account.js) μόνο όταν το firebase_config.js είναι συμπληρωμένο (FIREBASE_READY)·
+# αλλιώς η παλιά είσοδος με κωδικό (access.js), ακριβώς όπως πριν.
+# Δοκιμή χωρίς Firebase: CHECKAIR_AUTH=firebase python3 src/build.py   (ή CHECKAIR_AUTH=legacy για την παλιά)
+import re as _re
+_fb=open('firebase_config.js').read(); _pid=_re.search(r'projectId:\s*"([^"]*)"',_fb).group(1); _key=_re.search(r'apiKey:\s*"([^"]*)"',_fb).group(1)
+_ready=bool(_pid) and 'ΣΥΜΠΛΗΡΩΣΕ' not in _pid+_key
+AUTH=os.environ.get('CHECKAIR_AUTH') or ('firebase' if _ready else 'legacy')
+ACCESS=(_fb+'\n'+open('account.js').read()) if AUTH=='firebase' else open('access.js').read()
+print('auth:',AUTH,'(Firebase '+('έτοιμο: '+_pid if _ready else 'όχι συμπληρωμένο')+')')
 d=''.join(open(f).read()+'\n' for f in ['data_split.js','data_hp_vrf.js','data_extra.js','data_inled.js','data_beh.js','data_out.js','data_parts.js','data_models.js','data_guide.js','data_tree.js','data_inst.js','data_ref.js','data_pipe.js','data_units.js','data_duct.js','data_verify.js','data_rules.js','data_more.js'])
-a=open('app.js').read(); _t='setTheme(LS.get("vl_theme","auto"));\nrenderAll();\n})();'; assert a.rstrip().endswith(_t), 'tail'; a=a.rstrip()[:-len(_t)]+open('bc.js').read()+'\n'+open('scan.js').read()+'\n'+open('tools.js').read()+'\n'+open('pipe.js').read()+'\n'+open('duct.js').read()+'\n'+open('menu.js').read()+'\n'+open('ocr.js').read()+'\n'+open('maint.js').read()+'\n'+open('qr.js').read()+'\n'+open('extras.js').read()+'\n'+open('mini.js').read()+'\n'+open('atlas.js').read()+'\n'+open('report.js').read()+'\n'+open('pdfdoc.js').read()+'\n'+open('video.js').read()+'\n'+open('access.js').read()+'\n'+open('agenda.js').read()+'\n'+open('more.js').read()+'\n'+_t+'\n'; sh=open('shell.html').read()
+a=open('app.js').read(); _t='setTheme(LS.get("vl_theme","auto"));\nrenderAll();\n})();'; assert a.rstrip().endswith(_t), 'tail'; a=a.rstrip()[:-len(_t)]+open('bc.js').read()+'\n'+open('scan.js').read()+'\n'+open('tools.js').read()+'\n'+open('pipe.js').read()+'\n'+open('duct.js').read()+'\n'+open('menu.js').read()+'\n'+open('ocr.js').read()+'\n'+open('maint.js').read()+'\n'+open('qr.js').read()+'\n'+open('extras.js').read()+'\n'+open('mini.js').read()+'\n'+open('atlas.js').read()+'\n'+open('report.js').read()+'\n'+open('pdfdoc.js').read()+'\n'+open('video.js').read()+'\n'+ACCESS+'\n'+open('agenda.js').read()+'\n'+open('more.js').read()+'\n'+_t+'\n'; sh=open('shell.html').read()
 h=sh.replace('/*DATA*/',d).replace('/*APP*/',a).replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta name="vl-ver" content="'+VER+'">',1)
 open(os.path.join(R,'..','..','vlavologio_offline.html'),'w').write(h)
 h2=h.replace('</head>','<link rel="manifest" href="manifest.json">\n</head>',1).replace('</body>','<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}</script>\n</body>',1)

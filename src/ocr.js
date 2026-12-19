@@ -81,7 +81,7 @@ function ocrCrop(img, sx, sy, sw, sh, tw, maxUp){
   sw = Math.max(8, sw); sh = Math.max(8, sh); var k = Math.min(maxUp||3, tw/sw), W = Math.round(sw*k), H = Math.round(sh*k);
   if(W*H > 9e6){ var f = Math.sqrt(9e6/(W*H)); W = Math.round(W*f); H = Math.round(H*f); }
   var c = document.createElement("canvas"); c.width = W; c.height = H; var x = c.getContext("2d", {willReadFrequently:true});
-  x.filter = "grayscale(1)"; x.drawImage(img, sx, sy, sw, sh, 0, 0, W, H); x.filter = "none"; c._k = W/sw; return c;
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.filter = "grayscale(1)"; x.drawImage(img, sx, sy, sw, sh, 0, 0, W, H); x.filter = "none"; c._k = W/sw; return c;
 }
 function ocrLines(d){ if(d && d.lines && d.lines.length) return d.lines; var o = []; (d&&d.blocks||[]).forEach(function(b){ (b.paragraphs||[]).forEach(function(p){ (p.lines||[]).forEach(function(l){ o.push(l); }); }); }); return o; }
 function ocrRot(img, deg){
@@ -97,17 +97,17 @@ function ocrSkew(img){
   for(var i=0;i<W*H;i++) g[i] = d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;
   for(var yy=2; yy<H-2; yy++) for(var xx=2; xx<W-2; xx++){ var i2 = yy*W+xx, m = (g[i2-2]+g[i2+2]+g[i2-2*W]+g[i2+2*W])/4; if(m - g[i2] > 28) pts.push(xx, yy); }
   if(pts.length < 400) return 0; var best = 0, bv = -1, v0 = 0, n = pts.length/2;
-  for(var a = -15; a <= 15; a += 0.5){ var r = a*Math.PI/180, sn = Math.sin(r), cs = Math.cos(r), hist = new Float32Array(H*2+W);
+  for(var a = -25; a <= 25; a += 0.5){ var r = a*Math.PI/180, sn = Math.sin(r), cs = Math.cos(r), hist = new Float32Array(H*2+W);
     for(var j=0;j<pts.length;j+=2){ var y2 = Math.round(-pts[j]*sn + pts[j+1]*cs) + W; hist[y2]++; }
     var s2 = 0; for(var k=0;k<hist.length;k++) s2 += hist[k]*hist[k]; if(a === 0) v0 = s2; if(s2 > bv){ bv = s2; best = a; } }
   // μόνο αν η κλίση είναι ξεκάθαρη (αλλιώς η φωτογραφία είναι ίσια ή πλάγια 90°)
-  return (bv > v0*1.15 && Math.abs(best) < 15) ? best : 0;
+  return (bv > v0*1.15 && Math.abs(best) < 25) ? best : 0;
 }
 function ocrRotA(img, deg){
   var W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, f = Math.min(1, 3200/Math.max(W,H)), w = Math.round(W*f), h = Math.round(H*f), r = Math.abs(deg*Math.PI/180);
   var c = document.createElement("canvas"); c.width = Math.round(w*Math.cos(r)+h*Math.sin(r)); c.height = Math.round(w*Math.sin(r)+h*Math.cos(r)); var x = c.getContext("2d");
   var t = document.createElement("canvas"); t.width = t.height = 1; var tx = t.getContext("2d", {willReadFrequently:true}); tx.drawImage(img, 0, 0, 1, 1); var px = tx.getImageData(0,0,1,1).data;
-  x.fillStyle = "rgb("+px[0]+","+px[1]+","+px[2]+")"; x.fillRect(0,0,c.width,c.height); /* γωνίες στο μέσο χρώμα: το λευκό μπερδεύει τον αναγνώστη */ x.translate(c.width/2, c.height/2); x.rotate(deg*Math.PI/180); x.drawImage(img, -w/2, -h/2, w, h);
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.fillStyle = "rgb("+px[0]+","+px[1]+","+px[2]+")"; x.fillRect(0,0,c.width,c.height); /* γωνίες στο μέσο χρώμα: το λευκό μπερδεύει τον αναγνώστη */ x.translate(c.width/2, c.height/2); x.rotate(deg*Math.PI/180); x.drawImage(img, -w/2, -h/2, w, h);
   // κρατάμε μόνο το εσωτερικό ορθογώνιο (χωρίς τις γεμισμένες γωνίες, που χαλάνε την ανάγνωση)
   var ix = Math.ceil(h*Math.sin(r)*Math.cos(r)) + 2, iy = Math.ceil(w*Math.sin(r)*Math.cos(r)) + 2, o = document.createElement("canvas");
   ix = Math.min(ix, c.width/3); iy = Math.min(iy, c.height/3); o.width = Math.round(c.width-2*ix); o.height = Math.round(c.height-2*iy); o.getContext("2d").drawImage(c, ix, iy, o.width, o.height, 0, 0, o.width, o.height); return o;
@@ -216,12 +216,14 @@ function platePhoto(file){
         scanMsg("🏷️ Ελέγχω αν η φωτογραφία είναι γυρισμένη…");
         [90, 270, 180].forEach(function(d){ chain = chain.then(function(){ if(best.g >= 12) return;
           var rc = ocrRot(img, d), cc = ocrCrop(rc, 0, 0, rc.width, rc.height, Math.round(2000*rc.width/Math.max(rc.width,rc.height)), 2);
-          return w.recognize(cc, {}, {text:true, blocks:true}).then(function(r){ var g = good(r); if(g > best.g) best = {r:r, g:g, c:cc, im:rc}; }); }); });
+          return w.recognize(cc, {}, {text:true, blocks:true}).then(function(r){ var g = good(r); if(g > best.g && g >= 6 && g >= best.g + 3) best = {r:r, g:g, c:cc, im:rc}; }); }); });
         return chain.then(function(){ img = best.im; IW = img.width; IH = img.height; c1 = best.c; if(best.g >= 12) return best.r;
         // μικρή ταμπέλα μέσα σε μεγάλη φωτογραφία: διαβάζουμε 4 επικαλυπτόμενα κομμάτια από πιο κοντά
         scanMsg("🏷️ Ψάχνω την ταμπέλα από πιο κοντά…");
-        var tch = Promise.resolve(); [[0,0],[.4,0],[0,.4],[.4,.4]].forEach(function(t){ tch = tch.then(function(){ if(best.g >= 40) return;
+        var tch = Promise.resolve(); [[0,0],[.4,0],[0,.4],[.4,.4],[.2,.4],[.2,.2],[.2,0]].forEach(function(t){ tch = tch.then(function(){ if(best.g >= 40) return;
           var tx = t[0]*IW, ty = t[1]*IH, tw = .6*IW, th = .6*IH, ct = ocrCrop(img, tx, ty, tw, th, Math.round(2000*tw/Math.max(tw,th)), 3), kt = ct._k;
+          // στραβή ταμπέλα μέσα στο κομμάτι: ισιώνουμε μόνο για την ανάγνωση (οι θέσεις των λέξεων μένουν κατά προσέγγιση)
+          try{ var skt = ocrSkew(ct); if(Math.abs(skt) >= 4 && Math.abs(skt) <= 25){ var rt = ocrRotA(ct, -skt); rt._k = kt; ct = rt; } }catch(x){}
           return w.recognize(ct, {}, {text:true, blocks:true}).then(function(r){ var g = good(r); if(g > best.g && g >= 12){
             var ws = ocrWords(r.data).map(function(x){ var b = x.bbox; return {text:x.text, confidence:x.confidence, bbox:{x0:(tx+b.x0/kt)*c1._k, x1:(tx+b.x1/kt)*c1._k, y0:(ty+b.y0/kt)*c1._k, y1:(ty+b.y1/kt)*c1._k}}; });
             best = {r:{data:{text:r.data.text, words:ws}}, g:g, c:c1, im:img}; } }); }); });
@@ -233,6 +235,8 @@ function platePhoto(file){
         var sx = bx ? bx[0]/k : 0, sy = bx ? bx[1]/k : 0, sw = bx ? bx[2]/k : IW, sh = bx ? bx[3]/k : IH;
         // 2) μόνο η ταμπέλα, μεγεθυμένη
         var c2 = ocrCrop(img, sx, sy, sw, sh, 1600, 4);
+        // ταμπέλα στραβή μέσα στη φωτογραφία: ισιώνουμε και το κομμάτι της ταμπέλας
+        try{ if(bx){ var sk2 = ocrSkew(c2); if(Math.abs(sk2) >= 4 && Math.abs(sk2) <= 25){ var r2c = ocrRotA(c2, -sk2); r2c._k = c2._k; c2 = r2c; } } }catch(x){}
         return w.setParameters({tessedit_pageseg_mode:"6"}).then(function(){ return w.recognize(c2, {}, {text:true, blocks:true}); }).then(function(r2){
           txt.unshift(r2.data.text||"");
           // 2β) δεύτερη ανεξάρτητη ανάγνωση της ταμπέλας (άλλη κλίμακα/τρόπος) για διασταύρωση

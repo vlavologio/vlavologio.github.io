@@ -278,7 +278,7 @@ T.midea_mthermal = {
 
 T.samsung_ehs = {
   name: "Samsung EHS (αντλίες θερμότητας) – ειδικοί κωδικοί νερού",
-  src: "Samsung EHS service manuals (κωδικοί 9xx) + κοινοί κωδικοί Samsung",
+  src: "Samsung EHS service manuals (κωδικοί 9xx) + κοινοί κωδικοί Samsung · Επαλήθευση 12/2026: Samsung EHS service manual AE090JXYDEH (E604, E903, E904, E911, E912) & Samsung Service Korea (E901–E906) – ταυτίζονται",
   note: "Οι κωδικοί εξωτερικής/ψυκτικού είναι κοινοί με τον πίνακα Samsung (E2xx, E4xx, E5xx). Εδώ οι κωδικοί υδραυλικού (σειρά 6xx/9xx) όπως στα manuals AE090/RC090 (split/TDM). ΠΡΟΣΟΧΗ: στη Gen6 mono ορισμένοι 9xx έχουν αλλάξει σημασία (π.χ. E901 αισθητήρας πίεσης, E912 διακόπτης ροής ανοιχτός, E914 κλειστός, E916 θερμοστάτης) – επιβεβαίωσε τη γενιά. Πατώντας TEST στο ενσύρματο εμφανίζεται ο κωδικός.",
   codes: [
     [["E601"],"Επικοινωνία hydro unit – χειριστηρίου","Καλωδίωση χειριστηρίου."],
@@ -1180,7 +1180,7 @@ T.hitachi_yutaki = {
 
 T.fujitsu_waterstage = {
   name: "Fujitsu WATERSTAGE – επίσημο maintenance document",
-  src: "Fujitsu – Waterstage Maintenance Manual 2105 (Super High Power WGYG/WGYK160-170DJ, WOYG/WOYK)",
+  src: "Fujitsu – Waterstage Maintenance Manual 2105 (Super High Power WGYG/WGYK160-170DJ, WOYG/WOYK) · Επαλήθευση 12/2026: Waterstage Split Comfort DHW installation 2125 & AOYA18LALL manual (Fault diagnosis) – ταυτίζονται, +32",
   note: "Αριθμοί 10–516 = οθόνη υδραυλικής μονάδας. Κωδικοί 11–A9 = αναλαμπές LED στην πλακέτα interface (πράσινη LED2 / κόκκινη LED1). Συνεχές αργό αναβόσβημα = pump down, συνεχώς αναμμένη = απόψυξη.",
   chk: "12/2026 – επίσημο maintenance document Fujitsu.",
   codes: [
@@ -1208,7 +1208,7 @@ T.fujitsu_waterstage = {
     [["11"],"LED πράσινο 1 / κόκκινο 1: επικοινωνία υδραυλικής–εξωτερικής","Καλώδιο διασύνδεσης, τροφοδοσία."],
     [["23"],"LED πράσινο 2 / κόκκινο 3: μη επιτρεπτή σύνδεση (σειρά)","Συνδυασμός μονάδων."],
     [["31"],"LED πράσινο 3 / κόκκινο 1: τροφοδοσία εσωτερικής","Τάση, κλέμες."],
-    [["32"],"LED πράσινο 3 / κόκκινο 2: σειριακή επικοινωνία controller–interface","Καλώδιο/πλακέτες."],
+    [["32"],"Οθόνη: αισθητήριο προσαγωγής 2 · LED πράσινο 3 / κόκκινο 2: σειριακή επικοινωνία controller–interface","Αν φαίνεται στην οθόνη: καλωδίωση/αισθητήριο. Αν είναι αναλαμπές LED: καλώδιο/πλακέτες."],
     [["41"],"LED πράσινο 4 / κόκκινο 1: σήμα ισχύος αντλίας (ανοιχτό/βραχυκύκλωμα)","Πλακέτα/φίσα κωδικοποίησης."],
     [["42"],"LED πράσινο 4 / κόκκινο 2: θερμίστορ εναλλάκτη υδραυλικής","Θερμίστορ, φίσα."],
     [["61"],"LED 6/1: τροφοδοσία εξωτερικής","Τάση, κλέμες."],
@@ -1266,7 +1266,7 @@ T.samsung_ehs.src += " · Samsung EHS Mono AE***CXYD installation manual (πίν
 
 T.wolf_cha = {
   name: "Wolf CHA Monoblock – επίσημες οδηγίες τεχνικού",
-  src: "WOLF – Betriebsanleitung für den Fachhandwerker CHA-07/400V, CHA-10/400V (πίνακας Fehlercodes 13.9)",
+  src: "WOLF – Betriebsanleitung für den Fachhandwerker CHA-07/400V, CHA-10/400V (πίνακας Fehlercodes 13.9) · Έλεγχος 12/2026: εγχειρίδιο χρήστη CHA (Störung 119 = Abtauenergie) συμφωνεί· ο πλήρης πίνακας είναι μόνο στο εγχειρίδιο για τεχνικό",
   note: "Ο κωδικός φαίνεται στη μονάδα AM ή στο BM-2 ως «Störung XX». Αφού διορθωθεί, πάτα «Störung quittieren».",
   chk: "12/2026 – επίσημες οδηγίες Wolf.",
   codes: [

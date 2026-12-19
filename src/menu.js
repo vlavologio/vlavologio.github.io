@@ -128,7 +128,7 @@ function vlMergeLS(ls, fromFile){
       if(k==="vl_hist"){ var a = JSON.parse(cur||"[]"), b = JSON.parse(v||"[]"), ids = {}; a.forEach(function(h){ ids[h.id]=1; }); b.forEach(function(h){ if(h && h.id && !ids[h.id]){ a.push(h); n++; } }); localStorage.setItem(k, JSON.stringify(a)); return; }
       if(k==="vl_notes"){ var o = JSON.parse(cur||"{}"), p = JSON.parse(v||"{}"); Object.keys(p).forEach(function(x){ if(!o[x]){ o[x]=p[x]; n++; } }); localStorage.setItem(k, JSON.stringify(o)); return; }
       if(cur===null || k==="vl_state"){ localStorage.setItem(k, v); n++; }
-    }catch(x){}
+    }catch(x){ vlStoreFail(x, true); }
   });
   return n;
 }

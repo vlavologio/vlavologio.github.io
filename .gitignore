@@ -1,0 +1,3 @@
+# Firebase CLI (τοπικά αρχεία, δεν ανεβαίνουν)
+.firebase/
+firebase-debug.log

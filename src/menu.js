@@ -112,8 +112,8 @@ document.addEventListener("click", function(e){
   LS.set("vl_welcomed", true); var w = document.getElementById("welcome"); if(w) w.hidden = true;
   if(b.id==="welhelp") movOpen("❓ Πώς δουλεύει", HELP_HTML);
 });
-// ===== Μεταφορά δεδομένων από την παλιά διεύθυνση (kalivakos1-arch.github.io/vlavologio) =====
-var OLD_ORIGIN = "https://kalivakos1-arch.github.io";
+// ===== Μεταφορά δεδομένων από παλιές διευθύνσεις (kalivakos1-arch.github.io/vlavologio, vlavologio.github.io) =====
+var OLD_ORIGINS = ["https://kalivakos1-arch.github.io", "https://vlavologio.github.io"];
 function vlMergeLS(ls){
   var n = 0;
   Object.keys(ls||{}).forEach(function(k){
@@ -131,12 +131,15 @@ function vlAllLS(){ var o = {}; for(var i=0;i<localStorage.length;i++){ var k = 
 (function(){
   if(!/mig=1/.test(location.hash) || !window.opener) return;
   window.addEventListener("message", function(e){
-    if(e.origin!==OLD_ORIGIN || !e.data || e.data.t!=="vlmig") return;
-    var n = vlMergeLS(e.data.ls); try{ e.source.postMessage({t:"vlmig-ok", n:n}, e.origin); }catch(x){}
-    try{ localStorage.setItem("vl_migrated", String(Date.now())); }catch(x){}
-    history.replaceState(null, "", location.pathname); alert("✅ Τα δεδομένα σου μεταφέρθηκαν στη νέα διεύθυνση."); location.reload();
+    if(OLD_ORIGINS.indexOf(e.origin)<0 || e.origin===location.origin || !e.data || e.data.t!=="vlmig") return;
+    var n = vlMergeLS(e.data.ls), ph = Array.isArray(e.data.photos) ? e.data.photos : [];
+    ph.reduce(function(p, x){ return p.then(function(){ return (x && x.id && typeof pPut==="function") ? pPut(x).catch(function(){}) : null; }); }, Promise.resolve()).then(function(){
+      try{ e.source.postMessage({t:"vlmig-ok", n:n, p:ph.length}, e.origin); }catch(x){}
+      try{ localStorage.setItem("vl_migrated", String(Date.now())); }catch(x){}
+      history.replaceState(null, "", location.pathname); alert("✅ Τα δεδομένα σου μεταφέρθηκαν στη νέα διεύθυνση."); location.reload();
+    });
   });
-  try{ window.opener.postMessage({t:"vlmig-ready"}, OLD_ORIGIN); }catch(x){}
+  OLD_ORIGINS.forEach(function(o){ try{ window.opener.postMessage({t:"vlmig-ready"}, o); }catch(x){} });
 })();
 // ===== Αναφορά από κάθε σελίδα, με προσυμπληρωμένο το πού είναι και τι έχει επιλέξει ο χρήστης =====
 var VL_TRAIL = [];

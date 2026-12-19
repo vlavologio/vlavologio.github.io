@@ -12368,12 +12368,14 @@ function plateParse(raw){
   outer: for(var ci=0; ci<cands.length && ci<12; ci++){
     var vs = ocrVariants(cands[ci].replace(/\s/g,""));
     for(var vi=0; vi<vs.length; vi++){
-      for(var bi=0; bi<bObjs.length; bi++){ var h = detectOem(bObjs[bi], vs[vi]); if(!h || !h.o) continue;
+      for(var bi=0; bi<bObjs.length; bi++){
+        // χωρίς μάρκα: ο πρώτος κανόνας που ταιριάζει στο μοντέλο (οι κανόνες συγκεκριμένης μάρκας προηγούνται και δίνουν και τη μάρκα)
+        var h = known ? detectOem(bObjs[bi], vs[vi]) : (vs[vi].length >= 4 ? OEMRX.filter(function(x){ return x.o && x.re.test(vs[vi]); })[0] : null); if(!h || !h.o) continue;
         // γενικός κανόνας (όχι της συγκεκριμένης μάρκας): δεκτός μόνο αν το διάβασμα είναι στέρεο (γραμμή «Model» ή ίδιο σε 2 αναγνώσεις, χωρίς «διόρθωση» γραμμάτων)
         var solid = ci < nMod || occ(cands[ci]) >= 2;
-        if(!h.b && (!solid || (vi > 0 && occ(cands[ci]) < 2 && ci >= nMod))) continue;
+        if((!h.b || !known) && (!solid || (vi > 0 && occ(cands[ci]) < 2 && ci >= nMod))) continue;
         if(known && !(h.b || bObjs[bi].own===h.o || !bObjs[bi].own)) continue;
-        var bn = known ? bObjs[bi].n : plFacBrand(h.o);
+        var bn = known ? bObjs[bi].n : (h.b ? h.b[0] : plFacBrand(h.o));
         R.model = vs[vi]; R.modelRaw = cands[ci]; R.hit = {b:bn, o:h.o, w:h.w, spec:!!(h.b && h.b.length <= 2), own:!!h.b, anon:!known}; break outer; }
     }
   }

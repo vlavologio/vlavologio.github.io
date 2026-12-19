@@ -954,9 +954,20 @@ function colJudge(t, cols){
   return '';
 }
 function num(id){ var e=$(id); if(!e) return NaN; return parseFloat(String(e.value).replace(",",".")); }
+// Έλεγχος λογικών ορίων στα εργαλεία: [[id, min, max, όνομα, μονάδα], ...]. Επιστρέφει προειδοποίηση (ή "") και κοκκινίζει το πεδίο.
+// Με λάθος τιμή ΔΕΝ βγάζουμε αποτέλεσμα: ένας λάθος αριθμός σε μέτρηση μπορεί να οδηγήσει σε λάθος γέμισμα φρέον.
+function vlRange(L){
+  var bad = [];
+  L.forEach(function(c){ var e = document.getElementById(c[0]); if(!e) return; var v = parseFloat(String(e.value).replace(",", ".")), b = !isNaN(v) && (v<c[1] || v>c[2]);
+    if(b){ e.setAttribute("aria-invalid", "true"); bad.push('<b>'+esc(c[3])+'</b>: '+esc(e.value)+(c[4]?' '+c[4]:'')+' – λογικά όρια '+String(c[1]).replace(".", ",")+' έως '+String(c[2]).replace(".", ",")+(c[4]?' '+c[4]:'')); }
+    else e.removeAttribute("aria-invalid"); });
+  return bad.length ? '<div class="pver bad">⚠️ <b>Έλεγξε την τιμή</b> – δεν βγάζω αποτέλεσμα με αδύνατη μέτρηση.<br>'+bad.join('<br>')+'</div>' : '';
+}
 function fanVerdict(){
   var el = $("fverd"); if(!el) return;
   var t = S.ft, kn = fanKnown().filter(function(e){return e.t===t && e.w===(S.fw||"out");})[0], out = [];
+  var rg = vlRange([["fr1",0,1e6,"Ωμ","Ω"],["fr2",0,1e6,"Ωμ","Ω"],["fr3",0,1e6,"Ωμ","Ω"],["fr4",0,1e6,"Ωμ","Ω"],["fr5",0,1e6,"Ωμ","Ω"],["fr6",0,1e6,"Ωμ","Ω"],["fcap",0,200,"Πυκνωτής","μF"],["fcapr",0,200,"Πυκνωτής ετικέτα","μF"],["fvm",0,800,"Vm","V"],["fvc",0,800,"Τάση","V"],["fvs",0,800,"Τάση","V"],["fvh",0,800,"Τάση","V"]]);
+  if(rg){ el.innerHTML = rg; return; }
   function pairCheck(i0, lab){
     var a=num("fr"+(i0||1)), b=num("fr"+((i0||1)+1)), c=num("fr"+((i0||1)+2));
     if(isNaN(a)||isNaN(b)||isNaN(c)) return '';
@@ -1304,6 +1315,8 @@ function presCalc(){
   var ref=$("pref").value, u=$("punit").value, ty=$("ptype").value, md=$("pmode").value;
   S.pref=ref; S.punit=u;
   function g(id){ var v=num(id); return isNaN(v)?NaN:(u==="psi"?v/14.5038:v); }
+  var pk = u==="psi" ? 14.5 : 1, rg = vlRange([["ptin",-10,50,"Θερμ. χώρου","°C"],["ptout",-30,55,"Θερμ. έξω","°C"],["plp",-1*pk,50*pk,"Χαμηλή πίεση",u],["php",-1*pk,50*pk,"Υψηλή πίεση",u],["ptsuc",-40,90,"Θερμόμετρο αναρρόφησης","°C"],["ptliq",-40,90,"Θερμόμετρο υγρού","°C"]]);
+  if(rg){ el.innerHTML = rg; return; }
   var tin=num("ptin"), tout=num("ptout"), lp=g("plp"), hp=g("php"), tsuc=num("ptsuc"), tliq=num("ptliq");
   var o=[], f1=function(x){return (Math.round(x*10)/10).toFixed(1);}, pu=function(bar){ return u==="psi"? (bar*14.5038).toFixed(0)+' psi' : bar.toFixed(1)+' bar'; };
   if(md==="heat" && ty!=="vrf") o.push('<div class="small info">ℹ️ Σε θέρμανση, στα split η βαλβίδα service (σωλήνας αερίου) δείχνει την ΥΨΗΛΗ πίεση. Γράψ\' την στο «Υψηλή πίεση».</div>');

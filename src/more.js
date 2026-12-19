@@ -19,7 +19,8 @@
       '<label class="small">Άτομα που μένουν συνήθως<input id="btu_p" class="mrv" inputmode="numeric" value="2"></label></div>'+
       '<label class="small"><input type="checkbox" id="btu_k" class="mrv"> Είναι κουζίνα (+4.000 BTU/h)</label><div id="btu_out" style="margin-top:8px"></div></div>';
   }, calc:function(){
-    var A = ival("btu_a"), H = ival("btu_h"), o = el("btu_out"); if(!o) return; S.btuA = el("btu_a").value; S.btuH = el("btu_h").value;
+    var A = ival("btu_a"), H = ival("btu_h"), o = el("btu_out"); if(!o) return;
+    var rg = vlRange([["btu_a",0,2000,"Εμβαδόν","m²"],["btu_h",1.5,10,"Ύψος ταβανιού","m"]]); if(rg){ o.innerHTML = rg; return; } S.btuA = el("btu_a").value; S.btuH = el("btu_h").value;
     if(isNaN(A) || A<=0){ o.innerHTML = '<div class="small">Γράψε το εμβαδόν.</div>'; return; }
     var ft = A*10.7639, base = null; for(var i=0;i<BTU_TAB.length;i++) if(ft <= BTU_TAB[i][0]){ base = BTU_TAB[i][1]; break; }
     if(ft < 100) base = 5000;
@@ -46,7 +47,9 @@
       '<div id="fl_out"></div><div class="psec"><div class="pst">Κανόνες ασφαλείας</div><ul class="svcol">'+FLAM_RULES.map(function(r){ return '<li>'+esc(r)+'</li>'; }).join("")+'</ul></div>'+
       '<div class="small">Πηγή: '+esc(FLAM_SRC)+'. Ο πίνακας ελάχιστου εμβαδού στο manual του μηχανήματος υπερισχύει.</div></div>';
   }, calc:function(){
-    var o = el("fl_out"); if(!o) return; var r = el("fl_r").value, h0 = parseFloat(el("fl_h").value), M = ival("fl_m"), A = ival("fl_a");
+    var o = el("fl_out"); if(!o) return;
+    var rg = vlRange([["fl_m",0,100,"Φορτίο","kg"],["fl_a",0,2000,"Εμβαδόν","m²"]]); if(rg){ o.innerHTML = rg; return; }
+    var r = el("fl_r").value, h0 = parseFloat(el("fl_h").value), M = ival("fl_m"), A = ival("fl_a");
     S.flR = r; S.flH = el("fl_h").value; S.flM = el("fl_m").value; S.flA = el("fl_a").value;
     var L = FLAM[r].lfl, k = 2.5*Math.pow(L,1.25)*h0, m1 = 4*L, m2 = 26*L, m3 = 130*L, h = [];
     h.push('<div class="small" style="margin:6px 0">'+r+' – '+FLAM[r].cls+' · m1 = '+f(m1,3)+' kg · m2 = '+f(m2,3)+' kg · m3 = '+f(m3,2)+' kg</div>');

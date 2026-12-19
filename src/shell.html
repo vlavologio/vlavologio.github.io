@@ -77,6 +77,7 @@ header .hgrow{flex:1;min-width:0}
 input,select{font-family:inherit}
 input{width:100%;font-size:17px;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px;outline:none;-webkit-appearance:none}
 input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+input[aria-invalid=true]{border-color:var(--bad)!important;box-shadow:0 0 0 3px var(--badbg)}
 /* μάρκα */
 .bsearch{display:flex;gap:6px;position:relative}
 .bsearch input{flex:1;font-size:18px;font-weight:650;padding:13px 14px 13px 42px;min-width:0}

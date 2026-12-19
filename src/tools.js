@@ -23,6 +23,7 @@ function ptForm(){
 function ptCalc(){
   var o=document.getElementById("pt_out"); if(!o) return;
   var r=document.getElementById("pt_ref").value, u=document.getElementById("pt_u").value; S.ptref=r; S.punit=u;
+  var rg = vlRange([["pt_p",u==="psi"?-14.5:-1,u==="psi"?870:60,"Πίεση",u],["pt_t",-60,100,"Θερμοκρασία","°C"]]); if(rg){ o.innerHTML = rg; return; }
   var gl = !!PTB[r], p=nval("pt_p"), t=nval("pt_t"), h=[];
   var pu=function(bar){ return u==="psi" ? fx(bar*14.5038,0)+' psi' : fx(bar,2)+' bar'; };
   var tmin=PT[r][0][0], tmax=PT[r][PT[r].length-1][0];
@@ -60,6 +61,7 @@ function fgasCalc(){
   var o=document.getElementById("fg_out"); if(!o) return;
   var r=document.getElementById("fg_ref").value; S.fgref=r;
   document.getElementById("fg_gwpw").style.display = r==="other" ? "" : "none";
+  var rg = vlRange([["fg_kg",0,1000,"Κιλά","kg"],["fg_gwp",0,25000,"GWP",""]]); if(rg){ o.innerHTML = rg; return; }
   var i=REFI[r], kg=nval("fg_kg"), herm=document.getElementById("fg_herm").checked, lds=document.getElementById("fg_lds").checked;
   if(i && i.natural){ o.innerHTML = V("good","<b>"+r+"</b> είναι φυσικό ψυκτικό – δεν μετράει σε τόνους CO₂ του Κανονισμού F-gas. Ισχύουν όμως οι κανόνες ασφαλείας για εύφλεκτα."); return; }
   if(i && i.hcfc){ o.innerHTML = V("mid","<b>R22</b> είναι HCFC – ανήκει στον κανονισμό για τις ουσίες που καταστρέφουν το όζον, όχι στον F-gas. Στην ΕΕ δεν επιτρέπεται συμπλήρωση· μόνο ανάκτηση από πιστοποιημένο τεχνικό."); return; }
@@ -91,6 +93,7 @@ function airForm(){
 }
 function airCalc(){
   var o=document.getElementById("ai_o"); if(!o) return;
+  var rg = vlRange([["ai_in",-30,70,"Θερμοκρασία","°C"],["ai_out",-30,70,"Θερμοκρασία","°C"],["ai_rh",0,100,"Υγρασία","%"],["ai_s",-30,70,"Θερμοκρασία επιφάνειας","°C"]]); if(rg){ o.innerHTML = rg; return; }
   var m=document.getElementById("ai_m").value, ti=nval("ai_in"), to=nval("ai_out"), rh=nval("ai_rh"), ts=nval("ai_s"), h=[];
   if(!isNaN(ti)&&!isNaN(to)){
     var dt = m==="cool" ? ti-to : to-ti, lo = m==="cool"?8:15, hi = m==="cool"?14:25;

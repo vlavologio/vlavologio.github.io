@@ -157,6 +157,7 @@ var BRANDS = [
   {n:"Crown", cands:GENERIC},
   {n:"Eskimo", cands:GENERIC},
   {n:"Inclima", fac:"Inclima – μάρκα της FG Europe (που φέρνει και Midea / Comfee / Eskimo)", cands:{split:["midea","gree","aux"], hp:["midea"], vrf:["midea"], vrfhr:["midea"]}, hint:"Δεν βρήκαμε επίσημο έγγραφο που να λέει ποιο εργοστάσιο φτιάχνει τα Inclima. Η FG Europe φέρνει κυρίως Midea – δοκίμασε πρώτα τον πίνακα Midea και έλεγξε το ταμπελάκι της εξωτερικής (Manufacturer)."},
+  {n:"Ayco", cands:{split:["aux","midea","gree","tcl","hisense","haier"], hp:["midea","gree"], vrf:["midea","gree"], vrfhr:["midea","gree"]}, hint:"Ayco (σειρές 12/18/24FP40BW και 12IF40WF Wi‑Fi, R32, προέλευση Κίνα): δεν βρέθηκε επίσημο έγγραφο που να λέει ποιο εργοστάσιο τα φτιάχνει, ούτε δημοσιευμένο βλαβολόγιο. Πρώτη μπαίνει η AUX μόνο επειδή τεχνικός ανέφερε από εμπειρία ότι είναι AUX – ΔΕΝ είναι επιβεβαιωμένο. Δες «Manufacturer / Made by» στο ταμπελάκι («Ningbo AUX» = AUX) ή την πλακέτα πριν εμπιστευτείς τον κωδικό."},
   {n:"Izumi", cands:GENERIC},
   {n:"Kumo", cands:GENERIC},
   {n:"Telco", cands:GENERIC},
@@ -183,7 +184,7 @@ var ALIAS = {
  "F&U":["εφ εντ γιου","fu"], "Eurolamp":["ευρολαμπ","γιουρολαμπ"], "Primo":["πριμο","πρίμο"], "Philco":["φιλκο","φίλκο"], "Arielli":["αριελι","αριέλι"], "Finlux":["φινλουξ"],
  "Nuvelle":["νουβελ"], "Miyato":["μιγιατο","μιγιάτο"], "Coolstar":["κουλσταρ"], "United":["γιουνάιτεντ","γιουναιτεντ"], "Intercool":["ιντερκουλ"], "Omnys":["ομνις"], "Inclima":["ινκλιμα","ινκλίμα","ίνκλιμα"], "Comfee":["κομφι","κόμφι","κομφή","comfee'","comfy","κομφυ"], "Intertherm":["ιντερθερμ","ιντερθέρμ","ιντερτερμ","inventor by intertherm"], "National":["νάσιοναλ","νασιοναλ","νάσιοναλ"], "Goldstar":["γκολντσταρ","γκόλντσταρ","gold star"], "Kelon":["κελον","κέλον"], "York":["γιορκ","γιόρκ"], "Electra":["ηλεκτρα","ηλέκτρα","ελεκτρα"], "Tadiran":["ταντιραν","ταντιράν"], "Chigo":["τσιγκο","τσίγκο","chico"], "Teco":["τεκο","τέκο"], "Daewoo":["ντεου","ντέου","νταεγου"], "Fedders":["φεντερς","φέντερς"], "Westinghouse":["γουεστινγκχαουζ","ουεστινγκχαουζ"], "Whirlpool":["γουερλπουλ","ουερλπουλ","βερλπουλ"], "Sinclair":["σινκλερ","σινκλέρ"], "Aermec":["αερμεκ","αέρμεκ"], "Riello":["ριελο","ριέλλο","ριελλο"], "Fisher":["φισερ","φίσερ"], "De'Longhi":["ντελονγκι","ντελόνγκι","ντελονγκη","delonghi","de longhi","pinguino","πινγκουινο"],
  "Xiaomi":["σιαομι","σιαόμι","ξιαομι"], "Beko":["μπεκο","μπέκο"], "Sharp":["σαρπ","σάρπ"], "Olimpia Splendid":["ολυμπια","ολίμπια","ολυμπια σπλεντιντ","ολιμπια σπλεντιντ"], "Crown":["κραουν"], "Eskimo":["εσκιμο","εσκιμώ"],
- "Izumi":["ιζουμι"], "Kumo":["κουμο"], "Telco":["τελκο"], "Winson":["γουινσον"]
+ "Ayco":["αικο","άικο","αϊκο","άυκο","αυκο","αγικο","aico","ayko"], "Izumi":["ιζουμι"], "Kumo":["κουμο"], "Telco":["τελκο"], "Winson":["γουινσον"]
 };
 function stripAcc(s){ return String(s).toLowerCase().normalize ? String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"") : String(s).toLowerCase(); }
 function gr2latB(s){
@@ -231,7 +232,7 @@ function brandMatches(q){
   return out.slice(0,8).map(function(x){return x.b;});
 }
 
-var NOOFF = ["Sendo","Nexi (by Sendo)","Equation","Primo","Philco","Finlux","Miyato","Coolstar","United","Intercool","Crown","Eskimo","Izumi","Kumo","Telco","Winson","Makito","Qualitair","Sang","CHiQ","Hyundai","Juro-Pro","Morris"];
+var NOOFF = ["Sendo","Nexi (by Sendo)","Equation","Primo","Philco","Finlux","Miyato","Coolstar","United","Intercool","Crown","Eskimo","Izumi","Kumo","Telco","Winson","Makito","Ayco","Qualitair","Sang","CHiQ","Hyundai","Juro-Pro","Morris"];
 var OEM_TIP = "Πώς βρίσκω το εργοστάσιο: στο ταμπελάκι της εξωτερικής κοίτα «Manufacturer / Made by / Κατασκευαστής»: «Ningbo AUX» = AUX, «GD Midea» ή «Midea» = Midea, «Gree Electric Appliances (Zhuhai)» = Gree, «TCL» = TCL, «Hisense» = Hisense, «Haier/Qingdao Haier» = Haier. Βοηθάει και η πλακέτα (λογότυπο/κωδικός), και ο τύπος κωδικού: τετραψήφιοι EH/EL/EC/PC = Midea.";
 
 // ===== Αυτόματη αναγνώριση εργοστασίου από το μοντέλο =====

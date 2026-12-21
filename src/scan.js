@@ -360,6 +360,7 @@ function dtreeHtml(){
   var tr = DTREE[S.dt.t], id = S.dt.path[S.dt.path.length-1], nd = tr.n[id];
   if(nd.go){ S.dt = {t:nd.go, path:[DTREE[nd.go].start]}; return dtreeHtml(); }
   var h = '<div class="dtw"><div class="dthead"><b>'+esc(tr.t)+'</b><span class="small">βήμα '+S.dt.path.length+'</span></div>';
+  h += safeBox(['el','ref']);
   if(nd.q) h += '<div class="dtq">'+esc(nd.q)+'</div><div class="dtbtns"><button class="mini dty" data-dta="y">✔ Ναι</button><button class="mini dtn" data-dta="n">✘ Όχι</button></div>';
   else {
     var p = nd.p ? partById(nd.p) : null;
@@ -1002,7 +1003,7 @@ function gdRender(){
   }
   var s = g.st[g.i], r = g.res[s.id];
   h += '<div class="card gdstep"><div class="dthead"><b>'+(g.i+1)+'. '+esc(s.t)+'</b><span class="small">βήμα '+(g.i+1)+' από '+g.st.length+'</span></div>'+
-    '<div class="gdhow">'+esc(s.how)+'</div>'+
+    safeFor(s.t+' '+s.how, ['el'])+'<div class="gdhow">'+esc(s.how)+'</div>'+
     (s.resetStep?'':'<div class="gdok">✔ Εντάξει: '+esc(s.ok)+'</div><div class="gdbad">✘ Εκτός: '+esc(s.bad)+'</div>')+
     gdExpect(s.id)+(s.u?'<label class="small">Τι μέτρησες ('+esc(s.u)+')<input id="gdval" value="'+esc(g.val[s.id]||"")+'" inputmode="text" placeholder="'+esc(GD_PH[s.id]||"προαιρετικά")+'"></label><div id="gdhint">'+gdHint(s.id, g.val[s.id]||"")+'</div>':'')+
     (s.part?'<button class="plk" data-gopart="'+s.part+'" data-fcode="'+esc(g.code)+'" data-ftitle="'+esc(g.title)+'" data-fside="'+esc(g.side)+'" id="gdhowto">'+partById(s.part).icon+' Πώς μετράω αναλυτικά</button>':'')+

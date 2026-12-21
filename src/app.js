@@ -606,12 +606,33 @@ function renderOem(){
 function oemFound(n, w){ return '<div class="oemhit"><div class="oemh1">🏭 Εργοστάσιο: <b>'+esc(n)+'</b></div><div class="small">'+esc(w||'')+'</div><div class="small">✔ Οι κωδικοί παρακάτω είναι πλέον αυτού του εργοστασίου.</div></div>'; }
 function markChips(){ var cs=$("oembox").querySelectorAll(".chip"); for(var i=0;i<cs.length;i++){ cs[i].classList.toggle("on", cs[i].getAttribute("data-o")===S.oem); } if(typeof svcUpd==="function") svcUpd(); }
 
+
+// ===== Προειδοποιήσεις ασφαλείας (σε κάθε οδηγό με καπάκια/τάση/ψυκτικό) =====
+var SAFE_TXT = {
+  el: ["⚡ Κίνδυνος ηλεκτροπληξίας","Αποσύνδεσε τη μονάδα από την παροχή ρεύματος (διακόπτης/ασφάλεια) πριν ανοίξεις καπάκια ή ακουμπήσεις καλώδια. Οι πυκνωτές της πλακέτας inverter κρατούν υψηλή τάση και μετά το κλείσιμο: περίμενε όσο γράφει η ετικέτα ή το manual και επιβεβαίωσε με πολύμετρο ότι η τάση DC έπεσε. Μέτρηση με ρεύμα μόνο από τεχνικό, με μονωμένα εργαλεία."],
+  ref: ["❄️ Ψυκτικό κύκλωμα υπό πίεση","Γάντια και γυαλιά – κίνδυνος κρυοπαγήματος και τραυματισμού. Με εύφλεκτο ψυκτικό (R32, R290): καλός αερισμός, καμία φλόγα ή σπινθήρας, εργαλεία κατάλληλα για το ψυκτικό. Εργασία μόνο από πιστοποιημένο τεχνικό F‑gas."]
+};
+var SAFE_RE = {
+  ref: /ψυκτικ|φρέον|freon|πίεσ|μανόμετρ|κενό|vacuum|άζωτ|διαρρο|R32|R290|R410|συμπιεστ|τριχοειδ|εκτονωτ|βάνα|βάνες|κόλληση|σέρβις|service port/i,
+  el: /τάση|τάσης|V\b|Ω|πλακέτ|καπάκ|καλώδ|φίσα|κλέμ|πυκνωτ|ρεύμα|ασφάλει|μοτέρ|ανεμιστ|αισθητήρ|θερμίστορ|πολύμετρ|μετρ|ρελέ|πηνί|συμπιεστ|IPM|inverter|γείωσ/i
+};
+function safeBox(kinds){
+  if(!kinds || !kinds.length) return "";
+  return '<div class="safew" role="note">'+kinds.map(function(k){ var t=SAFE_TXT[k]; return '<div class="safer"><b>'+t[0]+':</b> '+t[1]+'</div>'; }).join("")+'</div>';
+}
+function safeFor(txt, def){
+  var k = [];
+  if(SAFE_RE.el.test(txt||"")) k.push("el");
+  if(SAFE_RE.ref.test(txt||"")) k.push("ref");
+  if(!k.length && def) k = def;
+  return safeBox(k);
+}
 function procBox(c, plat){
   var txt = c[1]+" "+(c[2]||""), out = "";
   PROCS.forEach(function(p){
     if(!p.test(c[1])) return;
     var pv = p.plat[plat] || p.plat._ || "";
-    out += '<details class="proc"><summary>'+esc(p.title)+'</summary>'+'<div class="small" style="margin:4px 0">🔧 Τα βήματα είναι από επιτόπια εμπειρία (όχι manual)· ό,τι έχει 📘 είναι από manual.</div>'+(pv?'<div class="pext">📘 '+esc(pv)+'</div>':'')+
+    out += '<details class="proc"><summary>'+esc(p.title)+'</summary>'+'<div class="small" style="margin:4px 0">🔧 Τα βήματα είναι από επιτόπια εμπειρία (όχι manual)· ό,τι έχει 📘 είναι από manual.</div>'+safeFor(p.title+' '+p.steps.map(function(x){return x.join(' ');}).join(' '), ['el'])+(pv?'<div class="pext">📘 '+esc(pv)+'</div>':'')+
       '<ol class="steps">'+p.steps.map(function(s){ return '<li><b>'+esc(s[0])+'</b><div>'+esc(s[1])+'</div></li>'; }).join("")+'</ol></details>';
   });
   return out;
@@ -1229,6 +1250,7 @@ function renderSym(){
   }
   h += dtreeHtml();
   h += '<div class="small info">🩺 Το μηχάνημα έχει πρόβλημα αλλά δεν βγάζει κωδικό; Διάλεξε τι βλέπεις. Οι αιτίες είναι με σειρά πιθανότητας – ξεκίνα από πάνω.<br>🔧 Από επιτόπια εμπειρία (όχι manual)· όπου γράφει μάρκα/manual, η τιμή είναι από το manual.</div>';
+  h += safeBox(['el','ref']);
   h += SYMPTOMS.map(function(s,i){
     return '<details class="sym"'+(S.sym===i?' open':'')+' data-sym="'+i+'"><summary>'+epic(s[0])+'</summary><ol class="steps">'+
       s[1].map(function(c){ var p=c[2]?partById(c[2]):null; return '<li><b>'+esc(c[0])+'</b><div>'+esc(c[1])+'</div>'+(p?'<button class="plk" data-gopart="'+p.id+'">'+p.icon+' Πώς μετράω: '+esc(p.name)+'</button>':'')+'</li>'; }).join("")+
@@ -1270,7 +1292,7 @@ function genChecks(c){
   for(i=0;i<GEN_CHK.length && k<0;i++) if(GEN_CHK[i][0].test(tt)) k = i;
   for(i=0;i<GEN_CHK.length && k<0;i++) if(GEN_CHK[i][0].test(txt)) k = i;
   if(k<0 || !GEN_CHK[k][1]) return "";
-  return '<div class="rd gench"><b>🧰 Γενικός έλεγχος</b> <span class="small">(όχι από manual – επιβεβαίωσε με το manual του μοντέλου)</span><ol class="steps">'+GEN_CHK[k][1].map(function(x){ return '<li>'+esc(x)+'</li>'; }).join("")+'</ol></div>';
+  return '<div class="rd gench"><b>🧰 Γενικός έλεγχος</b> <span class="small">(όχι από manual – επιβεβαίωσε με το manual του μοντέλου)</span>'+safeFor(String(GEN_CHK[k][1]), ['el'])+'<ol class="steps">'+GEN_CHK[k][1].map(function(x){ return '<li>'+esc(x)+'</li>'; }).join("")+'</ol></div>';
 }
 function stepsOf(t){
   t = String(t||""); var parts=[], cur="", i, ch, nx;
@@ -1446,7 +1468,7 @@ function renderParts(){
     if(S.focus.side && S.part==="fan") S.fw = S.focus.side;
     var hf = focusHead();
     if(!mkey(S.model) || mkey(S.model).length<4) hf += '<div class="pcalcw fmodel"><div class="lbl">🏷️ Γράψε το μοντέλο από το ταμπελάκι (εσωτερικής ή εξωτερικής)</div><input id="fmodel" placeholder="π.χ. FTXM35R, GWH12ACC, V5MFO32-60" autocapitalize="characters" spellcheck="false" value="'+esc(S.model||"")+'"><div class="small">Με το μοντέλο βρίσκω τις προδιαγραφές του ανταλλακτικού (Ω, φίσες, χρώματα). Χωρίς μοντέλο σου δείχνω τη γενική μέθοδο.</div></div>';
-    hf += '<div class="pwarn">⚡ Πριν ακουμπήσεις: κλείσε ρεύμα, περίμενε 5–10′ να αδειάσουν οι πυκνωτές της πλακέτας (μέτρα DC < 5V). Μετρήσεις «με ρεύμα» μόνο με μονωμένους ακροδέκτες.</div>';
+    hf += safeBox(['el']);
     if(S.part==="fan"||S.part==="comp") hf += invNote();
     hf += ruleBox(S.part);
     if(d) hf += renderDiag(d);
@@ -1487,7 +1509,7 @@ function renderParts(){
   if(!P){ h += S.pmode==="tools" ? '' : '<div class="empty">Διάλεξε εξάρτημα. Θα δεις χρώματα καλωδίων, βήματα με το πολύμετρο και τιμές από τα manuals.</div>'; }
   else {
     h += '<div id="ptop"></div>'+(P.id==="sensor"?sensFocusBox():'');
-    if(!isTool(P)) h += '<div class="pwarn">⚡ Πριν ακουμπήσεις: κλείσε ρεύμα, περίμενε 5–10′ να αδειάσουν οι πυκνωτές της πλακέτας (μέτρα DC < 5V). Μετρήσεις «με ρεύμα» μόνο με μονωμένους ακροδέκτες.</div>';
+    if(!isTool(P)) h += safeBox(['el']);
     if(typeof atlasCard==="function") h += atlasCard(P.id);
     if(P.id==="fan"||P.id==="comp"||P.id==="cap") h += invNote();
     var cmp = P.id==="pipe" || P.id==="duct"; if(!cmp) h += ruleBox(P.id);

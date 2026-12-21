@@ -71,7 +71,7 @@
     return '<div class="pcalcw"><div class="chips">'+Object.keys(GUIDE_STEPS).map(function(id){ return '<button class="chip mrvb'+(id===k?' on':'')+'" data-stepk="'+id+'">'+esc(GUIDE_STEPS[id].t)+'</button>'; }).join("")+'</div><div id="steps_out" style="margin-top:8px"></div></div>';
   }, calc:function(){
     var o = el("steps_out"); if(!o) return; var g = GUIDE_STEPS[S.stepK||"vac"];
-    o.innerHTML = '<div class="lbl">'+esc(g.t)+'</div>'+(VS[g.vs]?'<button class="vsbtn" type="button" data-vs="'+g.vs+'"><span class="vsplay">▶</span> Δες το βίντεο</button>':'')+
+    o.innerHTML = '<div class="lbl">'+esc(g.t)+'</div>'+(typeof safeBox==="function"?safeBox(['ref']):'')+(VS[g.vs]?'<button class="vsbtn" type="button" data-vs="'+g.vs+'"><span class="vsplay">▶</span> Δες το βίντεο</button>':'')+
       '<ol class="svcol">'+g.steps.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join("")+'</ol><div class="small">Πηγή: '+esc(g.src)+'</div>';
   }});
   document.addEventListener("click", function(e){ var b = e.target.closest("[data-stepk]"); if(!b) return; S.stepK = b.getAttribute("data-stepk"); [].forEach.call(document.querySelectorAll("[data-stepk]"), function(x){ x.classList.toggle("on", x===b); }); moreCalc(); });

@@ -213,7 +213,7 @@ function fuzzyHit(ql, names){ // επιστρέφει απόσταση (μικρ
   });
   return best;
 }
-function brandMatches(q){
+function brandMatches(q, withScore){
   var qq = stripAcc(q).trim(); if(!qq) return [];
   var ql = gr2latB(qq).replace(/[^a-z0-9]/g,""), qs = skel(ql), out = [];
   BRANDS.forEach(function(b){
@@ -229,7 +229,14 @@ function brandMatches(q){
     if(sc && b.n!=="Άλλη μάρκα…") out.push({b:b, s:sc - (b.own?0:1)});
   });
   out.sort(function(x,y){ return y.s-x.s; });
-  return out.slice(0,8).map(function(x){return x.b;});
+  return withScore ? out.slice(0,8) : out.slice(0,8).map(function(x){return x.b;});
+}
+// όνομα μάρκας γραμμένο στο πεδίο κωδικού χωρίς επιλεγμένη μάρκα → πρόταση να διαλέξει τη μάρκα
+function brandHintHtml(q){
+  var t = String(q||"").trim(); if(t.replace(/[^A-Za-zΑ-Ωα-ωάέήίόύώϊϋΐΰ]/g,"").length<3) return "";
+  var r = brandMatches(t, true).filter(function(x){ return x.s>=79 || (isTextQuery(t) && x.s>=49); }).slice(0,3);
+  if(!r.length) return "";
+  return '<div class="small info">Αυτό μοιάζει με μάρκα. Διάλεξέ τη για να δεις τους κωδικούς της:</div>'+r.map(function(x){ var b=x.b; return '<button class="bs" data-b="'+esc(b.n)+'" data-bclr="1">'+badge(b.n)+'<span class="bt"><b>'+esc(b.n)+'</b><small>'+esc(bSub(b))+'</small></span><span class="go">›</span></button>'; }).join("");
 }
 
 var NOOFF = ["Sendo","Nexi (by Sendo)","Equation","Primo","Philco","Finlux","Miyato","Coolstar","United","Intercool","Crown","Eskimo","Izumi","Kumo","Telco","Winson","Makito","Ayco","Qualitair","Sang","CHiQ","Hyundai","Juro-Pro","Morris"];
@@ -783,7 +790,7 @@ function renderResults(){
   var out = $("results"); var b = brandObj();
   if(S.src==="parts"){ renderParts(); return; }
   if(S.src==="sym"){ renderSym(); return; }
-  if(!b){ var q0 = cq(); out.innerHTML = hpTips() + (q0 && S.src==="in" && !isTextQuery(q0)) ? reverseHtml(q0) : ''; $("notes").innerHTML=""; return; }
+  if(!b){ var q0 = cq(), bh = q0 ? brandHintHtml(q0) : "", rv = (q0 && S.src==="in" && !isTextQuery(q0)) ? reverseHtml(q0) : ""; if(bh && rv.indexOf('class="empty"')>=0) rv = ""; out.innerHTML = hpTips() + bh + rv; $("notes").innerHTML=""; return; }
   var tabs = activeTables();
   if(!tabs.length && S.src==="led"){ out.innerHTML = ledGuideOnly(b); $("notes").innerHTML=""; return; }
   if(!tabs.length){ out.innerHTML = '<div class="empty">Δεν υπάρχει ακόμα βλαβολόγιο για '+esc(b.n)+' σε αυτή την κατηγορία.</div>'; $("notes").innerHTML=""; return; }
@@ -1600,7 +1607,7 @@ document.addEventListener("click", function(e){
   if(el.id==="chgBrand"){ S.bedit=true; renderBrands(); renderCats(); $("oembox").style.display="none"; setTimeout(function(){ $("bq").value=""; $("bq").focus(); },30); return; }
   if(el.id==="theme"){ var th=["auto","light","dark"], i=th.indexOf(LS.get("vl_theme","auto")); setTheme(th[(i+1)%3]); return; }
   if(el.hasAttribute("data-c")){ S.cat = el.getAttribute("data-c"); S.oem=S.pendOem||null; S.catOpen=false; renderAll(); setTimeout(function(){ var m=$("model"); if(m && !m.value) m.focus(); else $("q").focus(); },50); return; }
-  if(el.hasAttribute("data-b")){ S.brand = el.getAttribute("data-b"); S.bedit=false; S.fw={plate:"",rc:"",comp:"",pcb:"",ser:S.qpend||""}; S.fwOpen=!!S.qpend || NOOFF.indexOf(S.brand)>=0; S.qpend=""; S.catOpen=true; S.oem=null; S.model=""; S.pendOem=null; S.ledv={}; if(el.hasAttribute("data-bmodel")){ S.model = el.getAttribute("data-bmodel"); S.pendOem = el.getAttribute("data-boem"); S.oem = S.pendOem; S.fwOpen = false; } $("bsug").innerHTML=""; $("brandsWrap").classList.remove("open"); $("bq").blur(); renderAll(); agoTo("catwrap"); return; }
+  if(el.hasAttribute("data-b")){ if(el.hasAttribute("data-bclr")){ S.q=""; $("q").value=""; } S.brand = el.getAttribute("data-b"); S.bedit=false; S.fw={plate:"",rc:"",comp:"",pcb:"",ser:S.qpend||""}; S.fwOpen=!!S.qpend || NOOFF.indexOf(S.brand)>=0; S.qpend=""; S.catOpen=true; S.oem=null; S.model=""; S.pendOem=null; S.ledv={}; if(el.hasAttribute("data-bmodel")){ S.model = el.getAttribute("data-bmodel"); S.pendOem = el.getAttribute("data-boem"); S.oem = S.pendOem; S.fwOpen = false; } $("bsug").innerHTML=""; $("brandsWrap").classList.remove("open"); $("bq").blur(); renderAll(); agoTo("catwrap"); return; }
   if(el.hasAttribute("data-o")){ S.oem = el.getAttribute("data-o"); markChips(); renderCtx(); renderResults(); persist(); return; }
   if(el.hasAttribute("data-del")){ var b=brandObj(), p=el.getAttribute("data-del"); myMap = myMap.filter(function(m){return !(m.brand===b.n && m.prefix===p);}); LS.set("vl_mymap",myMap); renderOem(); return; }
   if(el.hasAttribute("data-q")){ S.q = el.getAttribute("data-q"); $("q").value=S.q; renderResults(); window.scrollTo({top:$("q").getBoundingClientRect().top+window.scrollY-80,behavior:"smooth"}); return; }

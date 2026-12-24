@@ -11,7 +11,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); let fails = 0; const ok
   for(const [w, dark] of [[320, true], [390, false]]){ const tag = w+(dark ? 'dark' : 'light'), ctx = await br.createBrowserContext(), p = await ctx.newPage(), errs = [];
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if(m.type() === 'error') errs.push(m.text()); });
     await p.setViewport({width: w, height: 720, deviceScaleFactor: 2, isMobile: true, hasTouch: true}); await p.emulateMediaFeatures([{name: 'prefers-color-scheme', value: dark ? 'dark' : 'light'}]);
-    await p.evaluateOnNewDocument(d => { localStorage.setItem('vl_terms', '"2026-12-06d"'); localStorage.setItem('vl_welcomed', 'true'); localStorage.setItem('vl_agseen', 'true'); localStorage.setItem('vl_theme', JSON.stringify(d ? 'dark' : 'light')); }, dark);
+    await p.evaluateOnNewDocument(d => { localStorage.setItem('vl_terms', '"2026-12-24a"'); localStorage.setItem('vl_welcomed', 'true'); localStorage.setItem('vl_agseen', 'true'); localStorage.setItem('vl_theme', JSON.stringify(d ? 'dark' : 'light')); }, dark);
     await p.goto('http://localhost:'+PORT+'/', {waitUntil: 'load'}); await sleep(1500);
     const over = () => p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     const inner = () => p.evaluate(() => { const o = document.getElementById('scanov'); return o ? Math.max(0, ...[...o.querySelectorAll('*')].map(e => Math.round(e.getBoundingClientRect().right - window.innerWidth))) : 0; });

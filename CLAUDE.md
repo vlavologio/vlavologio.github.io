@@ -17,7 +17,7 @@
 2. Αύξησε την έκδοση στο `src/build.py` (π.χ. `vl-v283` → `vl-v284`), για να πάρουν τα κινητά τη νέα έκδοση.
 3. `python3 src/build.py`
 4. Δοκιμή τοπικά: `cd site && python3 -m http.server 8766` και άνοιγμα στο http://localhost:8766/ .
-   Σε δοκιμή με Playwright/headless, το `navigator.webdriver` παρακάμπτει την οθόνη κωδικού. Βάλε στο localStorage: `vl_terms='"2026-12-06d"'`, `vl_welcomed=true`, `vl_agseen=true`.
+   Σε δοκιμή με Playwright/headless, το `navigator.webdriver` παρακάμπτει την οθόνη κωδικού. Βάλε στο localStorage: `vl_terms='"2026-12-24a"'`, `vl_welcomed=true`, `vl_agseen=true`.
 5. Έλεγξε **κινητό 320px σε σκούρο θέμα και 390px σε ανοιχτό**: να μη βγαίνει τίποτα έξω από την οθόνη (`document.documentElement.scrollWidth` = πλάτος), να μην υπάρχουν σφάλματα στην κονσόλα.
 6. Commit και push στο `dev` και στο `main` (`git push origin HEAD:dev HEAD:main`). Μετά: `gh run list -R vlavologio/vlavologio.github.io -L 1` για να δεις ότι ανέβηκε.
 

@@ -36,7 +36,7 @@ async function device(br, w, dark, dev, pre){
   await p.emulateMediaFeatures([{name:'prefers-color-scheme', value: dark?'dark':'light'}]);
   await p.evaluateOnNewDocument(mock); await p.evaluateOnNewDocument(ext);
   await p.evaluateOnNewDocument((dark, dev, pre) => { if(!localStorage.getItem('mock_init')){ localStorage.clear(); localStorage.setItem('mock_init','1');
-    const base = {vl_terms:'"2026-12-06d"', vl_welcomed:'true', vl_agseen:'true', vl_theme:JSON.stringify(dark?'dark':'light'), ca_dev:dev};
+    const base = {vl_terms:'"2026-12-24a"', vl_welcomed:'true', vl_agseen:'true', vl_theme:JSON.stringify(dark?'dark':'light'), ca_dev:dev};
     Object.assign(base, pre||{}); Object.keys(base).forEach(k => localStorage.setItem(k, base[k])); } }, dark, dev, pre||{});
   p.errs = errs; return p;
 }

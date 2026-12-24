@@ -16,7 +16,7 @@ const norm = s => String(s||'').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const res = []; let next = 0;
   const work = async () => {
     const p = await br.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.evaluateOnNewDocument(() => { localStorage.setItem('vl_terms', '"2026-12-06d"'); localStorage.setItem('vl_welcomed', 'true'); localStorage.setItem('vl_agseen', 'true'); });
+    await p.evaluateOnNewDocument(() => { localStorage.setItem('vl_terms', '"2026-12-24a"'); localStorage.setItem('vl_welcomed', 'true'); localStorage.setItem('vl_agseen', 'true'); });
     await p.setViewport({width: 390, height: 800}); await p.goto('http://localhost:'+PORT+'/', {waitUntil: 'load'}); await new Promise(r => setTimeout(r, 1200));
     while(next < truth.length){ const t = truth[next++], t0 = Date.now(); let P = null;
       try{ await p.evaluate(() => { window.__plP = null; const c = document.getElementById('scclose'); if(c) c.click(); });

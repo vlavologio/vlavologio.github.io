@@ -222,7 +222,7 @@ function ductForm(){
   var o = function(v, t, s){ return '<option value="'+esc(v)+'"'+(s?' selected':'')+'>'+esc(t)+'</option>'; };
   var chip = function(k, v, t, sel){ return '<button type="button" class="dchip'+(sel?' on':'')+'" data-dch="'+k+':'+v+'">'+t+'</button>'; };
   var step = function(n, title, done, sum, body){ return '<div class="dstep'+(done?' done':'')+'"><div class="dsth"><span class="dstn">'+(done?'✓':n)+'</span><b>'+title+'</b>'+(done?'<span class="dsts">'+sum+'</span><button type="button" class="dedit" data-dch="edit:'+n+'">αλλαγή</button>':'')+'</div>'+(done?'':'<div class="dstb">'+body+'</div>')+'</div>'; };
-  var h = '<div class="pcalcw" id="dcw"><div class="lbl">🌀 Μελέτη καναλιών καναλάτου</div>';
+  var h = '<div class="pcalcw" id="dcw"><div class="lbl">🌀 Υπολογισμός καναλιών καναλάτου</div>';
   // 1) αέρας & στατική
   var q1 = DSt.src==="q" && dNum(DSt.q) > 0, m1 = DSt.src==="m" && DSt.b && DSt.b!=="_" && DSt.m!=="" && U[+DSt.m];
   var s1done = (q1 || m1) && DSt.ed !== 1;
@@ -294,7 +294,7 @@ function ductForm(){
       (DSt.sr==="1" && sl ? '' : '<div class="row4"><label>Επιστροφή<select id="d_rt" class="dv">'+o("0","Γρίλια δίπλα στο μηχάνημα",DSt.ret==="0")+o("1","Με κανάλι επιστροφής",DSt.ret!=="0")+'</select></label>'+(DSt.ret!=="0" ? '<label>Μήκος (m)<input id="d_rl" class="dv" inputmode="decimal" value="'+esc(DSt.ret)+'"></label>' : '<label>&nbsp;</label>')+'</div>')+'</details>';
   }
   h += step(4, DSt.ch==="exp" ? "Αγωγός & στόμια" : "Χώρος", false, "", b4);
-  h += '<div id="d_o"></div><div style="margin-top:8px"><button class="btn" id="d_reset" type="button">🗑️ Νέα μελέτη</button></div></div>';
+  h += '<div id="d_o"></div><div style="margin-top:8px"><button class="btn" id="d_reset" type="button">🗑️ Νέος υπολογισμός</button></div></div>';
   return h + dCheckHtml();
 }
 function dCheckHtml(){
@@ -601,18 +601,18 @@ function ductCalc(){
   if(res.some(function(x){ return x.sr; })) bom.push("Plenum επιστροφής στην αναρρόφηση της μονάδας με "+res.length+" λαιμούς (τα κανάλια επιστροφής είναι μέσα στα μέτρα καναλιού πιο πάνω) + φίλτρο: "+mu+" τεμ.");
   h += '<div class="psec"><div class="pst">🧾 Λίστα υλικών'+(mu>1?' (για '+mu+' μηχανήματα)':'')+'</div><div class="psb">'+bom.map(function(b){ return "• "+esc(b); }).join("<br>")+
     (noLen ? '<br><span class="plwarn">Γράψε μήκη καναλιών για να βγουν τα μέτρα.</span>' : '')+'</div></div>';
-  h += '<div class="row4" style="margin-top:8px"><button class="btn" id="d_share" type="button">📤 Στείλε τη μελέτη (Viber / email)</button><button class="btn" id="d_copy" type="button">📋 Αντιγραφή</button></div><div class="row4" style="margin-top:6px"><button class="btn" id="d_pdf" type="button">📄 PDF της μελέτης</button><span></span></div><div class="small" id="d_pdfmsg"></div>';
+  h += '<div class="row4" style="margin-top:8px"><button class="btn" id="d_share" type="button">📤 Στείλε τον υπολογισμό (Viber / email)</button><button class="btn" id="d_copy" type="button">📋 Αντιγραφή</button></div><div class="row4" style="margin-top:6px"><button class="btn" id="d_pdf" type="button">📄 PDF του υπολογισμού</button><span></span></div><div class="small" id="d_pdfmsg"></div>';
   O.innerHTML = h; dFold(O);
-  var txt = function(){ var L = ["ΜΕΛΕΤΗ ΚΑΝΑΛΙΩΝ ΚΑΝΑΛΑΤΟΥ"]; if(U) L.push("Μονάδα: "+(DSt.b||"")+" "+U.m+" – "+f0(Q)+" m³/h");
+  var txt = function(){ var L = ["ΥΠΟΛΟΓΙΣΜΟΣ ΚΑΝΑΛΙΩΝ ΚΑΝΑΛΑΤΟΥ", "(Βοηθητικός υπολογισμός. Δεν είναι μελέτη μηχανικού.)"]; if(U) L.push("Μονάδα: "+(DSt.b||"")+" "+U.m+" – "+f0(Q)+" m³/h");
     res.forEach(function(x){ L.push("Στόμιο "+(x.i+1)+" ("+x.rt.n+"): "+f0(x.q)+" m³/h · κανάλι "+(x.d.n>1?x.d.n+"×":"")+"Φ"+x.d.D+" · στόμιο "+(x.g && x.g.slot ? dLab(x.g)+(x.sr?" + "+String(x.sr.Lm).replace(".",",")+" m επιστροφή":"")+" ("+x.g.k+" λαιμοί Φ"+x.g.D+", "+dNCTxt(x.g)+", ρίψη ~"+f1(x.g.x)+" m)" : x.g ? dLab(x.g)+" ("+dNCTxt(x.g)+", ρίψη ~"+f1(x.g.x)+" m"+(x.g.df?", πτερύγια "+String(x.g.df).replace(".",",")+"°":"")+")" : x.two ? "2×"+dLab(x.two) : "–")); });
     if(rg) L.push("Επιστροφή: γρίλια "+rg.L+"×"+rg.H+(rd?" · κανάλι "+(rd.n?rd.n+"×":"")+"Φ"+rd.D:""));
     var sv = ([].slice.call(O.querySelectorAll(".plnote")).map(function(n){ return n.innerText; }).filter(function(t){ return /Χρειάζονται/.test(t); })[0]); if(sv) L.push("Στατική: "+sv.replace(/\s+/g," ").trim());
     L.push(""); L.push("Υλικά:"); bom.forEach(function(b){ L.push("• "+b); }); L.push(""); L.push("CheckAir – εκτίμηση, επιβεβαίωσε με καταλόγους κατασκευαστών."); return L.join("\n"); };
   var bs = document.getElementById("d_share"), bc = document.getElementById("d_copy");
   var bp = document.getElementById("d_pdf"); if(bp) bp.onclick = function(){ bp.disabled = true; var mm = document.getElementById("d_pdfmsg"); if(mm) mm.textContent = "Ετοιμάζω το PDF…";
-    docPdf({title:"Μελέτη καναλιών", info:[["Μονάδα", U ? (DSt.b||"")+" "+U.m+" – "+f0(Q)+" m³/h" : f0(Q)+" m³/h"], ["Κανάλι", DSt.ch==="exp"?"Εμφανής στρογγυλός (σπιράλ)":"Κρυφό με εύκαμπτα"]], svg:O.querySelector("svg"), from:O})
-    .then(function(b){ bp.disabled = false; docShare(b, docName("Meleti_kanalion", ""), "Μελέτη καναλιών", document.getElementById("d_pdfmsg")); }).catch(function(){ bp.disabled = false; if(mm) mm.textContent = "Δεν έγινε το PDF."; }); };
-  if(bs) bs.onclick = function(){ var t = txt(); if(navigator.share){ navigator.share({title:"Μελέτη καναλιών", text:t}).catch(function(){}); } else { try{ navigator.clipboard.writeText(t); bs.textContent = "✅ Αντιγράφηκε"; }catch(e){} } };
+    docPdf({title:"Υπολογισμός καναλιών", info:[["Σημείωση", "Βοηθητικός υπολογισμός. Δεν είναι μελέτη μηχανικού."], ["Μονάδα", U ? (DSt.b||"")+" "+U.m+" – "+f0(Q)+" m³/h" : f0(Q)+" m³/h"], ["Κανάλι", DSt.ch==="exp"?"Εμφανής στρογγυλός (σπιράλ)":"Κρυφό με εύκαμπτα"]], svg:O.querySelector("svg"), from:O})
+    .then(function(b){ bp.disabled = false; docShare(b, docName("Ypologismos_kanalion", ""), "Υπολογισμός καναλιών", document.getElementById("d_pdfmsg")); }).catch(function(){ bp.disabled = false; if(mm) mm.textContent = "Δεν έγινε το PDF."; }); };
+  if(bs) bs.onclick = function(){ var t = txt(); if(navigator.share){ navigator.share({title:"Υπολογισμός καναλιών", text:t}).catch(function(){}); } else { try{ navigator.clipboard.writeText(t); bs.textContent = "✅ Αντιγράφηκε"; }catch(e){} } };
   if(bc) bc.onclick = function(){ try{ navigator.clipboard.writeText(txt()).then(function(){ bc.textContent = "✅ Αντιγράφηκε"; }); }catch(e){} };
 }
 document.addEventListener("input", function(e){ var t = e.target; if(!t || !t.classList || !t.classList.contains("dv")) return; dTake(t, false); });
@@ -629,7 +629,7 @@ document.addEventListener("click", function(e){ var t = e.target && e.target.clo
   else if(k==="md"){ DSt.md = v; if(v==="pro" && ["shop","rest","ofo","off","oth"].indexOf(DSt.sp.rt)<0) DSt.sp.rt = "shop"; if(v==="one" && ["liv","bed","kit","off","oth"].indexOf(DSt.sp.rt)<0) DSt.sp.rt = "liv"; }
   dSave(); var w = document.getElementById("dcw"); if(w){ var tmp = document.createElement("div"); tmp.innerHTML = ductForm(); w.parentNode.replaceChild(tmp.querySelector("#dcw"), w); } ductCalc(); });
 document.addEventListener("toggle", function(e){ if(e.target && e.target.id==="dck"){ DSt.ckOpen = e.target.open; dSave(); if(e.target.open) ductCheck(); } }, true);
-document.addEventListener("click", function(e){ var t = e.target; if(!t || t.id !== "d_reset") return; if(!confirm("Να καθαριστεί η μελέτη;")) return;
+document.addEventListener("click", function(e){ var t = e.target; if(!t || t.id !== "d_reset") return; if(!confirm("Να καθαριστεί ο υπολογισμός;")) return;
   var keep = DSt.ck; DSt = {src:"", ch:"", gt:"", sr:"0", srSet:false, ed:0, tr:{rt:"shop", L:"", hf:"3", n:"", W:"", sd:"1"}, b:"", m:"", q:"", e:"", emax:"", h:"2.7", gc:"10", vd:"30", gh:"", t:"flex", n:"3", ret:"0", rows:[], md:"", sp:{rt:DSt.md==="pro"?"shop":"liv", m2:"", L:"", W:"", u:"1", n:"", len:"", bn:"2"}, ck:keep}; dDef(); dSave();
   var w = document.getElementById("dcw"); if(w){ var tmp = document.createElement("div"); tmp.innerHTML = ductForm(); w.parentNode.replaceChild(tmp.querySelector("#dcw"), w); } ductCalc(); });
 document.addEventListener("change", function(e){ var t = e.target; if(!t || !t.classList || !t.classList.contains("dv")) return; dTake(t, true); });

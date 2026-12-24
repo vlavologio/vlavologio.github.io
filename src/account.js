@@ -78,7 +78,10 @@ function fbLoad(){
       resetPw: function(e){ return Au.sendPasswordResetEmail(auth, e); },
       signOut: function(){ return Au.signOut(auth); },
       watchMe: function(uid, cb, onErr){ return F.onSnapshot(F.doc(db, "users", uid), function(s){ cb(s.exists() ? conv(s.data()) : null); }, onErr||function(){}); },
-      createMe: function(uid, o){ return F.setDoc(F.doc(db, "users", uid), {email:o.email, name:o.name||"", createdAt:F.serverTimestamp()}); },
+      createMe: function(uid, o){ var d = {email:o.email, name:o.name||"", createdAt:F.serverTimestamp()};
+      // Απόδειξη αποδοχής: ποια έκδοση όρων δέχτηκε και πότε, και η δήλωση επαγγελματία (όταν πατήθηκε το τικ).
+      if(o.terms){ d.terms = o.terms; d.termsAt = F.serverTimestamp(); } if(o.pro) d.pro = true;
+      return F.setDoc(F.doc(db, "users", uid), d); },
       isAdmin: function(uid){ return F.getDoc(F.doc(db, "admins", uid)).then(function(s){ return s.exists(); }); },
       call: function(name, data){ return Fn.httpsCallable(fns, name)(data||{}).then(function(r){ return r.data; }); },
       listUsers: function(){ return F.getDocs(F.query(F.collection(db, "users"), F.orderBy("email"))).then(function(q){ return q.docs.map(function(s){ var o = conv(s.data()); o.id = s.id; return o; }); }); },
@@ -124,7 +127,7 @@ function accStart(){
       if(u && a && a.out){ fb.signOut().catch(function(){}); return; }                     // αποσύνδεση που έγινε χωρίς internet
       if(!u){ if(a && a.uid){ accSet(a.kicked ? {kicked:1, email:a.email} : null); } accRender(); return; }
       ACC_UNSUB = fb.watchMe(u.uid, function(d){
-        if(!d){ if(!ACC_CREATING){ ACC_CREATING = true; fb.createMe(u.uid, {email:u.email, name:u.name||ACC_NEWNAME}).catch(function(){}).then(function(){ ACC_CREATING = false; }); } return; }
+        if(!d){ if(!ACC_CREATING){ ACC_CREATING = true; fb.createMe(u.uid, {email:u.email, name:u.name||ACC_NEWNAME, terms:(typeof TERMS_VER!=="undefined" ? TERMS_VER : ""), pro:LS.get("ca_pro", false)===true}).catch(function(){}).then(function(){ ACC_CREATING = false; }); } return; }
         var p = accGet()||{}, me = accDevId(), same = p.uid===u.uid;
         var wasMine = same && (p.mine || p.dev===me);
         var a2 = {uid:u.uid, email:u.email||d.email, name:d.name||u.name||"", until:d.until||0, dev:d.deviceId||"", devName:d.deviceName||"", off:d.disabled, admin: same ? !!p.admin : false, at:Date.now(), mine: d.deviceId===me || wasMine};
@@ -182,6 +185,7 @@ function accScreen(mode){
       '<div class="acor"><span>ή με email</span></div>'+
       (su ? '<label>Ονοματεπώνυμο<input id="ac_n" autocomplete="name" placeholder="π.χ. Γιώργος Παπαδόπουλος"></label>' : '')+em+
       '<label>Κωδικός'+(su?' <span class="small">(τουλάχιστον 8 χαρακτήρες)</span>':'')+'<input id="ac_p" type="password" autocomplete="'+(su?'new-password':'current-password')+'" autocapitalize="none"></label>'+
+      (su ? '<label class="acpro"><input type="checkbox" id="ac_pro"><span>Είμαι επαγγελματίας τεχνικός και χρησιμοποιώ το CheckAir για τη δουλειά μου.</span></label>' : '')+
       accMsgBox()+accBig(su ? "ac_signup" : "ac_login", su ? "Δημιουργία λογαριασμού" : "Σύνδεση", true)+
       (su ? '<div class="small" style="margin-top:8px">Με τη δημιουργία αποδέχεσαι τους <a href="terms.html" target="_blank" rel="noopener">Όρους χρήσης</a> και την <a href="privacy.html" target="_blank" rel="noopener">Πολιτική απορρήτου</a>. Κρατάμε μόνο email, όνομα και ημερομηνία συνδρομής'+(typeof SYNC_ON!=="undefined" && SYNC_ON ? ' – και αντίγραφο των δεδομένων σου στο cloud, μόνο αν το ενεργοποιήσεις' : '')+'.</div><button class="ledreset" id="ac_tologin" style="margin-top:10px">Έχω ήδη λογαριασμό → Σύνδεση</button>'
           : '<div class="acrow"><button class="ledreset" id="ac_tosignup">Νέος λογαριασμός</button><button class="ledreset" id="ac_toreset">Ξέχασα τον κωδικό</button></div>')+
@@ -354,6 +358,11 @@ document.addEventListener("click", function(e){
     fbLoad().then(function(fb){ return fb.resetPw(re); }).then(function(){ accBusy(b, false, "✅ Αν υπάρχει λογαριασμός με αυτό το email, σου στείλαμε σύνδεσμο. Δες και στα ανεπιθύμητα."); })
       .catch(function(err){ accBusy(b, false, accErr(err)); });
     return;
+  }
+  // Νέος λογαριασμός (email ή Google): χρειάζεται η δήλωση επαγγελματία.
+  if((b.id==="ac_google" || b.id==="ac_signup") && document.getElementById("ac_pro")){
+    if(!document.getElementById("ac_pro").checked){ accBusy(null, false, "Τσέκαρε ότι είσαι επαγγελματίας τεχνικός."); return; }
+    LS.set("ca_pro", true);
   }
   if(b.id==="ac_google"){
     accBusy(b, true, "");

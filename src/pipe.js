@@ -763,7 +763,7 @@ document.addEventListener("input", function(e){ if(e.target && e.target.id==="pp
 // --- PDF σωληνογράμματος (αποστολή με WhatsApp / Viber / Email) ---
 document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest("[data-pppdf]"); if(!t) return;
   var D = PIPE[PS.sys]; PS.sel = null; pipeCalc(); pAct(); t.disabled = true; var m = document.getElementById("pp_pdfmsg"); if(m) m.textContent = "Ετοιμάζω το PDF…";
-  docPdf({title:"Σωληνόγραμμα", info:[["Έργο / πελάτης", PS.proj||""], ["Σύστημα", D.brand+" – "+D.name], ["Εξωτερική", pOL(D, PS.out)], ["Μονάδες", "mm διατομές (εξωτ. διάμετρος) · μήκη σε m · πορτοκαλί = αέριο, μπλε = υγρό"]],
+  docPdf({title:"Σωληνόγραμμα", info:[["Σημείωση", "Βοηθητικός υπολογισμός. Δεν είναι μελέτη μηχανικού."], ["Έργο / πελάτης", PS.proj||""], ["Σύστημα", D.brand+" – "+D.name], ["Εξωτερική", pOL(D, PS.out)], ["Μονάδες", "mm διατομές (εξωτ. διάμετρος) · μήκη σε m · πορτοκαλί = αέριο, μπλε = υγρό"]],
     svg:document.querySelector("#pp_svg svg"), from:document.getElementById("pp_out_box"), foot:"Πηγή διατομών και ορίων: "+D.src+". Τα μήκη είναι πραγματικά· για ισοδύναμο μήκος πρόσθεσε καμπύλες και κιτ όπως λέει το manual."})
   .then(function(b){ t.disabled = false; docShare(b, docName("Solinogramma", PS.proj), "Σωληνόγραμμα"+(PS.proj?" – "+PS.proj:""), document.getElementById("pp_pdfmsg")); })
   .catch(function(){ t.disabled = false; if(m) m.textContent = "Δεν έγινε το PDF – δοκίμασε την «Εκτύπωση»."; }); });

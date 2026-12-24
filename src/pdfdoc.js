@@ -1,4 +1,4 @@
-// ===================== PDF εργαλείων (σωληνόγραμμα, μελέτη καναλιών) – φτιάχνεται μέσα στο κινητό =====================
+// ===================== PDF εργαλείων (σωληνόγραμμα, υπολογισμός καναλιών) – φτιάχνεται μέσα στο κινητό =====================
 // Παίρνει το σχέδιο (SVG) και τα αποτελέσματα όπως φαίνονται στην οθόνη και τα στήνει σε σελίδες A4.
 function docTxt(el){ var c = el.cloneNode(true); [].slice.call(c.querySelectorAll("br")).forEach(function(b){ b.replaceWith("\n"); });
   [].slice.call(c.querySelectorAll("button,input,select,script,style,.pqfoot,.ppplus")).forEach(function(b){ b.remove(); });

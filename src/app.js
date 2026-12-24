@@ -1230,7 +1230,7 @@ var MEAS = {
 };
 function measBox(id){
   var M = MEAS[id]; if(!M) return '';
-  return '<div class="pcalcw"><div class="lbl">🧪 Μέτρησε και γράψε τις τιμές – σου λέω αν είναι εντάξει</div>'+M.form()+'<div id="mverd"></div></div>';
+  return '<div class="pcalcw"><div class="lbl">🧪 Μέτρησε και γράψε τις τιμές – σου λέω αν είναι εντάξει</div><div class="small" style="margin:4px 0 6px">⚠️ Μέτρηση με ρεύμα: μόνο αν είσαι εκπαιδευμένος, με κατάλληλο όργανο και μέσα προστασίας. Οι πυκνωτές κρατούν τάση και μετά τη διακοπή.</div>'+M.form()+'<div id="mverd"></div></div>';
 }
 function measUpdate(){
   var M = MEAS[S.part]; if(!M || !$("mverd")) return;

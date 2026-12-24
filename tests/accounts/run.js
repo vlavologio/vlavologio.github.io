@@ -26,7 +26,9 @@ const mode = p => p.evaluate(() => { const d = document.getElementById('accask')
     ok(await overflow(p)===0, tag+' login no overflow'); await p.screenshot({path:OUT+tag+'-1-login.png'});
     await p.click('#ac_tosignup'); await sleep(200); ok(await mode(p)==='signup', tag+' signup screen');
     await p.type('#ac_n','Γιώργος Τεστ'); await p.type('#ac_e','tech@test.gr'); await p.type('#ac_p','goodpass1');
-    await p.click('#ac_signup'); await sleep(800);
+    await p.click('#ac_signup'); await sleep(300);
+    ok(await mode(p)==='signup', tag+' still on signup without the tick'); ok(await overflow(p)===0, tag+' signup with tick line no overflow'); await p.screenshot({path:OUT+tag+'-1b-signup.png'});
+    await p.click('#ac_pro'); await p.click('#ac_signup'); await sleep(800);
     ok(await mode(p)==='pending', tag+' after signup → pending'); ok(await overflow(p)===0, tag+' pending no overflow'); await p.screenshot({path:OUT+tag+'-2-pending.png', fullPage:false});
     const created = await p.evaluate(() => __M.calls.filter(c => c[0]==='createMe'));
     ok(created.length===1 && created[0][1].name==='Γιώργος Τεστ', tag+' user doc created once with name');

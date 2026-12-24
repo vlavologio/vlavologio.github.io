@@ -24,6 +24,12 @@ test("νέος χρήστης φτιάχνει το έγγραφό του χωρ
   const db = as("carol", "carol@x.gr");
   await assertSucceeds(setDoc(doc(db, "users/carol"), { email: "carol@x.gr", name: "Carol", createdAt: serverTimestamp() }));
 });
+test("νέος χρήστης γράφει την αποδοχή όρων και τη δήλωση επαγγελματία, αλλά όχι με ψεύτικη ώρα", async () => {
+  const db = as("erin", "erin@x.gr");
+  await assertFails(setDoc(doc(db, "users/erin"), { email: "erin@x.gr", name: "Erin", createdAt: serverTimestamp(), terms: "2026-12-06d", termsAt: Timestamp.fromMillis(1), pro: true }));
+  await assertFails(setDoc(doc(db, "users/erin"), { email: "erin@x.gr", name: "Erin", createdAt: serverTimestamp(), pro: false }));
+  await assertSucceeds(setDoc(doc(db, "users/erin"), { email: "erin@x.gr", name: "Erin", createdAt: serverTimestamp(), terms: "2026-12-06d", termsAt: serverTimestamp(), pro: true }));
+});
 test("νέος χρήστης ΔΕΝ μπορεί να βάλει μόνος του «ενεργό έως» ή συσκευή ή ξένο email", async () => {
   const db = as("carol", "carol@x.gr");
   await assertFails(setDoc(doc(db, "users/carol"), { email: "carol@x.gr", name: "C", createdAt: serverTimestamp(), activeUntil: Timestamp.fromMillis(Date.now() + 365 * day) }));

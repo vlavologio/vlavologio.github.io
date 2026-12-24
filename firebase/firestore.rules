@@ -18,7 +18,9 @@ service cloud.firestore {
       allow read: if isSelf(uid) || isAdmin();
       // Πρώτη δημιουργία από τον ίδιο: μόνο email (το δικό του), όνομα, ώρα. ΧΩΡΙΣ ημερομηνία/συσκευή.
       allow create: if isSelf(uid)
-        && request.resource.data.keys().hasOnly(['email', 'name', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['email', 'name', 'createdAt', 'terms', 'termsAt', 'pro'])
+        && (!('terms' in request.resource.data) || (request.resource.data.terms is string && request.resource.data.terms.size() <= 40 && request.resource.data.termsAt == request.time))
+        && (!('pro' in request.resource.data) || request.resource.data.pro == true)
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.name is string && request.resource.data.name.size() <= 100
         && request.resource.data.createdAt == request.time;

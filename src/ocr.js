@@ -394,9 +394,10 @@ function platePhoto(file){
         });
       });
     }).then(done).catch(function(e){ try{ console.error("plate", e && (e.stack||e)); }catch(x){}
-      if(fin) return; if(txt.length || codes.length || navigator.onLine) return done();
+      var noLib = !!e && /^(net|load)$/.test(e.message||"");   // ο αναγνώστης δεν κατέβηκε (χωρίς internet την πρώτη φορά)
+      if(fin) return; if(txt.length || codes.length || (navigator.onLine && !noLib)) return done();
       fin = true; clearTimeout(wd); try{ if(worker) worker.terminate(); }catch(x){}
-      scanMsg(navigator.onLine ? "⚠️ Δεν μπόρεσα να διαβάσω κείμενο. Δοκίμασε ξανά με τη φωτογραφία πιο κοντά και ίσια." : "⚠️ Χρειάζεται internet την πρώτη φορά για να κατέβει ο αναγνώστης.");
+      scanMsg(navigator.onLine && !noLib ? "⚠️ Δεν μπόρεσα να διαβάσω κείμενο. Δοκίμασε ξανά με τη φωτογραφία πιο κοντά και ίσια." : "⚠️ Χρειάζεται internet την πρώτη φορά για να κατέβει ο αναγνώστης.");
     });
   };
   img.onerror = function(){ scanMsg("Δεν άνοιξε η φωτογραφία."); };

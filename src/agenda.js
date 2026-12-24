@@ -18,7 +18,7 @@ var AG_BTU = [9000, 12000, 18000, 24000];
   LS.set("vl_jobsv", 2); }catch(x){} })();
 var AG_DAYS = ["Κυριακή","Δευτέρα","Τρίτη","Τετάρτη","Πέμπτη","Παρασκευή","Σάββατο"];
 var AG_MSG_DEF = "Καλησπέρα σας! Σας υπενθυμίζω το ραντεβού μας {πότε} στις {ώρα} για {εργασία}. Αν χρειάζεται αλλαγή, ενημερώστε με. {υπογραφή}";
-function agSave(){ LS.set("vl_appt", AG); }
+function agSave(){ return LS.set("vl_appt", AG); }
 function agJobs(){ var j = LS.get("vl_jobs", null), D = {}; AG_JOBS_DEF.forEach(function(x){ D[x.k] = x; });
   var L = Array.isArray(j) && j.length ? j : AG_JOBS_DEF.map(function(x){ return {k:x.k, n:x.n, m:x.m}; });
   return L.map(function(x){ var d = D[x.k] || {}; return {k:x.k, n:x.n, m:x.m, u:d.u||0, b:d.b||0, ic:d.ic||"🔹"}; }); }
@@ -405,7 +405,8 @@ document.addEventListener("click", function(e){
     var sb = document.getElementById("ag_sent"), db = document.getElementById("ag_done"), cb = document.getElementById("ag_conf"), pb = document.getElementById("ag_paid");
     if(id){ AG.forEach(function(a){ if(a.id===id){ var moved = a.d!==o.d || a.t!==o.t; for(var k in o) a[k] = o[k]; if(sb) a.sent = sb.checked ? (moved ? 0 : (a.sent||Date.now())) : 0; if(db) a.done = db.checked; if(cb) a.conf = cb.checked ? (moved ? 0 : (a.conf||Date.now())) : 0; if(pb) a.paid = pb.checked ? (a.paid||Date.now()) : 0; } }); }
     else { o.id = "a"+Date.now().toString(36); o.hid = el.getAttribute("data-aghid")||""; o.sent = 0; o.done = false; AG.push(o); LS.set("vl_aglastjob", o.job); }
-    agSave(); if(o.d < agToday()){ agGo("agarch"); return; } S.agw = agMonday(o.d); agGo("agenda"); return;
+    if(!agSave()){ AG = LS.get("vl_appt", []); if(!Array.isArray(AG)) AG = []; return; }   // γεμάτη μνήμη: μένουμε στη φόρμα, δεν φαίνεται σαν αποθηκευμένο
+    if(o.d < agToday()){ agGo("agarch"); return; } S.agw = agMonday(o.d); agGo("agenda"); return;
   }
   if(el.id==="agmove"){ e.preventDefault(); var dI = document.getElementById("ag_d"), tI = document.getElementById("ag_t"), du2 = +((document.getElementById("ag_dur")||{}).value)||60, sid2 = (document.getElementById("agsave")||{getAttribute:function(){return "";}}).getAttribute("data-id");
     var nf = agNextFreeDay(dI && dI.value || agToday(), du2, sid2); if(!nf){ alert("Δεν βρέθηκε ελεύθερη μέρα τις επόμενες 2 μήνες."); return; } dI.value = nf.d; tI.value = nf.t; el.textContent = "📆 "+agDayLbl(nf.d)+" "+nf.t+" – πάτα 💾 για να μείνει"; agCalc(); return; }

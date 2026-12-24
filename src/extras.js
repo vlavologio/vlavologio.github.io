@@ -39,14 +39,14 @@ function pPut(o){ return pdb().then(function(db){ return new Promise(function(re
 function pDel(id){ return pdb().then(function(db){ return new Promise(function(res){ var t = db.transaction("p","readwrite"); t.objectStore("p").delete(id); t.oncomplete = res; t.onerror = res; }); }); }
 function photoHtml(){ setTimeout(photoRender, 30); return '<details class="hx" id="phbox"><summary>📷 Φωτογραφίες (πριν / μετά / ταμπέλα)</summary><div id="phl" class="phl"></div><label class="mini scphoto">📷 Πρόσθεσε φωτογραφία<input type="file" accept="image/*" capture="environment" id="phin" hidden multiple></label><div class="small">Μένουν μόνο σε αυτό το κινητό και μπαίνουν στο PDF της αναφοράς.</div></details>'; }
 function photoRender(){ var hid = S.formPid, el = document.getElementById("phl"); if(!el || !hid) return;
-  pAll(hid).then(function(L){ PHC[hid] = L; el.innerHTML = L.map(function(p){ return '<div class="ph"><img src="'+p.data+'" alt=""><button class="mini" data-phdel="'+esc(p.id)+'">✕</button></div>'; }).join(""); var bx = document.getElementById("phbox"); if(bx && L.length) bx.open = true; var sm = bx && bx.querySelector("summary"); if(sm) sm.textContent = "📷 Φωτογραφίες (πριν / μετά / ταμπέλα)"+(L.length?" · "+L.length:""); }); }
+  pAll(hid).then(function(L){ PHC[hid] = L; el.innerHTML = L.map(function(p){ return '<div class="ph"><img src="'+imgSafe(p.data)+'" alt=""><button class="mini" data-phdel="'+esc(p.id)+'">✕</button></div>'; }).join(""); var bx = document.getElementById("phbox"); if(bx && L.length) bx.open = true; var sm = bx && bx.querySelector("summary"); if(sm) sm.textContent = "📷 Φωτογραφίες (πριν / μετά / ταμπέλα)"+(L.length?" · "+L.length:""); }); }
 function imgShrink(file, max){ return new Promise(function(res){ var u = URL.createObjectURL(file), im = new Image(); im.onload = function(){ var s = Math.min(1, (max||1280)/Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width*s); c.height = Math.round(im.height*s); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL("image/jpeg", 0.72)); }; im.onerror = function(){ res(null); }; im.src = u; }); }
 document.addEventListener("change", function(e){
   if(!e.target || e.target.id!=="phin") return; var fs = Array.prototype.slice.call(e.target.files||[]), hid = S.formPid; e.target.value = ""; if(!hid) return;
   fs.reduce(function(pr, f){ return pr.then(function(){ return imgShrink(f, 1280).then(function(d){ if(d) return pPut({id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), hid:hid, ts:Date.now(), data:d}); }); }); }, Promise.resolve()).then(photoRender);
 });
 document.addEventListener("click", function(e){ var b = e.target.closest("[data-phdel]"); if(!b) return; if(b.getAttribute("data-c")!=="1"){ b.setAttribute("data-c","1"); b.textContent = "Σβήσιμο;"; return; } pDel(b.getAttribute("data-phdel")).then(photoRender); });
-function photoReport(){ var L = PHC[S.formPid]||[]; if(!L.length) return ""; return '<div class="rp-ph">'+L.map(function(p){ return '<img src="'+p.data+'" alt="">'; }).join("")+'</div>'; }
+function photoReport(){ var L = PHC[S.formPid]||[]; if(!L.length) return ""; return '<div class="rp-ph">'+L.map(function(p){ return imgSafe(p.data) ? '<img src="'+imgSafe(p.data)+'" alt="">' : ''; }).join("")+'</div>'; }
 
 // ===================== QR αυτοκόλλητο μονάδας =====================
 var APP_BASE = "https://vlavologio.github.io/";
@@ -98,8 +98,8 @@ function bakRestore(file){
   var rd = new FileReader(); rd.onload = function(){ try{ var d = JSON.parse(rd.result); if(!d || d.app!=="vlavologio") throw 0;
     var n = 0; if(d.ls) n += vlMergeLS(d.ls, true);
     else if(d.serLearn && d.serLearn.length){ var sl = LS.get("vl_serlearn", []); d.serLearn.forEach(function(l){ if(!sl.some(function(x){ return x.b===l.b && x.p===l.p; })) sl.push(l); }); LS.set("vl_serlearn", sl); }
-    if(d.hist && d.hist.length){ var cur = JSON.parse(localStorage.getItem("vl_hist")||"[]"), ids = {}; cur.forEach(function(h){ ids[h.id]=1; }); d.hist.forEach(function(h){ if(h && h.id && !ids[h.id]){ cur.push(h); n++; } }); localStorage.setItem("vl_hist", JSON.stringify(cur)); }
-    var ph = d.photos||[]; ph.reduce(function(p, x){ return p.then(function(){ return pPut(x); }); }, Promise.resolve()).then(function(){ var tot = JSON.parse(localStorage.getItem("vl_hist")||"[]").length; alert("✅ Η επαναφορά έγινε: "+tot+" επισκέψεις συνολικά"+(ph.length?", "+ph.length+" φωτογραφίες":"")+". Όσα υπήρχαν ήδη δεν διπλασιάστηκαν."); location.reload(); });
+    if(d.hist && d.hist.length){ var cur = JSON.parse(localStorage.getItem("vl_hist")||"[]"), ids = {}; cur.forEach(function(h){ ids[h.id]=1; }); d.hist.forEach(function(h){ if(h && h.id && !ids[h.id]){ if(h.sig && !imgSafe(h.sig) && String(h.sig).indexOf("idb:")!==0) h.sig = ""; cur.push(h); n++; } }); localStorage.setItem("vl_hist", JSON.stringify(cur)); }
+    var ph = (d.photos||[]).filter(function(x){ return x && imgSafe(x.data); }); ph.reduce(function(p, x){ return p.then(function(){ return pPut(x); }); }, Promise.resolve()).then(function(){ var tot = JSON.parse(localStorage.getItem("vl_hist")||"[]").length; alert("✅ Η επαναφορά έγινε: "+tot+" επισκέψεις συνολικά"+(ph.length?", "+ph.length+" φωτογραφίες":"")+". Όσα υπήρχαν ήδη δεν διπλασιάστηκαν."); location.reload(); });
   }catch(x){ if(vlQuota(x)) vlStoreFail(x, true); else alert("Το αρχείο δεν είναι αντίγραφο του CheckAir."); } }; rd.readAsText(file);
 }
 function bakHtml(){

@@ -616,8 +616,8 @@ function markChips(){ var cs=$("oembox").querySelectorAll(".chip"); for(var i=0;
 
 // ===== Προειδοποιήσεις ασφαλείας (σε κάθε οδηγό με καπάκια/τάση/ψυκτικό) =====
 var SAFE_TXT = {
-  el: ["⚡ Κίνδυνος ηλεκτροπληξίας","Αποσύνδεσε τη μονάδα από την παροχή ρεύματος (διακόπτης/ασφάλεια) πριν ανοίξεις καπάκια ή ακουμπήσεις καλώδια. Οι πυκνωτές της πλακέτας inverter κρατούν υψηλή τάση και μετά το κλείσιμο: περίμενε όσο γράφει η ετικέτα ή το manual και επιβεβαίωσε με πολύμετρο ότι η τάση DC έπεσε. Μέτρηση με ρεύμα μόνο από τεχνικό, με μονωμένα εργαλεία."],
-  ref: ["❄️ Ψυκτικό κύκλωμα υπό πίεση","Γάντια και γυαλιά – κίνδυνος κρυοπαγήματος και τραυματισμού. Με εύφλεκτο ψυκτικό (R32, R290): καλός αερισμός, καμία φλόγα ή σπινθήρας, εργαλεία κατάλληλα για το ψυκτικό. Εργασία μόνο από πιστοποιημένο τεχνικό F‑gas."]
+  el: ["⚡ Κίνδυνος ηλεκτροπληξίας","Αποσύνδεσε τη μονάδα από την παροχή ρεύματος (διακόπτης/ασφάλεια) πριν ανοίξεις καπάκια ή ακουμπήσεις καλώδια. Οι πυκνωτές της πλακέτας inverter κρατούν υψηλή τάση και μετά το κλείσιμο: περίμενε όσο γράφει η ετικέτα ή το manual και επιβεβαίωσε με πολύμετρο ότι η τάση DC έπεσε. Μέτρηση με ρεύμα μόνο από τεχνικό, με μονωμένα εργαλεία.","Αποσύνδεσε τη μονάδα από το ρεύμα πριν από κάθε έλεγχο. Οι πυκνωτές inverter κρατούν τάση – μέτρα ότι έπεσε πριν ακουμπήσεις."],
+  ref: ["❄️ Ψυκτικό κύκλωμα υπό πίεση","Γάντια και γυαλιά – κίνδυνος κρυοπαγήματος και τραυματισμού. Με εύφλεκτο ψυκτικό (R32, R290): καλός αερισμός, καμία φλόγα ή σπινθήρας, εργαλεία κατάλληλα για το ψυκτικό. Εργασία μόνο από πιστοποιημένο τεχνικό F‑gas.","Γάντια και γυαλιά. Με R32/R290: αερισμός, καμία φλόγα. Μόνο πιστοποιημένος τεχνικός F‑gas."]
 };
 var SAFE_RE = {
   ref: /ψυκτικ|φρέον|freon|πίεσ|μανόμετρ|κενό|vacuum|άζωτ|διαρρο|R32|R290|R410|συμπιεστ|τριχοειδ|εκτονωτ|βάνα|βάνες|κόλληση|σέρβις|service port/i,
@@ -625,7 +625,7 @@ var SAFE_RE = {
 };
 function safeBox(kinds){
   if(!kinds || !kinds.length) return "";
-  return '<div class="safew" role="note">'+kinds.map(function(k){ var t=SAFE_TXT[k]; return '<div class="safer"><b>'+t[0]+':</b> '+t[1]+'</div>'; }).join("")+'</div>';
+  return '<div class="safew" role="note">'+kinds.map(function(k){ var t=SAFE_TXT[k]; return '<div class="safer"><b>'+t[0]+':</b> '+t[2]+'<details class="safed"><summary>Περισσότερα</summary>'+t[1]+'</details></div>'; }).join("")+'</div>';
 }
 function safeFor(txt, def){
   var k = [];
@@ -845,7 +845,7 @@ function renderResults(){
   tabs.forEach(function(t){ if(!seen[t.key]) ntab++; }); seen = {};
   tabs.forEach(function(t){ if(seen[t.key]) return; seen[t.key]=1;
     nh += '<details class="note allc"'+(!q && ntab===1?' open':'')+'><summary>'+esc(t.tbl.name)+' ('+t.tbl.codes.length+' κωδικοί)</summary>'+
-      '<p>'+esc(t.tbl.note)+'</p>'+(OUTNOTE[t.key]?'<p>📟 '+esc(OUTNOTE[t.key])+'</p>':'')+'<p class="small">Πηγή: '+esc(t.tbl.src)+'</p>'+(t.tbl.chk?'<p class="small chk">✔ Έλεγχος: '+esc(t.tbl.chk)+'</p>':'')+
+      '<details class="allinfo"><summary>ℹ️ Πώς διαβάζονται · πηγή</summary><p>'+esc(t.tbl.note)+'</p>'+(OUTNOTE[t.key]?'<p>📟 '+esc(OUTNOTE[t.key])+'</p>':'')+'<p class="small">Πηγή: '+esc(t.tbl.src)+'</p>'+(t.tbl.chk?'<p class="small chk">✔ Έλεγχος: '+esc(t.tbl.chk)+'</p>':'')+'</details>'+
       '<div class="all">'+t.tbl.codes.map(function(c){return '<div class="ar" data-q="'+esc(c[0][0])+'"><span class="code">'+esc(c[0].map(function(k){ return chCode(t.tbl,k); }).join(" / "))+'</span> '+esc(c[1])+'</div>';}).join("")+'</div></details>';
   });
   $("notes").innerHTML = nh;

@@ -313,10 +313,15 @@ function histOpen(mode, id){
   ov.innerHTML = h;
   if(mode==="form") sigInit(e.sig); else histList();
 }
+// Εικόνες που έρχονται από αρχείο αντιγράφου (υπογραφή, φωτογραφίες): δεκτές μόνο ως πραγματική εικόνα «data:image/…;base64,…».
+// Οτιδήποτε άλλο αγνοείται, ώστε ένα πειραγμένο αντίγραφο να μην μπορεί να βάλει δικό του κώδικα στη σελίδα.
+function imgSafe(s){ s = String(s||""); return /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : ""; }
+var HIST_PAGE = 50, HIST_QT = 0;
 function histList(){
   var q = serClean(S.hq||""), el = document.getElementById("histl"); if(!el) return;
   var r = HIST.slice().sort(function(a,b){ return b.ts-a.ts; }).filter(function(h){ if(!q) return true; return serClean([h.cust,h.brand,h.oem,h.model,h.ser,h.code,h.fix,h.note].join(" ")).indexOf(q)>=0; });
-  el.innerHTML = r.length ? r.map(function(h){ return '<div class="hcard" data-hid="'+esc(h.id)+'"><div><b>'+esc(h.cust||"—")+'</b>'+(h.code?' · κωδ. <b>'+esc(h.code)+'</b>':'')+'</div><div class="hm">'+esc(histDate(h.ts))+' · '+esc([h.brand,h.oem,h.model].filter(Boolean).join(" · "))+(h.ser?' · S/N '+esc(h.ser):'')+'</div>'+(h.fix?'<div class="small">🔧 '+esc(h.fix)+'</div>':'')+'</div>'; }).join("")
+  var n = Math.max(HIST_PAGE, S.hn||0), more = r.length - n;
+  el.innerHTML = r.length ? r.slice(0, n).map(function(h){ return '<div class="hcard" data-hid="'+esc(h.id)+'"><div><b>'+esc(h.cust||"—")+'</b>'+(h.code?' · κωδ. <b>'+esc(h.code)+'</b>':'')+'</div><div class="hm">'+esc(histDate(h.ts))+' · '+esc([h.brand,h.oem,h.model].filter(Boolean).join(" · "))+(h.ser?' · S/N '+esc(h.ser):'')+'</div>'+(h.fix?'<div class="small">🔧 '+esc(h.fix)+'</div>':'')+'</div>'; }).join("")+(more>0 ? '<button class="mini" id="histmore" style="width:100%;min-height:48px;margin-top:8px">Δείξε περισσότερες ('+more+' ακόμα)</button>' : '')
     : (HIST.length ? '<div class="small">Δεν βρέθηκε.</div>' : '<div class="hempty"><div class="hemi">📒</div><b>Δεν έχεις ακόμα πελάτες</b><div class="small">Μετά από κάθε δουλειά πάτα «➕ Νέα επίσκεψη»: κρατάς ιστορικό, φωτογραφίες, ανταλλακτικά, F‑gas και η εφαρμογή σού θυμίζει τη συντήρηση.</div></div>');
 }
 function histClose(){ var ov = document.getElementById("histov"); if(ov){ ov.style.display="none"; ov.innerHTML=""; } document.body.style.overflow = ""; histNav(null); ovPop(); }
@@ -327,7 +332,8 @@ function histNav(m){
   [["nav_code",""],["toolsbtn",""],["nav_kb",""],["nav_ag","ag"],["histbtn","hist"]].forEach(function(x){ var b = document.getElementById(x[0]); if(b) b.classList.toggle("on", x[1]===m); });
 }
 document.addEventListener("click", function(e){
-  var el = e.target.closest("#histbtn,#histclose,#histnew,#histsave,#histlist,#histdel,#histexp,[data-hid],#qscan,[data-qb]"); if(!el) return;
+  var el = e.target.closest("#histbtn,#histclose,#histnew,#histsave,#histlist,#histdel,#histexp,#histmore,[data-hid],#qscan,[data-qb]"); if(!el) return;
+  if(el.id==="histmore"){ S.hn = Math.max(HIST_PAGE, S.hn||0) + HIST_PAGE; histList(); return; }
   if(el.id==="qscan"){ scanOpen("quick"); return; }
   if(el.hasAttribute("data-qb")){ var nm = el.getAttribute("data-qb"), t = SCAN.last, qm = el.getAttribute("data-qm")||"", qo = el.getAttribute("data-qo")||""; scanClose(); S.brand = nm; S.bedit=false; S.catOpen=true; S.oem=(qo && PLAT[qo])?qo:null; S.model=qm; S.ledv={}; S.fw={plate:"",rc:"",comp:"",pcb:"",ser:serClean(t)}; S.fwOpen = true; renderAll(); return; }
   if(el.id==="histbtn"){ histOpen("list"); return; }
@@ -346,7 +352,8 @@ document.addEventListener("click", function(e){
   if(el.id==="histexp"){ bakShare(false); return; }
 
 });
-document.addEventListener("input", function(e){ if(e.target && e.target.id==="histq"){ S.hq = e.target.value; histList(); } });
+// Η λίστα ξαναφτιάχνεται λίγο αφού σταματήσει η πληκτρολόγηση (όχι σε κάθε γράμμα), για να μην κολλάει με πολλούς πελάτες.
+document.addEventListener("input", function(e){ if(e.target && e.target.id==="histq"){ S.hq = e.target.value; S.hn = 0; clearTimeout(HIST_QT); HIST_QT = setTimeout(histList, 180); } });
 document.addEventListener("change", function(e){
   if(!e.target || e.target.id!=="histimp" || !e.target.files || !e.target.files[0]) return;
   bakRestore(e.target.files[0]); // ίδια επαναφορά με το μενού (μαζί με φωτογραφίες)
@@ -871,7 +878,7 @@ function reportHtml(h){
     '<div style="text-align:right"><b>Αναφορά επισκευής κλιματιστικού</b><br>'+esc(new Date(h.ts||Date.now()).toLocaleDateString("el-GR"))+'</div></div>'+
     '<table class="rp-t">'+row("Πελάτης", h.cust)+row("Μονάδα", [h.brand, h.model].filter(Boolean).join(" "))+row("Σειριακός", h.ser)+row("Κωδικός βλάβης", h.code)+
       row("Μετρήσεις", measTxt(h))+row("Ψυκτικό / F‑gas", refTxt(h))+row("Επόμενος έλεγχος διαρροής", nx)+row("Εργασία", h.fix)+row("Σημειώσεις", h.note)+'</table>'+(typeof billReport==="function"?billReport(h):"")+(typeof photoReport==="function"?photoReport():"")+
-    '<div class="rp-s"><div>Υπογραφή πελάτη<br>'+(h.sig?'<img src="'+h.sig+'" alt="">':'<div class="rp-l"></div>')+'</div><div>Υπογραφή τεχνικού<br><div class="rp-l"></div></div></div>';
+    '<div class="rp-s"><div>Υπογραφή πελάτη<br>'+(imgSafe(h.sig)?'<img src="'+imgSafe(h.sig)+'" alt="">':'<div class="rp-l"></div>')+'</div><div>Υπογραφή τεχνικού<br><div class="rp-l"></div></div></div>';
 }
 function fgNextTxt(h){ var m = fgMonths(h); if(m==null) return ""; if(m===0) return "Δεν απαιτείται περιοδικός έλεγχος"; if(h.lchk!=="ok" && h.lchk!=="leak") return "κάθε "+m+" μήνες"; var d = new Date(h.ts||Date.now()); d.setMonth(d.getMonth()+m); return d.toLocaleDateString("el-GR")+" (κάθε "+m+" μήνες)"; }
 // --- βιβλίο F-gas ---

@@ -11,7 +11,7 @@ async function page(br, w, dark, preLS){
   await p.setViewport({width:w, height:740, deviceScaleFactor:1, isMobile:true, hasTouch:true});
   await p.emulateMediaFeatures([{name:'prefers-color-scheme', value: dark?'dark':'light'}]);
   await p.evaluateOnNewDocument(mock); 
-  await p.evaluateOnNewDocument((dark, pre) => { if(!localStorage.getItem('mock_init')){ localStorage.clear(); localStorage.setItem('mock_init','1'); localStorage.setItem('vl_terms','"2026-12-06d"'); localStorage.setItem('vl_welcomed','true'); localStorage.setItem('vl_agseen','true'); localStorage.setItem('ca_sync', JSON.stringify({uid:'u_tech', on:false}));  /* αντίγραφο cloud: δοκιμάζεται χωριστά (tests/sync) */ localStorage.setItem('vl_theme', JSON.stringify(dark?'dark':'light')); Object.keys(pre||{}).forEach(k => localStorage.setItem(k, pre[k])); } }, dark, preLS||{});
+  await p.evaluateOnNewDocument((dark, pre) => { if(!localStorage.getItem('mock_init')){ localStorage.clear(); localStorage.setItem('mock_init','1'); localStorage.setItem('vl_terms','"2026-12-24a"'); localStorage.setItem('vl_welcomed','true'); localStorage.setItem('vl_agseen','true'); localStorage.setItem('ca_sync', JSON.stringify({uid:'u_tech', on:false}));  /* αντίγραφο cloud: δοκιμάζεται χωριστά (tests/sync) */ localStorage.setItem('vl_theme', JSON.stringify(dark?'dark':'light')); Object.keys(pre||{}).forEach(k => localStorage.setItem(k, pre[k])); } }, dark, preLS||{});
   p.errs = errs; return p;
 }
 const overflow = p => p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

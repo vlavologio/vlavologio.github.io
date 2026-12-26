@@ -344,15 +344,12 @@ document.addEventListener("click", function(e){ if(e.target.closest("#vsclose") 
 document.addEventListener("keydown", function(e){ if(e.key==="Escape") gdStop(); }, true);
 
 // Κλείσιμο από παντού: ✕ πάνω δεξιά (πάντα ορατό), ✕ στην κεφαλίδα, κλικ έξω, Escape, κουμπί «πίσω» του κινητού
-function vsClose(fromPop){
+function vsClose(){
   var ov = document.getElementById("vsov"); if(!ov || ov.style.display==="none") return;
   clearTimeout(VS_T); gdStop(); ov.style.display = "none"; ov.innerHTML = "";
-  if(!fromPop && history.state && history.state.vsov){ try{ history.back(); }catch(e){} }
+  ovPop();
 }
-function vsPushState(){ try{ if(!(history.state && history.state.vsov)) history.pushState({vsov:1}, ""); }catch(e){} }
-window.addEventListener("popstate", function(){ vsClose(true); });
 document.addEventListener("click", function(e){
   if(e.target.closest("#vsx,#vsclose") || e.target.id==="vsov"){ e.preventDefault(); e.stopPropagation(); vsClose(); return; }
-  if(e.target.closest("[data-vs],[data-gd],[data-gdlist],#mn_guides")) setTimeout(function(){ var ov = document.getElementById("vsov"); if(ov && ov.style.display!=="none") vsPushState(); }, 0);
 }, true);
 document.addEventListener("keydown", function(e){ if(e.key==="Escape") vsClose(); });

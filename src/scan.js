@@ -272,23 +272,63 @@ function histSeenHtml(ser, model){
   }).join("")+'</div>';
 }
 function histDate(ts){ var d = new Date(ts); return d.toLocaleDateString("el-GR")+" "+d.toLocaleTimeString("el-GR",{hour:"2-digit",minute:"2-digit"}); }
-function histOpen(mode, id){
+// ===== Πρόχειρο επίσκεψης =====
+// Ό,τι γράφεις στη φόρμα κρατιέται μόνο του μέχρι να πατήσεις «Αποθήκευση» ή να το σβήσεις (✕, άλλη καρτέλα, «πίσω», κλείσιμο εφαρμογής).
+// Μένει μόνο στο κινητό και δεν μπαίνει στα αντίγραφα (κλειδί χωρίς «vl_»).
+var DRAFT_KEY = "ca_draft", DRAFT_MAX = 20, FORM = null, DRAFT_T = 0;
+function drafts(){ var L = LS.get(DRAFT_KEY, []); return Array.isArray(L) ? L.filter(function(d){ return d && d.pid && d.o; }) : []; }
+function draftsSet(L){ try{ if(L.length) localStorage.setItem(DRAFT_KEY, JSON.stringify(L)); else localStorage.removeItem(DRAFT_KEY); return true; }catch(x){ vlStoreFail(x); return false; } }
+function draftGet(pid){ return drafts().filter(function(d){ return d.pid===pid; })[0] || null; }
+function draftLastNew(){ return drafts().filter(function(d){ return !d.id; }).sort(function(a,b){ return b.ts-a.ts; })[0] || null; }
+function draftDel(pid){ var L = drafts(), K = L.filter(function(d){ return d.pid!==pid; }); if(K.length!==L.length) draftsSet(K); }
+function formStr(o){ var c = {}; for(var k in o) if(k!=="sig") c[k] = o[k]; return JSON.stringify(c); }
+function formDirty(o){ return FORM.force || SIG.dirty || SIG.orig!==FORM.sig0 || formStr(o)!==FORM.base; }
+function draftFlush(){
+  clearTimeout(DRAFT_T); if(!FORM || !document.getElementById("hf_cust")) return false;
+  var o = histReadForm(); if(!formDirty(o)){ draftDel(FORM.pid); return false; }
+  var L = drafts().filter(function(d){ return d.pid!==FORM.pid; }).slice(-(DRAFT_MAX-1));
+  L.push({pid:FORM.pid, id:FORM.id, t0:FORM.t0, ts:Date.now(), cat:FORM.cat, o:o}); return draftsSet(L);
+}
+function draftLeave(){ var kept = draftFlush(); FORM = null; if(kept && typeof repToast==="function") repToast("📝 Κρατήθηκε πρόχειρο"); }
+function draftDrop(pid){ FORM = null; draftDel(pid); if(!HIST.some(function(h){ return h.id===pid; })) pAll(pid).then(function(L){ L.forEach(function(p){ pDel(p.id); }); }); }
+function draftSoon(){ if(FORM){ clearTimeout(DRAFT_T); DRAFT_T = setTimeout(draftFlush, 400); } }
+function draftBar(d){ return '<div class="drbar"><b>📝 Συνεχίζεις από εκεί που έμεινες</b><div class="small">Πρόχειρο από '+esc(histDate(d.t0||d.ts))+' · δεν έχει αποθηκευτεί ακόμα</div><div class="mtb">'+(d.id?'':'<button class="mini" id="drnew">➕ Άλλος πελάτης</button>')+'<button class="mini" id="drdel">🗑️ Σβήσε το πρόχειρο</button></div></div>'; }
+function draftList(){ return drafts().sort(function(a,b){ return b.ts-a.ts; }).map(function(d){ return '<button class="drcard" data-draft="'+esc(d.pid)+'">📝 <b>'+esc(d.o.cust||d.o.tel||"Χωρίς όνομα")+'</b> · δεν αποθηκεύτηκε<span class="small">'+esc(histDate(d.ts))+' · πάτα για να συνεχίσεις</span></button>'; }).join(""); }
+document.addEventListener("input", function(e){ if(FORM && e.target.closest && e.target.closest("#histov")) draftSoon(); });
+document.addEventListener("change", function(e){ if(!FORM || !e.target.closest || !e.target.closest("#histov")) return; if(e.target.id==="phin") FORM.force = true; draftSoon(); });
+document.addEventListener("pointerup", function(e){ if(FORM && e.target && e.target.id==="sigpad") draftSoon(); });
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="hidden") draftFlush(); });
+window.addEventListener("pagehide", draftFlush);
+document.addEventListener("click", function(e){
+  var el = e.target.closest("[data-draft],#drnew,#drdel"); if(!el) return;
+  if(el.hasAttribute("data-draft")){ var d = draftGet(el.getAttribute("data-draft")); if(d) histOpen("form", d.id, {draft:d}); else histOpen("list"); return; }
+  if(el.id==="drnew"){ histOpen("form"); return; }
+  if(el.getAttribute("data-c")!=="1"){ el.setAttribute("data-c","1"); el.textContent = "Πάτα ξανά για διαγραφή"; return; }
+  if(FORM){ var id = FORM.id; draftDrop(FORM.pid); if(id) histOpen("form", id); else histOpen("list"); }
+});
+// Η ενεργή καρτέλα να φαίνεται πάντα, ακόμα κι όταν η σειρά δεν χωράει στην οθόνη.
+function htabsShow(){ var t = document.querySelector("#histov .htabs"), on = t && t.querySelector(".chip.on"); if(on) t.scrollLeft += on.getBoundingClientRect().left - t.getBoundingClientRect().left - (t.clientWidth - on.offsetWidth)/2; }
+function histOpen(mode, id, opt){
+  draftLeave();
   if(!document.getElementById("histov") || document.getElementById("histov").style.display!=="flex") ovPush();
   var ov = document.getElementById("histov");
   if(!ov){ ov = document.createElement("div"); ov.id = "histov"; document.body.appendChild(ov); }
   ov.style.display = "flex"; document.body.style.overflow = "hidden";
   var isAg = String(mode).indexOf("ag")===0; ov.setAttribute("data-agm", isAg?"1":"0"); histNav(isAg?"ag":"hist");
   var h = '<div class="schead"><b>'+(isAg?'📅 Ατζέντα ραντεβού':'📒 Πελάτες')+'</b><button class="mini" id="histclose">✕</button></div>'+
-    (isAg ? '' : '<div class="chips htabs">'+(typeof agTabChip==="function"?agTabChip(mode):'')+'<button class="chip'+(mode!=="parts"&&mode!=="fgas"&&mode!=="maint"&&String(mode).indexOf("ag")!==0?' on':'')+'" id="htab_h">📒 Επισκέψεις ('+HIST.length+')</button><button class="chip'+(mode==="parts"?' on':'')+'" id="htab_p">🧾 Ανταλλακτικά ('+PLIST.filter(function(p){return !p.done;}).length+')</button><button class="chip'+(mode==="fgas"?' on':'')+'" id="htab_f">❄️ F‑gas'+fgBadge()+'</button><button class="chip'+(mode==="maint"?' on':'')+'" id="htab_m">🔔 Συντήρηση'+mtBadge()+'</button></div>');
-  if(mode==="parts"){ ov.innerHTML = h + plistHtml(); return; }
-  if(mode==="fgas"){ ov.innerHTML = h + fgBookHtml(); return; }
-  if(mode==="maint"){ ov.innerHTML = h + mtHtml(); return; }
+    (isAg ? '' : '<div class="chips htabs">'+'<button class="chip'+(mode!=="parts"&&mode!=="fgas"&&mode!=="maint"?' on':'')+'" id="htab_h">📒 Επισκέψεις ('+HIST.length+')</button><button class="chip'+(mode==="parts"?' on':'')+'" id="htab_p">🧾 Ανταλλακτικά ('+PLIST.filter(function(p){return !p.done;}).length+')</button><button class="chip'+(mode==="fgas"?' on':'')+'" id="htab_f">❄️ F‑gas'+fgBadge()+'</button><button class="chip'+(mode==="maint"?' on':'')+'" id="htab_m">🔔 Συντήρηση'+mtBadge()+'</button></div>');
+  if(mode==="parts"){ ov.innerHTML = h + plistHtml(); htabsShow(); return; }
+  if(mode==="fgas"){ ov.innerHTML = h + fgBookHtml(); htabsShow(); return; }
+  if(mode==="maint"){ ov.innerHTML = h + mtHtml(); htabsShow(); return; }
   if(String(mode).indexOf("ag")===0 && typeof agHtml==="function"){ ov.innerHTML = h + agHtml(mode, id); agAfter(mode); ov.scrollTop = 0; return; }
   if(mode==="form"){
     var e = id ? HIST.filter(function(x){ return x.id===id; })[0] : null, b = brandObj();
-    S.formPid = id || ("h"+Date.now().toString(36));
+    var dr = (opt && opt.draft) || (id ? draftGet(id) : null), gd = !!(S.gdFix || S.gdNote);
+    if(dr && dr.id && !e) id = "";   // η επίσκεψη σβήστηκε στο μεταξύ: το πρόχειρο αποθηκεύεται σαν νέα
+    S.formPid = dr ? dr.pid : id || ("h"+Date.now().toString(36));
     var PL = S.plate || {}; S.plate = null;
     e = e || {cust:"", ref:PL.ref||"", chg:PL.chg||"", brand:b?b.n:"", oem:(S.oem && S.oem!=="__all" && PLAT[S.oem])?PLAT[S.oem].name:"", model:S.model||"", ser:S.fw.ser||"", code:S.gdCode||S.q||"", fix:S.gdFix||"", note:S.gdNote||""}; S.gdFix = S.gdNote = S.gdCode = "";
+    var sig0 = e.sig || ""; if(dr){ var ed = {}; [e, dr.o].forEach(function(x){ for(var k in x) ed[k] = x[k]; }); e = ed; h += draftBar(dr); }
     var f = function(k,l,ph){ return '<label>'+esc(l)+'<input id="hf_'+k+'" value="'+esc(e[k]||"")+'" placeholder="'+esc(ph||"")+'"></label>'; };
     var mint = e.mint || "12";
     h += '<div class="hform card">'+f("cust","Πελάτης / τοποθεσία","π.χ. Παπαδόπουλος – Καλαμαριά")+
@@ -302,16 +342,19 @@ function histOpen(mode, id){
       histExtraHtml(e)+(typeof billHtml==="function"?billHtml(e):"")+(typeof photoHtml==="function"?photoHtml():"")+
       '<div class="scbtns" style="margin-top:10px"><button class="mini" id="hrep" data-id="'+esc(id||"")+'">📤 Αναφορά για πελάτη</button><button class="mini" id="hprint" data-id="'+esc(id||"")+'">🖨️ Εκτύπωση / PDF</button></div>'+
       '<div class="scbtns" style="margin-top:6px"><button class="mini" id="hqr">🏷️ QR αυτοκόλλητο για τη μονάδα</button></div>'+
-      '<div class="scbtns" style="margin-top:10px"><button class="mini" id="histsave" data-id="'+esc(id||"")+'">💾 Αποθήκευση</button><button class="mini" id="histlist">Άκυρο</button>'+(id?'<button class="mini" data-mtcal="'+esc(id)+'">📅 Νέο ραντεβού</button>':'')+(id?'<button class="mini" id="histdel" data-id="'+esc(id)+'">🗑️ Διαγραφή</button>':'')+'</div></div>';
+      (id?'<div class="scbtns" style="margin-top:6px"><button class="mini" data-mtcal="'+esc(id)+'">📅 Νέο ραντεβού</button><button class="mini" id="histdel" data-id="'+esc(id)+'">🗑️ Διαγραφή</button></div>':'')+
+      '<div class="scbtns agsavebar"><button class="mini prim" id="histsave" data-id="'+esc(id||"")+'">💾 Αποθήκευση</button><button class="mini" id="histlist">Άκυρο</button></div></div>';
   } else {
-    h += (typeof agBanner==="function"?agBanner():"")+(typeof bakDue==="function"?bakDue():"")+mtDueBanner()+fgDueBanner()+'<button class="mini scanbtn prim" id="histnew">➕ Νέα επίσκεψη</button>'+
+    h += draftList()+(typeof agBanner==="function"?agBanner():"")+(typeof bakDue==="function"?bakDue():"")+mtDueBanner()+fgDueBanner()+'<button class="mini scanbtn prim" id="histnew">➕ Νέα επίσκεψη</button>'+
       '<input id="histq" placeholder="🔍 Πελάτης, μοντέλο, σειριακός, κωδικός" value="'+esc(S.hq||"")+'">'+
       '<div id="histl"></div>'+
       '<details class="hbak"><summary class="hbakh">💾 Αντίγραφο ασφαλείας · τα στοιχεία μου</summary><div class="small">Οι πελάτες σου μένουν μόνο σε αυτό το κινητό. Κράτα αντίγραφο πριν αλλάξεις κινητό.</div>'+
       '<div class="hbakb"><button class="mini" id="histexp">⬇️ Εξαγωγή</button><label class="mini scphoto">⬆️ Επαναφορά<input type="file" accept=".json,application/json" id="histimp" hidden></label><button class="mini" id="techedit">👤 Τα στοιχεία μου</button></div></details>';
   }
   ov.innerHTML = h;
-  if(mode==="form") sigInit(e.sig); else histList();
+  htabsShow();
+  if(mode==="form"){ sigInit(e.sig); ov.scrollTop = 0; FORM = {pid:S.formPid, id:id||"", t0:dr?(dr.t0||dr.ts):0, cat:dr?dr.cat:S.cat, force:!!dr||gd, sig0:sig0, base:""}; FORM.base = formStr(histReadForm()); if(!FORM.t0) FORM.t0 = Date.now(); FORM.resumed = !!dr; }
+  else histList();
 }
 // Εικόνες που έρχονται από αρχείο αντιγράφου (υπογραφή, φωτογραφίες): δεκτές μόνο ως πραγματική εικόνα «data:image/…;base64,…».
 // Οτιδήποτε άλλο αγνοείται, ώστε ένα πειραγμένο αντίγραφο να μην μπορεί να βάλει δικό του κώδικα στη σελίδα.
@@ -324,7 +367,9 @@ function histList(){
   el.innerHTML = r.length ? r.slice(0, n).map(function(h){ return '<div class="hcard" data-hid="'+esc(h.id)+'"><div><b>'+esc(h.cust||"—")+'</b>'+(h.code?' · κωδ. <b>'+esc(h.code)+'</b>':'')+'</div><div class="hm">'+esc(histDate(h.ts))+' · '+esc([h.brand,h.oem,h.model].filter(Boolean).join(" · "))+(h.ser?' · S/N '+esc(h.ser):'')+'</div>'+(h.fix?'<div class="small">🔧 '+esc(h.fix)+'</div>':'')+'</div>'; }).join("")+(more>0 ? '<button class="mini" id="histmore" style="width:100%;min-height:48px;margin-top:8px">Δείξε περισσότερες ('+more+' ακόμα)</button>' : '')
     : (HIST.length ? '<div class="small">Δεν βρέθηκε.</div>' : '<div class="hempty"><div class="hemi">📒</div><b>Δεν έχεις ακόμα πελάτες</b><div class="small">Μετά από κάθε δουλειά πάτα «➕ Νέα επίσκεψη»: κρατάς ιστορικό, φωτογραφίες, ανταλλακτικά, F‑gas και η εφαρμογή σού θυμίζει τη συντήρηση.</div></div>');
 }
-function histClose(){ var ov = document.getElementById("histov"); if(ov){ ov.style.display="none"; ov.innerHTML=""; } document.body.style.overflow = ""; histNav(null); ovPop(); }
+// «Νέα επίσκεψη»: αν έμεινε μισή, συνεχίζει από εκεί.
+function histNew(){ draftFlush(); var d = draftLastNew(); histOpen("form", "", d ? {draft:d} : null); }
+function histClose(){ draftLeave(); var ov = document.getElementById("histov"); if(ov){ ov.style.display="none"; ov.innerHTML=""; } document.body.style.overflow = ""; histNav(null); ovPop(); }
 // Το κάτω μενού μένει ορατό και στην Ατζέντα/Πελάτες, όπως στα Εργαλεία/Γνώσεις, με τη σωστή καρτέλα επιλεγμένη.
 function histNav(m){
   document.documentElement.classList.toggle("hov", !!m);
@@ -338,16 +383,20 @@ document.addEventListener("click", function(e){
   if(el.hasAttribute("data-qb")){ var nm = el.getAttribute("data-qb"), t = SCAN.last, qm = el.getAttribute("data-qm")||"", qo = el.getAttribute("data-qo")||""; scanClose(); S.brand = nm; S.bedit=false; S.catOpen=true; S.oem=(qo && PLAT[qo])?qo:null; S.model=qm; S.ledv={}; S.fw={plate:"",rc:"",comp:"",pcb:"",ser:serClean(t)}; S.fwOpen = true; renderAll(); return; }
   if(el.id==="histbtn"){ histOpen("list"); return; }
   if(el.id==="histclose"){ histClose(); return; }
-  if(el.id==="histnew"){ histOpen("form"); return; }
-  if(el.id==="histlist"){ histOpen("list"); return; }
+  if(el.id==="histnew"){ histNew(); return; }
+  if(el.id==="histlist"){
+    if(FORM){ if(formDirty(histReadForm()) && el.getAttribute("data-c")!=="1"){ el.setAttribute("data-c","1"); el.textContent = "Σβήσιμο; Πάτα ξανά"; return; } draftDrop(FORM.pid); }
+    histOpen("list"); return; }
   if(el.hasAttribute("data-hid")){ histOpen("form", el.getAttribute("data-hid")); return; }
   if(el.id==="histsave"){
-    var id = el.getAttribute("data-id"), o = histReadForm();
+    var id = el.getAttribute("data-id"), o = histReadForm(), old = id ? HIST.filter(function(h){ return h.id===id; })[0] : null, pid = S.formPid, F0 = FORM || {};
+    // Χωρίς όνομα και τηλέφωνο δεν βρίσκεται μετά (παλιές επισκέψεις που δεν είχαν, αλλάζουν κανονικά).
+    if(!o.cust && !o.tel && !(old && !old.cust && !old.tel)){ alert("Βάλε όνομα ή τηλέφωνο πελάτη."); var cf = document.getElementById("hf_cust"); if(cf) cf.focus(); return; }
     if(id){ HIST.forEach(function(h){ if(h.id===id){ for(var k in o) h[k]=o[k]; } }); }
-    else { o.id = S.formPid || ("h"+Date.now().toString(36)); o.ts = Date.now(); o.cat = S.cat; HIST.push(o); }
-    if(!histSave()) return; histOpen("list"); return;
+    else { o.id = S.formPid || ("h"+Date.now().toString(36)); o.ts = F0.resumed ? F0.t0 : Date.now(); o.cat = F0.cat || S.cat; HIST.push(o); }
+    if(!histSave()) return; FORM = null; draftDel(pid); histOpen("list"); return;
   }
-  if(el.id==="histdel"){ var d = el.getAttribute("data-id"); if(el.getAttribute("data-c")!=="1"){ el.setAttribute("data-c","1"); el.textContent="Πάτα ξανά για διαγραφή"; return; } HIST = HIST.filter(function(h){ return h.id!==d; }); histSave(); histOpen("list"); return; }
+  if(el.id==="histdel"){ var d = el.getAttribute("data-id"); if(el.getAttribute("data-c")!=="1"){ el.setAttribute("data-c","1"); el.textContent="Πάτα ξανά για διαγραφή"; return; } HIST = HIST.filter(function(h){ return h.id!==d; }); histSave(); FORM = null; draftDel(d); histOpen("list"); return; }
   // Ένα αντίγραφο με όλα (και φωτογραφίες), ίδιο με «Μενού → Αντίγραφο ασφαλείας».
   if(el.id==="histexp"){ bakShare(false); return; }
 
@@ -427,15 +476,48 @@ document.addEventListener("click", function(e){
 });
 document.addEventListener("change", function(e){ var c = e.target; if(c && c.hasAttribute && c.hasAttribute("data-pchk")){ var id = c.getAttribute("data-pchk"); PLIST.forEach(function(p){ if(p.id===id) p.done = c.checked; }); plistSave(); histOpen("parts"); } });
 
-// ===== Κλείσιμο παραθύρων με «πίσω» / Escape (και στην εγκατεστημένη εφαρμογή iPhone) =====
-var OVN = 0;
-function ovPush(){ try{ history.pushState({vlov:1}, ""); OVN++; }catch(x){} }
-function ovPop(){ if(OVN>0){ OVN--; try{ if(history.state && history.state.vlov) history.back(); }catch(x){} } }
+// ===== «Πίσω» του κινητού (και Escape): ένα βήμα πίσω, από παντού =====
+// Το ιστορικό του browser έχει τόσες θέσεις όσα επίπεδα είναι ανοιχτά (παράθυρα + εργαλείο/γνώσεις). Το ovSync τα κρατά ίσα,
+// ό,τι κι αν άνοιξε ή έκλεισε, και στο «πίσω» κλείνει το πάνω πάνω επίπεδο.
+var OVBUSY = 0;
+function ovVis(id){ var o = document.getElementById(id); return !!o && !o.hidden && getComputedStyle(o).display!=="none"; }
+var OV_LAYERS = [   // από πάνω προς τα κάτω
+  [function(){ return ovVis("vsov"); }, function(){ vsClose(); }],
+  [function(){ return ovVis("repdlg"); }, function(){ document.getElementById("repdlg").style.display = "none"; }],
+  [function(){ return ovVis("mov"); }, function(){ movClose(); }],
+  [function(){ return ovVis("hmenu"); }, function(){ hmSet(false); }],
+  [function(){ return ovVis("scanov"); }, function(){ scanClose(); }],
+  [function(){ return ovVis("gdov"); }, function(){ gdClose(); }],
+  [function(){ return ovVis("histov"); }, function(){ histClose(); }],
+  [function(){ return !!document.querySelector(".pppop"); }, function(){ pPlusClose(); }]
+];
+function ovPageDepth(){ return S.src!=="parts" ? 0 : (S.focus || S.sfz) ? 1 : partById(S.part) ? 2 : 1; }
+function ovPageBack(){
+  if(S.focus || S.sfz){ S.focus = null; S.sfz = null; S.src = "in"; renderSrc(); renderResults(); persist(); navSync(); }   // πίσω στον κωδικό
+  else if(partById(S.part)){ S.part = null; renderSrc(); renderResults(); persist(); navSync(); window.scrollTo(0,0); }     // πίσω στη λίστα
+  else navGo("code");
+}
+function ovDepth(){ return OV_LAYERS.filter(function(l){ return l[0](); }).length + ovPageDepth(); }
+function ovBack(){ for(var i=0;i<OV_LAYERS.length;i++) if(OV_LAYERS[i][0]()){ OV_LAYERS[i][1](); return; } ovPageBack(); }
+function ovCur(){ return (history.state && history.state.d) || 0; }
+function ovSync(){
+  if(OVBUSY) return;
+  try{
+    var want = ovDepth(), cur = ovCur();
+    if(want > cur) while(cur < want) history.pushState({d:++cur}, "");
+    else if(want < cur){ OVBUSY = setTimeout(function(){ OVBUSY = 0; }, 1000); history.go(want - cur); }
+  }catch(x){}
+}
+function ovPush(){ setTimeout(ovSync, 0); }
+function ovPop(){ setTimeout(ovSync, 0); }
 window.addEventListener("popstate", function(){
-  var sc = document.getElementById("scanov"), hi = document.getElementById("histov");
-  if(sc && sc.style.display && sc.style.display!=="none"){ OVN=Math.max(0,OVN-1); scanStop(); sc.style.display="none"; sc.innerHTML=""; document.body.style.overflow=""; return; }
-  if(hi && hi.style.display==="flex"){ OVN=Math.max(0,OVN-1); hi.style.display="none"; hi.innerHTML=""; document.body.style.overflow=""; histNav(null); }
+  if(OVBUSY){ clearTimeout(OVBUSY); OVBUSY = 0; ovSync(); return; }   // δική μας κίνηση, όχι του χρήστη
+  var to = ovCur(), n = 0; while(ovDepth() > to && n++ < 12) ovBack();
+  ovSync();
 });
+document.addEventListener("click", function(){ setTimeout(ovSync, 0); }, true);
+document.addEventListener("keydown", function(e){ if(e.key==="Escape") setTimeout(ovSync, 0); }, true);
+setTimeout(function(){ try{ var d = ovDepth(); if(d > ovCur()) history.replaceState({d:d}, ""); else ovSync(); }catch(x){} }, 0);
 document.addEventListener("keydown", function(e){ if(e.key!=="Escape") return; var sc=document.getElementById("scanov"), hi=document.getElementById("histov");
   if(sc && sc.style.display && sc.style.display!=="none") scanClose(); else if(hi && hi.style.display==="flex") histClose(); });
 
@@ -900,7 +982,9 @@ function fgUnits(){
     return u;
   });
 }
-function fgState(u){ if(!u.m) return "none"; var now = Date.now(); if(u.next < now) return "late"; if(u.next - now < 30*864e5) return "soon"; return "ok"; }
+// Τι λείπει για να βγει η συχνότητα ελέγχου (αλλιώς θα φαινόταν λάθος «χωρίς υποχρέωση»)
+function fgMiss(u){ var r = !u.ref, k = !(hnum(u.chg) > 0); return r && k ? "Λείπουν ψυκτικό και κιλά" : r ? "Λείπει το ψυκτικό" : k ? "Λείπουν τα κιλά" : ""; }
+function fgState(u){ if(fgMiss(u)) return "miss"; if(!u.m) return "none"; var now = Date.now(); if(u.next < now) return "late"; if(u.next - now < 30*864e5) return "soon"; return "ok"; }
 function fgBadge(){ var n = fgUnits().filter(function(u){ var s = fgState(u); return s==="late" || s==="soon"; }).length; return n ? ' <span class="fgb">'+n+'</span>' : ''; }
 function fgDueBanner(){
   var L = fgUnits().filter(function(u){ return fgState(u)==="late"; }), S2 = fgUnits().filter(function(u){ return fgState(u)==="soon"; });
@@ -908,7 +992,7 @@ function fgDueBanner(){
   return '<div class="fgdue" id="htab_f2">⏰ Έλεγχοι F‑gas: '+(L.length?'<b>'+L.length+' εκπρόθεσμοι</b>':'')+(L.length&&S2.length?' · ':'')+(S2.length?S2.length+' μέσα στον μήνα':'')+' – πάτα για λίστα</div>';
 }
 function fgBookHtml(){
-  var U = fgUnits(), ord = {late:0, soon:1, ok:2, none:3};
+  var U = fgUnits(), ord = {late:0, soon:1, miss:2, ok:3, none:4};
   U.sort(function(a,b){ var d = ord[fgState(a)]-ord[fgState(b)]; return d || (a.next||0)-(b.next||0); });
   var lab = {late:"⛔ Εκπρόθεσμος", soon:"⏰ Σύντομα", ok:"✅ Εντάξει", none:"— Χωρίς υποχρέωση"};
   var h = '<div class="small" style="margin:6px 0 10px">Μονάδες με καταγεγραμμένο φρέον. Η συχνότητα ελέγχου βγαίνει από το φορτίο × GWP (Κανονισμός (ΕΕ) 2024/573, άρθρο 5). Δεν υπολογίζεται σύστημα ανίχνευσης διαρροής – αν έχει, η συχνότητα διπλασιάζεται.</div>';
@@ -917,11 +1001,13 @@ function fgBookHtml(){
     var st = fgState(u), add = 0, rec = 0; u.ev.forEach(function(e){ add += hnum(e.add)||0; rec += hnum(e.rec)||0; });
     return '<div class="hcard fg-'+st+'"><div><b>'+esc(u.cust||"—")+'</b> · '+esc([u.brand,u.model].filter(Boolean).join(" "))+'</div>'+
       '<div class="hm">'+(u.ser?'S/N '+esc(u.ser)+' · ':'')+esc(u.ref||"ψυκτικό;")+(u.chg?' · '+esc(hd(u.chg))+' kg':'')+(u.t!=null?' · '+hfx(u.t,2)+' t CO₂':'')+'</div>'+
-      '<div><b>'+lab[st]+'</b>'+(u.m?' · κάθε '+u.m+' μήνες · '+(u.nolast?'δεν έχει καταγραφεί έλεγχος':'επόμενος: <b>'+esc(new Date(u.next).toLocaleDateString("el-GR"))+'</b>'):'')+'</div>'+
-      '<div class="small">Επισκέψεις: '+u.ev.length+(add?' · σύνολο προσθηκών '+hfx(add,2)+' kg':'')+(rec?' · ανακτήσεις '+hfx(rec,2)+' kg':'')+'</div></div>';
+      '<div><b>'+(st==="miss"?'⚠️ '+fgMiss(u):lab[st])+'</b>'+(st==="miss"?' · δεν ξέρουμε ακόμα αν θέλει έλεγχο':'')+(u.m?' · κάθε '+u.m+' μήνες · '+(u.nolast?'δεν έχει καταγραφεί έλεγχος':'επόμενος: <b>'+esc(new Date(u.next).toLocaleDateString("el-GR"))+'</b>'):'')+'</div>'+
+      '<div class="small">Επισκέψεις: '+u.ev.length+(add?' · σύνολο προσθηκών '+hfx(add,2)+' kg':'')+(rec?' · ανακτήσεις '+hfx(rec,2)+' kg':'')+'</div>'+(st==="miss"?'<button class="mini" style="margin-top:8px" data-fgfix="'+esc(u.ev[u.ev.length-1].id)+'">✏️ Συμπλήρωσε</button>':'')+'</div>';
   }).join("");
   return h+'<div class="scbtns" style="margin-top:10px"><button class="mini" id="fgcsv">⬇️ Βιβλίο F‑gas (CSV για Excel)</button><button class="mini" id="fgpdf">📄 Βιβλίο F‑gas σε PDF</button></div><div class="small" id="fgpdfmsg"></div>';
 }
+document.addEventListener("click", function(e){ var b = e.target.closest("[data-fgfix]"); if(!b) return; histOpen("form", b.getAttribute("data-fgfix"));
+  var r = document.getElementById("hf_ref"), c = document.getElementById("hf_chg"), x = r && !r.value ? r : c; if(x){ x.closest("details").open = true; x.scrollIntoView({block:"center"}); x.focus(); } });
 function fgCsv(){
   var q = function(v){ v = String(v==null?"":v); return /[;"\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
   var rows = [["Ημερομηνία","Πελάτης","Μάρκα","Μοντέλο","Σειριακός","Ψυκτικό","Φορτίο kg","t CO2","Προστέθηκαν kg","Ανακτήθηκαν kg","Έλεγχος διαρροής","Εργασία","Τεχνικός","Πιστοποιητικό"]], t = TECH();
@@ -932,6 +1018,7 @@ function fgCsv(){
   var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 function techForm(){
+  draftLeave();
   var t = TECH(), ov = document.getElementById("histov"), f = function(k,l,ph){ return '<label>'+esc(l)+'<input id="tf_'+k+'" value="'+esc(t[k]||"")+'" placeholder="'+esc(ph||"")+'"></label>'; };
   ov.innerHTML = '<div class="schead"><b>👤 Στοιχεία τεχνικού</b><button class="mini" id="histclose">✕</button></div><div class="hform card">'+
     '<div class="small">Μπαίνουν στην κεφαλίδα της αναφοράς και στο βιβλίο F‑gas. Μένουν μόνο σε αυτό το κινητό.</div>'+
@@ -1040,7 +1127,6 @@ document.addEventListener("click", function(e){
     histOpen("form"); return; }
   if(el.id==="gdshare"){ shareText("Έλεγχος κωδικού "+g.code+(g.title?" – "+g.title:"")+"\n"+gdSummary(), "Έλεγχος βλάβης"); return; }
 });
-window.addEventListener("popstate", function(){ var ov = document.getElementById("gdov"); if(ov && ov.style.display==="flex"){ OVN = Math.max(0,OVN-1); ov.style.display = "none"; ov.innerHTML = ""; document.body.style.overflow = ""; } });
 
 // --- επιπλέον ροές χωρίς συγκεκριμένο εξάρτημα + έξυπνη ανάγνωση τιμών ---
 function gdExtra(txt){

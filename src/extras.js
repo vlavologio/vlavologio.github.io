@@ -221,7 +221,7 @@ function vlBuzz(){ try{ if(navigator.vibrate) navigator.vibrate(8); }catch(x){} 
     if(b){ vlBuzz(); var x = b.getAttribute("data-hx");
       if(x==="plate"){ var i = document.querySelector("#platecta .platecta .plin"); if(i) i.click(); else scanOpen("quick"); vlUse("hero_plate"); }
       else if(x==="pipe"){ document.getElementById("toolsbtn").click(); setTimeout(function(){ var p = document.querySelector('[data-pc="pipe"]'); if(p) p.click(); }, 60); }
-      else if(x==="visit") histOpen("form");
+      else if(x==="visit") histNew();
       else if(x==="maint") histOpen("maint");
       else if(x==="ag"){ var na = document.getElementById("nav_ag"); if(na) na.click(); }
       else if(x==="agrem"){ LS.set("vl_agseen", true); histOpen("agrem"); }

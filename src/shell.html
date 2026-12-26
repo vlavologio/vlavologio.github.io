@@ -44,12 +44,18 @@ a{color:var(--acctx)}
 .htip{margin:10px 0 0;padding:8px 10px;font-size:13px;line-height:1.35}
 .htip>span:last-child,.htipb>span:last-child{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 
-.htabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px;margin-right:-12px;padding-right:12px}.htabs::-webkit-scrollbar{display:none}.htabs .chip{flex:0 0 auto;white-space:nowrap}
+.htabs{flex:0 0 auto;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px;margin-right:-12px;padding-right:12px}.htabs::-webkit-scrollbar{display:none}.htabs .chip{flex:0 0 auto;white-space:nowrap}
 #histnew.prim{min-height:46px;font-size:15px;width:100%;justify-content:center}
 #histq{margin-top:8px}
 .hempty{text-align:center;padding:22px 14px;margin:10px 0;border:1.5px dashed var(--line2,var(--line));border-radius:16px}.hempty .hemi{font-size:34px;margin-bottom:6px}.hempty .small{margin-top:6px;line-height:1.4}
 .hbak{margin-top:16px;padding:12px;border-radius:16px;background:var(--card2);border:1px solid var(--line)}.hbakh{font-weight:800;margin-bottom:4px}
-.hbakb{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.hbakb .mini{justify-content:center;text-align:center;min-height:40px}.hbakb #techedit{grid-column:1/-1}
+.hbakb{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.hbakb .mini{justify-content:center;text-align:center;min-height:40px}.hbakb #techedit,.hbakb #impopen{grid-column:1/-1}
+/* εισαγωγή από Excel */
+.impc{display:flex;flex-direction:column;gap:10px}.impc>*{margin:0;min-width:0}.impc .small{line-height:1.45}.impn{overflow-wrap:anywhere}.impc .hcard{overflow-wrap:anywhere}
+.impw{width:100%;min-height:48px;justify-content:center;text-align:center;box-sizing:border-box}#impsum .impw{margin-top:10px}label.impw{display:flex;align-items:center}
+.hform .impcol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;margin:0;padding:8px 0;border-top:1px solid var(--line);color:var(--text)}
+.impcol span{min-width:0;overflow-wrap:anywhere}.impcol small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}.impc select{width:100%;min-width:0;min-height:44px;margin-top:4px;padding:0 8px;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--text)}.impcol select{margin:0}
+.hform .impchk{display:flex;align-items:center;gap:8px;min-height:44px}.hform .impchk input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;width:24px;height:24px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--acc)}
 /* εργαλεία: πιο μαζεμένη κεφαλίδα */
 .thead{padding:14px 14px 12px!important;margin-bottom:10px!important}.thead .ttitle{font-size:24px!important;line-height:1.1!important}.thead .tsub{font-size:13px!important;margin-top:4px!important}.thead .tkick{margin-bottom:6px!important}
 @keyframes stepflash{0%{box-shadow:0 0 0 0 rgba(14,165,233,.0)}25%{box-shadow:0 0 0 4px rgba(14,165,233,.55)}100%{box-shadow:0 0 0 0 rgba(14,165,233,0)}}.stepflash{animation:stepflash 1.3s ease-out 1;border-radius:18px}

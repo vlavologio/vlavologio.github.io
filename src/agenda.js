@@ -255,7 +255,7 @@ function agFormHtml(arg){
     a.t = agHm(agFree(a.d, a.dur)); }
   var names = {}, dl = "";
   HIST.forEach(function(h){ if(h.cust && !names[h.cust]){ names[h.cust] = h.tel||""; } });
-  dl = '<datalist id="agcl">'+Object.keys(names).slice(0,300).map(function(n){ return '<option value="'+esc(n)+'">'; }).join("")+'</datalist>';
+  dl = '<datalist id="agcl">'+Object.keys(names).slice(0,2000).map(function(n){ return '<option value="'+esc(n)+'">'; }).join("")+'</datalist>';
   var h = '<div class="hform card agform"><div class="agfh"><b>'+(isNew?'➕ Νέο ραντεβού':'✏️ Ραντεβού')+'</b></div>'+
     '<div class="agsec">👤 Πελάτης</div><label>Όνομα<input id="ag_cust" list="agcl" value="'+esc(a.cust||"")+'" placeholder="π.χ. Παπαδόπουλος – Καλαμαριά" autocomplete="off"></label>'+dl+
     '<label>Τηλέφωνο<input id="ag_tel" type="tel" inputmode="tel" value="'+esc(a.tel||"")+'" placeholder="69xxxxxxxx"></label>'+agPickBtn("ag_tel","ag_cust")+
@@ -444,11 +444,12 @@ document.addEventListener("click", function(e){
 document.addEventListener("click", function(e){
   var b = e.target.closest("[data-mtcal]"); if(!b) return; e.stopImmediatePropagation(); e.preventDefault();
   var h = HIST.filter(function(x){ return x.id===b.getAttribute("data-mtcal"); })[0]; if(!h) return;
-  agGo("agform", {d:agTomorrow(), job:"srv", cust:h.cust, tel:h.tel, note:[h.brand,h.model].filter(Boolean).join(" "), hid:h.id});
+  agGo("agform", {d:agTomorrow(), job:"srv", cust:h.cust, tel:h.tel, addr:h.addr||"", note:[h.brand,h.model].filter(Boolean).join(" "), hid:h.id});
 }, true);
 document.addEventListener("input", function(e){
   var t = e.target; if(!t || !t.id) return;
-  if(t.id==="ag_cust"){ var tel = document.getElementById("ag_tel"), m = HIST.filter(function(h){ return h.cust===t.value && h.tel; }).sort(function(a,b){ return b.ts-a.ts; })[0]; if(m && tel && !tel.value) tel.value = m.tel; return; }
+  if(t.id==="ag_cust"){ var tel = document.getElementById("ag_tel"), m = HIST.filter(function(h){ return h.cust===t.value && h.tel; }).sort(function(a,b){ return b.ts-a.ts; })[0]; if(m && tel && !tel.value) tel.value = m.tel;
+    var ad = document.getElementById("ag_addr"), m2 = HIST.filter(function(h){ return h.cust===t.value && h.addr; }).sort(function(a,b){ return b.ts-a.ts; })[0]; if(m2 && ad && !ad.value) ad.value = m2.addr; return; }
   if(t.id==="ag_t") t.setAttribute("data-manual","1");
   if(t.id==="ag_dur"){ t.setAttribute("data-manual","1"); document.querySelectorAll(".agdurb").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-agdur")===t.value); }); }
   if(t.id==="ag_d" || t.id==="ag_t" || t.id==="ag_dur") agCalc();

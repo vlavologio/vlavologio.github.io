@@ -76,7 +76,7 @@ function unitFromHash(){
   var h0 = /^H:/.test(P.u) ? HIST.filter(function(h){ return "H:"+h.id===P.u; })[0] : null, key = h0 ? fgKey(h0) : P.u;
   var L = HIST.filter(function(h){ return (key && fgKey(h)===key) || ("H:"+h.id)===P.u; }).sort(function(a,b){ return b.ts-a.ts; });
   var head = '<div class="plres"><div><span class="small">Μονάδα</span><b>'+esc([P.b,P.m].filter(Boolean).join(" ")||"—")+'</b></div>'+(P.s?'<div><span class="small">Σειριακός</span><b>'+esc(P.s)+'</b></div>':'')+(P.r?'<div><span class="small">Ψυκτικό</span><b>'+esc(P.r)+(P.c?' · '+esc(P.c)+' kg':'')+'</b></div>':'')+(P.p?'<div><span class="small">Τεχνικός συντήρησης</span><b><a href="tel:'+esc(P.p.replace(/[^\d+]/g,""))+'">📞 '+esc(P.p)+'</a></b></div>':'')+'</div>';
-  var body = L.length ? '<div class="lbl">Ιστορικό σε αυτό το κινητό ('+L.length+')</div>'+L.map(function(h){ return '<div class="mtc"><b>'+esc(new Date(h.ts).toLocaleDateString("el-GR"))+'</b>'+(h.code?' · κωδ. <b>'+esc(h.code)+'</b>':'')+'<div class="small">'+esc(h.fix||h.note||"—")+'</div><button class="mini" data-hid="'+esc(h.id)+'" onclick="document.getElementById(\'movx\').click()">Άνοιγμα</button></div>'; }).join("")
+  var body = L.length ? '<div class="lbl">Ιστορικό σε αυτό το κινητό ('+L.length+')</div>'+L.map(function(h){ return '<div class="mtc"><b>'+esc(h.nodt ? "Από Excel" : new Date(h.ts).toLocaleDateString("el-GR"))+'</b>'+(h.code?' · κωδ. <b>'+esc(h.code)+'</b>':'')+'<div class="small">'+esc(h.fix||h.note||"—")+'</div><button class="mini" data-hid="'+esc(h.id)+'" onclick="document.getElementById(\'movx\').click()">Άνοιγμα</button></div>'; }).join("")
     : '<div class="small">Αυτή η μονάδα δεν υπάρχει στο ιστορικό αυτού του κινητού.</div>';
   movOpen("🏷️ Μονάδα από QR", head+body+(P.b?'<button class="mini prim plgo" data-qb="'+esc(P.b)+'" data-qm="'+esc(P.m||"")+'" data-qo="">🔎 Κωδικοί βλάβης για αυτή τη μονάδα</button>':''));
 }
@@ -163,12 +163,13 @@ document.addEventListener("click", function(){ setTimeout(micInject, 120); });
 // ===================== Στατιστικά από το ιστορικό =====================
 function statsHtml(){
   if(!HIST.length) return '<div class="empty"><span class="big">📊</span>Δεν υπάρχουν ακόμα επισκέψεις. Τα στατιστικά βγαίνουν από τους «Πελάτες».</div>';
-  var cnt = function(f){ var m = {}; HIST.forEach(function(h){ var k = f(h); if(k) m[k] = (m[k]||0)+1; }); return Object.keys(m).map(function(k){ return [k, m[k]]; }).sort(function(a,b){ return b[1]-a[1]; }); };
+  var V = HIST.filter(function(h){ return !h.nodt; });   // όσοι ήρθαν από Excel χωρίς ημερομηνία δεν είναι επισκέψεις
+  var cnt = function(f){ var m = {}; V.forEach(function(h){ var k = f(h); if(k) m[k] = (m[k]||0)+1; }); return Object.keys(m).map(function(k){ return [k, m[k]]; }).sort(function(a,b){ return b[1]-a[1]; }); };
   var bar = function(L, n){ var mx = L.length ? L[0][1] : 1; return L.slice(0, n||6).map(function(x){ return '<div class="stb"><span>'+esc(x[0])+'</span><i style="width:'+Math.max(6, Math.round(x[1]/mx*100))+'%"></i><b>'+x[1]+'</b></div>'; }).join("") || '<div class="small">—</div>'; };
-  var y = new Date().getFullYear(), thisY = HIST.filter(function(h){ return new Date(h.ts).getFullYear()===y; }).length;
+  var y = new Date().getFullYear(), thisY = V.filter(function(h){ return new Date(h.ts).getFullYear()===y; }).length;
   var tot = 0; HIST.forEach(function(h){ if(h.items && h.items.length) tot += billSum(h).tot; });
   var custs = {}; HIST.forEach(function(h){ if(h.cust) custs[h.cust.toLowerCase()] = 1; });
-  return '<div class="plres"><div><span class="small">Επισκέψεις</span><b>'+HIST.length+' (φέτος '+thisY+')</b></div><div><span class="small">Πελάτες</span><b>'+Object.keys(custs).length+'</b></div>'+(tot?'<div><span class="small">Τζίρος από δελτία</span><b>'+eur(tot)+'</b></div>':'')+'</div>'+
+  return '<div class="plres"><div><span class="small">Επισκέψεις</span><b>'+V.length+' (φέτος '+thisY+')</b></div><div><span class="small">Πελάτες</span><b>'+Object.keys(custs).length+'</b></div>'+(tot?'<div><span class="small">Τζίρος από δελτία</span><b>'+eur(tot)+'</b></div>':'')+'</div>'+
     '<h3>Μάρκες που επισκευάζεις</h3>'+bar(cnt(function(h){ return h.brand; }))+
     '<h3>Συχνότεροι κωδικοί βλάβης</h3>'+bar(cnt(function(h){ return h.code ? (h.brand?h.brand+" ":"")+h.code.toUpperCase() : null; }), 8)+
     '<h3>Ψυκτικά</h3>'+bar(cnt(function(h){ return h.ref; }))+

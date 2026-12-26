@@ -268,7 +268,7 @@ function histFind(ser, model){
 function histSeenHtml(ser, model){
   var r = histFind(ser, model); if(!r.length) return "";
   return '<div class="hseen"><b>📒 Έχεις ξαναδουλέψει αυτή τη μονάδα ('+r.length+'):</b>'+r.slice(0,3).map(function(h){
-    return '<div class="small">'+esc(new Date(h.ts).toLocaleDateString("el-GR"))+(h.cust?' · '+esc(h.cust):'')+(h.code?' · κωδ. <b>'+esc(h.code)+'</b>':'')+(h.fix?' · '+esc(h.fix):'')+'</div>';
+    return '<div class="small">'+esc(h.nodt ? "Από Excel" : new Date(h.ts).toLocaleDateString("el-GR"))+(h.cust?' · '+esc(h.cust):'')+(h.code?' · κωδ. <b>'+esc(h.code)+'</b>':'')+(h.fix?' · '+esc(h.fix):'')+'</div>';
   }).join("")+'</div>';
 }
 function histDate(ts){ var d = new Date(ts); return d.toLocaleDateString("el-GR")+" "+d.toLocaleTimeString("el-GR",{hour:"2-digit",minute:"2-digit"}); }
@@ -283,6 +283,7 @@ function histOpen(mode, id){
   if(mode==="parts"){ ov.innerHTML = h + plistHtml(); return; }
   if(mode==="fgas"){ ov.innerHTML = h + fgBookHtml(); return; }
   if(mode==="maint"){ ov.innerHTML = h + mtHtml(); return; }
+  if(mode==="imp"){ ov.innerHTML = h + impHtml(); impSum(); return; }
   if(String(mode).indexOf("ag")===0 && typeof agHtml==="function"){ ov.innerHTML = h + agHtml(mode, id); agAfter(mode); ov.scrollTop = 0; return; }
   if(mode==="form"){
     var e = id ? HIST.filter(function(x){ return x.id===id; })[0] : null, b = brandObj();
@@ -292,7 +293,7 @@ function histOpen(mode, id){
     var f = function(k,l,ph){ return '<label>'+esc(l)+'<input id="hf_'+k+'" value="'+esc(e[k]||"")+'" placeholder="'+esc(ph||"")+'"></label>'; };
     var mint = e.mint || "12";
     h += '<div class="hform card">'+f("cust","Πελάτης / τοποθεσία","π.χ. Παπαδόπουλος – Καλαμαριά")+
-      '<label>Τηλέφωνο πελάτη<input id="hf_tel" type="tel" inputmode="tel" value="'+esc(e.tel||"")+'" placeholder="π.χ. 69xxxxxxxx"></label>'+(typeof agPickBtn==="function"?agPickBtn("hf_tel","hf_cust"):'')+
+      '<label>Τηλέφωνο πελάτη<input id="hf_tel" type="tel" inputmode="tel" value="'+esc(e.tel||"")+'" placeholder="π.χ. 69xxxxxxxx"></label>'+(typeof agPickBtn==="function"?agPickBtn("hf_tel","hf_cust"):'')+f("addr","Διεύθυνση","οδός, αριθμός, περιοχή")+
       '<div class="mrem"><label class="chk"><input type="checkbox" id="hf_mrem"'+(e.mrem?' checked':'')+'> 🔔 Υπενθύμιση συντήρησης <span class="small">(μόνο αν το θέλει ο πελάτης)</span></label>'+
       '<label class="mrint">κάθε <select id="hf_mint">'+[["6","6 μήνες"],["12","12 μήνες"],["24","24 μήνες"]].map(function(o){ return '<option value="'+o[0]+'"'+(mint===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join("")+'</select></label></div>'+f("brand","Μάρκα","")+f("oem","Εργοστάσιο","")+f("model","Μοντέλο","")+
       '<label>Σειριακός<div class="row2"><input id="hf_ser" value="'+esc(e.ser||"")+'"><button class="mini" data-scan="hist"><svg class="ic"><use href="#i-scan"/></svg></button></div></label>'+
@@ -307,8 +308,8 @@ function histOpen(mode, id){
     h += (typeof agBanner==="function"?agBanner():"")+(typeof bakDue==="function"?bakDue():"")+mtDueBanner()+fgDueBanner()+'<button class="mini scanbtn prim" id="histnew">➕ Νέα επίσκεψη</button>'+
       '<input id="histq" placeholder="🔍 Πελάτης, μοντέλο, σειριακός, κωδικός" value="'+esc(S.hq||"")+'">'+
       '<div id="histl"></div>'+
-      '<details class="hbak"><summary class="hbakh">💾 Αντίγραφο ασφαλείας · τα στοιχεία μου</summary><div class="small">Οι πελάτες σου μένουν μόνο σε αυτό το κινητό. Κράτα αντίγραφο πριν αλλάξεις κινητό.</div>'+
-      '<div class="hbakb"><button class="mini" id="histexp">⬇️ Εξαγωγή</button><label class="mini scphoto">⬆️ Επαναφορά<input type="file" accept=".json,application/json" id="histimp" hidden></label><button class="mini" id="techedit">👤 Τα στοιχεία μου</button></div></details>';
+      '<details class="hbak"><summary class="hbakh">💾 Αντίγραφο · Excel · τα στοιχεία μου</summary><div class="small">Οι πελάτες σου μένουν μόνο σε αυτό το κινητό. Κράτα αντίγραφο πριν αλλάξεις κινητό.</div>'+
+      '<div class="hbakb"><button class="mini" id="histexp">⬇️ Εξαγωγή</button><label class="mini scphoto">⬆️ Επαναφορά<input type="file" accept=".json,application/json" id="histimp" hidden></label><button class="mini" id="techedit">👤 Τα στοιχεία μου</button><button class="mini" id="impopen">📥 Πελάτες από Excel</button></div></details>';
   }
   ov.innerHTML = h;
   if(mode==="form") sigInit(e.sig); else histList();
@@ -319,10 +320,10 @@ function imgSafe(s){ s = String(s||""); return /^data:image\/(jpeg|jpg|png|webp|
 var HIST_PAGE = 50, HIST_QT = 0;
 function histList(){
   var q = serClean(S.hq||""), el = document.getElementById("histl"); if(!el) return;
-  var r = HIST.slice().sort(function(a,b){ return b.ts-a.ts; }).filter(function(h){ if(!q) return true; return serClean([h.cust,h.brand,h.oem,h.model,h.ser,h.code,h.fix,h.note].join(" ")).indexOf(q)>=0; });
+  var r = HIST.slice().sort(function(a,b){ return (a.nodt?1:0)-(b.nodt?1:0) || b.ts-a.ts; }).filter(function(h){ if(!q) return true; return serClean([h.cust,h.brand,h.oem,h.model,h.ser,h.code,h.fix,h.note,h.tel,h.addr].join(" ")).indexOf(q)>=0; });
   var n = Math.max(HIST_PAGE, S.hn||0), more = r.length - n;
-  el.innerHTML = r.length ? r.slice(0, n).map(function(h){ return '<div class="hcard" data-hid="'+esc(h.id)+'"><div><b>'+esc(h.cust||"—")+'</b>'+(h.code?' · κωδ. <b>'+esc(h.code)+'</b>':'')+'</div><div class="hm">'+esc(histDate(h.ts))+' · '+esc([h.brand,h.oem,h.model].filter(Boolean).join(" · "))+(h.ser?' · S/N '+esc(h.ser):'')+'</div>'+(h.fix?'<div class="small">🔧 '+esc(h.fix)+'</div>':'')+'</div>'; }).join("")+(more>0 ? '<button class="mini" id="histmore" style="width:100%;min-height:48px;margin-top:8px">Δείξε περισσότερες ('+more+' ακόμα)</button>' : '')
-    : (HIST.length ? '<div class="small">Δεν βρέθηκε.</div>' : '<div class="hempty"><div class="hemi">📒</div><b>Δεν έχεις ακόμα πελάτες</b><div class="small">Μετά από κάθε δουλειά πάτα «➕ Νέα επίσκεψη»: κρατάς ιστορικό, φωτογραφίες, ανταλλακτικά, F‑gas και η εφαρμογή σού θυμίζει τη συντήρηση.</div></div>');
+  el.innerHTML = r.length ? r.slice(0, n).map(function(h){ return '<div class="hcard" data-hid="'+esc(h.id)+'"><div><b>'+esc(h.cust||"—")+'</b>'+(h.code?' · κωδ. <b>'+esc(h.code)+'</b>':'')+'</div><div class="hm">'+esc(h.nodt ? ["📥 Από Excel",h.tel,h.addr].filter(Boolean).join(" · ") : histDate(h.ts))+' · '+esc([h.brand,h.oem,h.model].filter(Boolean).join(" · "))+(h.ser?' · S/N '+esc(h.ser):'')+'</div>'+(h.fix?'<div class="small">🔧 '+esc(h.fix)+'</div>':'')+'</div>'; }).join("")+(more>0 ? '<button class="mini" id="histmore" style="width:100%;min-height:48px;margin-top:8px">Δείξε περισσότερες ('+more+' ακόμα)</button>' : '')
+    : (HIST.length ? '<div class="small">Δεν βρέθηκε.</div>' : '<div class="hempty"><div class="hemi">📒</div><b>Δεν έχεις ακόμα πελάτες</b><div class="small">Μετά από κάθε δουλειά πάτα «➕ Νέα επίσκεψη»: κρατάς ιστορικό, φωτογραφίες, ανταλλακτικά, F‑gas και η εφαρμογή σού θυμίζει τη συντήρηση.</div><button class="mini" id="impopen" style="margin-top:12px;min-height:46px">📥 Έχω πελάτες σε Excel</button></div>');
 }
 function histClose(){ var ov = document.getElementById("histov"); if(ov){ ov.style.display="none"; ov.innerHTML=""; } document.body.style.overflow = ""; histNav(null); ovPop(); }
 // Το κάτω μενού μένει ορατό και στην Ατζέντα/Πελάτες, όπως στα Εργαλεία/Γνώσεις, με τη σωστή καρτέλα επιλεγμένη.
@@ -343,7 +344,7 @@ document.addEventListener("click", function(e){
   if(el.hasAttribute("data-hid")){ histOpen("form", el.getAttribute("data-hid")); return; }
   if(el.id==="histsave"){
     var id = el.getAttribute("data-id"), o = histReadForm();
-    if(id){ HIST.forEach(function(h){ if(h.id===id){ for(var k in o) h[k]=o[k]; } }); }
+    if(id){ HIST.forEach(function(h){ if(h.id===id){ for(var k in o) h[k]=o[k]; impEdited(h); } }); }
     else { o.id = S.formPid || ("h"+Date.now().toString(36)); o.ts = Date.now(); o.cat = S.cat; HIST.push(o); }
     if(!histSave()) return; histOpen("list"); return;
   }
@@ -811,7 +812,7 @@ document.addEventListener("change", function(e){ var t=e.target; if(t && t.id===
 
 
 // ===== Μετρήσεις, φρέον, υπογραφή & βιβλίο F-gas (μόνο στο κινητό) =====
-var HX_TXT = ["cust","tel","mint","brand","oem","model","ser","code","fix","note","lp","hp","sh","sc","tin","tout","amp","ref","chg","add","rec","lchk"];
+var HX_TXT = ["cust","tel","addr","mint","brand","oem","model","ser","code","fix","note","lp","hp","sh","sc","tin","tout","amp","ref","chg","add","rec","lchk"];
 function TECH(){ return LS.get("vl_tech", {}) || {}; }
 function histReadForm(){
   var o = {};
@@ -885,7 +886,7 @@ function fgNextTxt(h){ var m = fgMonths(h); if(m==null) return ""; if(m===0) ret
 function fgKey(h){ var s = serClean(h.ser); if(s.length>=6) return "S:"+s; var k = serClean((h.cust||"")+"|"+(h.model||"")); return k.length>1 ? "C:"+k : null; }
 function fgUnits(){
   var U = {};
-  HIST.slice().sort(function(a,b){ return a.ts-b.ts; }).forEach(function(h){
+  HIST.slice().sort(impOrd).forEach(function(h){
     if(!h.ref && !h.chg && !h.add && !h.rec && !h.lchk) return;
     var k = fgKey(h); if(!k) return;
     var u = U[k] || (U[k] = {k:k, ev:[], cust:"", model:"", ser:"", brand:"", ref:"", chg:"", herm:false, last:null});

@@ -45,7 +45,7 @@ document.addEventListener("click", function(e){
   if(el.hasAttribute("data-mtnew")){ var src = HIST.filter(function(h){ return h.id===el.getAttribute("data-mtnew"); })[0]; if(!src) return;
     histOpen("form"); ["cust","tel","addr","brand","oem","model","ser","ref","chg","mint"].forEach(function(k){ var x = document.getElementById("hf_"+k); if(x && src[k]) x.value = src[k]; });
     var c = document.getElementById("hf_mrem"); if(c) c.checked = true; var hm = document.getElementById("hf_herm"); if(hm) hm.checked = !!src.herm;
-    var fx = document.getElementById("hf_fix"); if(fx && !fx.value) fx.value = "Περιοδική συντήρηση"; return; }
+    var fx = document.getElementById("hf_fix"); if(fx && !fx.value) fx.value = "Περιοδική συντήρηση"; if(typeof formRebase==="function") formRebase(); return; }
 });
 // μικρό σήμα στο «Πελάτες» της κάτω μπάρας όταν κάποιος πελάτης θέλει συντήρηση ή έλεγχο F-gas
 function mtNavDot(){ try{ var b = document.getElementById("histbtn"); if(!b) return; var n = mtUnits().filter(function(u){ return mtState(u)!=="ok"; }).length + fgUnits().filter(function(u){ var s = fgState(u); return s==="late"||s==="soon"; }).length;

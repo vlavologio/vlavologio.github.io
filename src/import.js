@@ -140,7 +140,7 @@ function impDate(v){   // «24/12/2026», «24-12-26», «2026-12-24» → με�
 function impSheet(i){   // βρίσκει τη γραμμή με τους τίτλους και προτείνει τι είναι κάθε στήλη
   var R = IMP.sheets[i].rows, best = -1, bs = 0; IMP.si = i;
   R.slice(0,15).forEach(function(r, k){ var s = 0; r.forEach(function(c){ if(c && c.length<40 && !/\d{5}/.test(c) && impGuess(c)!==null) s++; }); if(s > bs){ bs = s; best = k; } });
-  IMP.hdr = bs>=2 || (bs===1 && R[best].filter(Boolean).length===1 && R.length>best+1 && impGuess(R[best].filter(Boolean)[0])==="cust") ? best : -1;
+  IMP.hdr = bs>=2 || (bs===1 && R[best].filter(Boolean).length===1 && R.length>best+1 && impGuess(R[best].filter(Boolean)[0])==="cust") ? best : -1; IMP.hdr0 = Math.max(0, best);   // πού είναι οι τίτλοι, για όταν ξαναμπεί το τικ
   impCols();
 }
 function impCols(){
@@ -240,7 +240,7 @@ document.addEventListener("change", function(e){
   if(t.id==="impfile"){ if(t.files && t.files[0]) impRead(t.files[0]); t.value = ""; return; }
   if(!IMP || !IMP.sheets) return;
   if(t.id==="impsh"){ impSheet(+t.value); impShow(); return; }
-  if(t.id==="imphdr"){ IMP.hdr = t.checked ? 0 : -1; impCols(); impShow(); return; }
+  if(t.id==="imphdr"){ IMP.hdr = t.checked ? Math.max(0, IMP.hdr0||0) : -1; impCols(); impShow(); return; }
   if(t.hasAttribute("data-impc")){ var i = +t.getAttribute("data-impc"); IMP.cols[i].f = t.value;
     if(t.value==="date") IMP.cols.forEach(function(k, j){ if(j!==i && k.f==="date"){ k.f = "note"; var s = document.querySelector('[data-impc="'+j+'"]'); if(s) s.value = "note"; } });
     impSum(); }

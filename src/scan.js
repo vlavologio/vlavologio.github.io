@@ -295,7 +295,7 @@ function draftSoon(){ if(FORM){ clearTimeout(DRAFT_T); DRAFT_T = setTimeout(draf
 function draftBar(d){ return '<div class="drbar"><b>📝 Συνεχίζεις από εκεί που έμεινες</b><div class="small">Πρόχειρο από '+esc(histDate(d.t0||d.ts))+' · δεν έχει αποθηκευτεί ακόμα</div><div class="mtb">'+(d.id?'':'<button class="mini" id="drnew">➕ Άλλος πελάτης</button>')+'<button class="mini" id="drdel">🗑️ Σβήσε το πρόχειρο</button></div></div>'; }
 function draftList(){ return drafts().sort(function(a,b){ return b.ts-a.ts; }).map(function(d){ return '<button class="drcard" data-draft="'+esc(d.pid)+'">📝 <b>'+esc(d.o.cust||d.o.tel||"Χωρίς όνομα")+'</b> · δεν αποθηκεύτηκε<span class="small">'+esc(histDate(d.ts))+' · πάτα για να συνεχίσεις</span></button>'; }).join(""); }
 document.addEventListener("input", function(e){ if(FORM && e.target.closest && e.target.closest("#histov")) draftSoon(); });
-document.addEventListener("change", function(e){ if(!FORM || !e.target.closest || !e.target.closest("#histov")) return; if(e.target.id==="phin") FORM.force = true; draftSoon(); });
+document.addEventListener("change", function(e){ if(!FORM || !e.target.closest || !e.target.closest("#histov")) return; if(e.target.id==="phin" || e.target.id==="phin2") FORM.force = true; draftSoon(); });
 document.addEventListener("pointerup", function(e){ if(FORM && e.target && e.target.id==="sigpad") draftSoon(); });
 document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="hidden") draftFlush(); });
 window.addEventListener("pagehide", draftFlush);
@@ -309,7 +309,7 @@ document.addEventListener("click", function(e){
 // Η ενεργή καρτέλα να φαίνεται πάντα, ακόμα κι όταν η σειρά δεν χωράει στην οθόνη.
 function htabsShow(){ var t = document.querySelector("#histov .htabs"), on = t && t.querySelector(".chip.on"); if(on) t.scrollLeft += on.getBoundingClientRect().left - t.getBoundingClientRect().left - (t.clientWidth - on.offsetWidth)/2; }
 function histOpen(mode, id, opt){
-  draftLeave();
+  draftLeave(); if(typeof agDraftLeave==="function") agDraftLeave();
   if(!document.getElementById("histov") || document.getElementById("histov").style.display!=="flex") ovPush();
   var ov = document.getElementById("histov");
   if(!ov){ ov = document.createElement("div"); ov.id = "histov"; document.body.appendChild(ov); }
@@ -355,22 +355,28 @@ function histOpen(mode, id, opt){
   ov.innerHTML = h;
   htabsShow();
   if(mode==="form"){ sigInit(e.sig); ov.scrollTop = 0; FORM = {pid:S.formPid, id:id||"", t0:dr?(dr.t0||dr.ts):0, cat:dr?dr.cat:S.cat, force:!!dr||gd, sig0:sig0, base:""}; FORM.base = formStr(histReadForm()); if(!FORM.t0) FORM.t0 = Date.now(); FORM.resumed = !!dr; }
-  else histList();
+  else { histList(); if(mode==="list" && HIST_SC) ov.scrollTop = HIST_SC; }   // γυρνώντας από επίσκεψη, η λίστα μένει εκεί που ήταν
+  HIST_SC = 0;
 }
+// Όταν η φόρμα γεμίζει από το πρόγραμμα (ραντεβού, συντήρηση, οδηγός) αμέσως μετά το άνοιγμα: αυτά δεν είναι «δουλειά του τεχνικού»,
+// οπότε δεν μένει πρόχειρο αν κλείσει χωρίς να γράψει κάτι.
+function formRebase(){ if(FORM && document.getElementById("hf_cust")) FORM.base = formStr(histReadForm()); }
 // Εικόνες που έρχονται από αρχείο αντιγράφου (υπογραφή, φωτογραφίες): δεκτές μόνο ως πραγματική εικόνα «data:image/…;base64,…».
 // Οτιδήποτε άλλο αγνοείται, ώστε ένα πειραγμένο αντίγραφο να μην μπορεί να βάλει δικό του κώδικα στη σελίδα.
 function imgSafe(s){ s = String(s||""); return /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : ""; }
-var HIST_PAGE = 50, HIST_QT = 0;
+var HIST_PAGE = 50, HIST_QT = 0, HIST_SC = 0;
 function histList(){
-  var q = serClean(S.hq||""), el = document.getElementById("histl"); if(!el) return;
-  var r = HIST.slice().sort(function(a,b){ return (a.nodt?1:0)-(b.nodt?1:0) || b.ts-a.ts; }).filter(function(h){ if(!q) return true; return serClean([h.cust,h.brand,h.oem,h.model,h.ser,h.code,h.fix,h.note,h.tel,h.addr].join(" ")).indexOf(q)>=0; });
+  var el = document.getElementById("histl"); if(!el) return;
+  // Κάθε λέξη ψάχνεται χωριστά («Γιώργος Παπαδόπουλος» βρίσκει και «Παπαδόπουλος Γιώργος»)· τηλέφωνο με +30 ή 0030 ψάχνεται χωρίς το πρόθεμα.
+  var q = serClean(S.hq||""), W = String(S.hq||"").trim().split(/\s+/).map(function(w){ return serClean(w.replace(/^(\+|00)30(?=[\d\s]{6,}$)/,"")); }).filter(Boolean);
+  var r = HIST.slice().sort(function(a,b){ return (a.nodt?1:0)-(b.nodt?1:0) || b.ts-a.ts; }).filter(function(h){ if(!q) return true; var t = serClean([h.cust,h.brand,h.oem,h.model,h.ser,h.code,h.fix,h.note,h.tel,h.addr].join(" ")); return t.indexOf(q)>=0 || W.every(function(w){ return t.indexOf(w)>=0; }); });
   var n = Math.max(HIST_PAGE, S.hn||0), more = r.length - n;
   el.innerHTML = r.length ? r.slice(0, n).map(function(h){ return '<div class="hcard" data-hid="'+esc(h.id)+'"><div><b>'+esc(h.cust||"—")+'</b>'+(h.code?' · κωδ. <b>'+esc(h.code)+'</b>':'')+'</div><div class="hm">'+esc(h.nodt ? ["📥 Από Excel",h.tel,h.addr].filter(Boolean).join(" · ") : histDate(h.ts))+' · '+esc([h.brand,h.oem,h.model].filter(Boolean).join(" · "))+(h.ser?' · S/N '+esc(h.ser):'')+'</div>'+(h.fix?'<div class="small">🔧 '+esc(h.fix)+'</div>':'')+'</div>'; }).join("")+(more>0 ? '<button class="mini" id="histmore" style="width:100%;min-height:48px;margin-top:8px">Δείξε περισσότερες ('+more+' ακόμα)</button>' : '')
     : (HIST.length ? '<div class="small">Δεν βρέθηκε.</div>' : '<div class="hempty"><div class="hemi">📒</div><b>Δεν έχεις ακόμα πελάτες</b><div class="small">Μετά από κάθε δουλειά πάτα «➕ Νέα επίσκεψη»: κρατάς ιστορικό, φωτογραφίες, ανταλλακτικά, F‑gas και η εφαρμογή σού θυμίζει τη συντήρηση.</div><button class="mini" id="impopen" style="margin-top:12px;min-height:46px">📥 Έχω πελάτες σε Excel</button></div>');
 }
 // «Νέα επίσκεψη»: αν έμεινε μισή, συνεχίζει από εκεί.
 function histNew(){ draftFlush(); var d = draftLastNew(); histOpen("form", "", d ? {draft:d} : null); }
-function histClose(){ draftLeave(); var ov = document.getElementById("histov"); if(ov){ ov.style.display="none"; ov.innerHTML=""; } document.body.style.overflow = ""; histNav(null); ovPop(); }
+function histClose(){ draftLeave(); if(typeof agDraftLeave==="function") agDraftLeave(); HIST_SC = 0; var ov = document.getElementById("histov"); if(ov){ ov.style.display="none"; ov.innerHTML=""; } document.body.style.overflow = ""; histNav(null); ovPop(); }
 // Το κάτω μενού μένει ορατό και στην Ατζέντα/Πελάτες, όπως στα Εργαλεία/Γνώσεις, με τη σωστή καρτέλα επιλεγμένη.
 function histNav(m){
   document.documentElement.classList.toggle("hov", !!m);
@@ -388,7 +394,7 @@ document.addEventListener("click", function(e){
   if(el.id==="histlist"){
     if(FORM){ if(formDirty(histReadForm()) && el.getAttribute("data-c")!=="1"){ el.setAttribute("data-c","1"); el.textContent = "Σβήσιμο; Πάτα ξανά"; return; } draftDrop(FORM.pid); }
     histOpen("list"); return; }
-  if(el.hasAttribute("data-hid")){ histOpen("form", el.getAttribute("data-hid")); return; }
+  if(el.hasAttribute("data-hid")){ var sc0 = (document.getElementById("histov")||{}).scrollTop||0; histOpen("form", el.getAttribute("data-hid")); HIST_SC = sc0; return; }
   if(el.id==="histsave"){
     var id = el.getAttribute("data-id"), o = histReadForm(), old = id ? HIST.filter(function(h){ return h.id===id; })[0] : null, pid = S.formPid, F0 = FORM || {};
     // Χωρίς όνομα και τηλέφωνο δεν βρίσκεται μετά (παλιές επισκέψεις που δεν είχαν, αλλάζουν κανονικά).
@@ -431,7 +437,7 @@ function dtRefresh(){ var w = document.querySelector(".dtw"); if(w){ var d = doc
 document.addEventListener("click", function(e){
   var el = e.target.closest("[data-dtstart],[data-dta],[data-dtnote]"); if(!el) return;
   if(el.hasAttribute("data-dtstart")){ var k = el.getAttribute("data-dtstart"); S.dt = {t:k, path:[DTREE[k].start]}; dtRefresh(); return; }
-  if(el.hasAttribute("data-dtnote")){ S.dtnote = el.getAttribute("data-dtnote"); histOpen("form"); var f = document.getElementById("hf_note"); if(f && !f.value) f.value = "Οδηγός: "+S.dtnote; return; }
+  if(el.hasAttribute("data-dtnote")){ S.dtnote = el.getAttribute("data-dtnote"); histOpen("form"); var f = document.getElementById("hf_note"); if(f && !f.value) f.value = "Οδηγός: "+S.dtnote; formRebase(); return; }
   var a = el.getAttribute("data-dta");
   if(a==="stop"){ S.dt = null; dtRefresh(); return; }
   if(a==="back"){ if(S.dt.path.length>1) S.dt.path.pop(); dtRefresh(); return; }
@@ -443,6 +449,29 @@ document.addEventListener("click", function(e){
 // ===== Λίστα ανταλλακτικών =====
 var PLIST = LS.get("vl_plist", []); // [{id,txt,ctx,ts,done}]
 function plistSave(){ LS.set("vl_plist", PLIST); }
+// ===== Ίδια δεδομένα σε δύο καρτέλες / παράθυρα =====
+// Οι πελάτες και τα ανταλλακτικά διαβάζονται μία φορά στη μνήμη. Αν αλλάξουν από άλλη καρτέλα (ή από το εικονίδιο της αρχικής οθόνης),
+// τα ξαναδιαβάζουμε, ώστε η επόμενη αποθήκευση εδώ να μη σβήσει ό,τι σώθηκε εκεί. Κάθε αλλαγή σώζεται αμέσως, άρα η μνήμη δεν έχει κάτι που να χάνεται.
+function vlArr(k){ var L = LS.get(k, []); return Array.isArray(L) ? L : []; }
+function histReload(){
+  var sigOn = typeof sigLsCopy==="function" && typeof SIG_LOADED!=="undefined" && SIG_LOADED;
+  try{ var raw = localStorage.getItem("vl_hist")||"[]"; if(raw===JSON.stringify(sigOn ? sigLsCopy() : HIST)) return false; }catch(x){ return false; }
+  var old = {}, miss = []; HIST.forEach(function(h){ if(h && h.id && typeof h.sig==="string" && h.sig.indexOf("data:")===0) old[h.id] = h.sig; });
+  HIST = vlArr("vl_hist");
+  // Υπογραφές που φυλάγονται εκτός localStorage («idb:…», sigstore.js): κράτα την εικόνα που έχουμε ήδη στη μνήμη, αλλιώς φέρ' την από τη βάση.
+  HIST.forEach(function(h){ if(h && h.id && typeof h.sig==="string" && h.sig.indexOf("idb:")===0){ if(old[h.id]) h.sig = old[h.id]; else miss.push(h.id); } });
+  if(miss.length && typeof sigDbAll==="function") sigDbAll().then(function(all){ HIST.forEach(function(h){ if(h && h.id && h.sig==="idb:"+h.id && typeof all[h.id]==="string" && all[h.id].indexOf("data:")===0){ h.sig = all[h.id]; if(typeof SIG_IN!=="undefined") SIG_IN[h.id] = all[h.id]; } }); }).catch(function(){});
+  if(document.getElementById("histl") && typeof histList==="function") histList();   // ανοιχτή λίστα πελατών: δείξε τα νέα (η φόρμα δεν πειράζεται)
+  return true;
+}
+function plistReload(){ PLIST = vlArr("vl_plist"); }
+window.addEventListener("storage", function(e){
+  if(e.storageArea && e.storageArea!==localStorage) return;
+  if(e.key===null || e.key==="vl_hist") histReload();
+  if(e.key===null || e.key==="vl_plist") plistReload();
+});
+// Καρτέλα που «κοιμόταν» στο κινητό μπορεί να έχασε την ειδοποίηση: ξαναδιάβασε όταν ξαναφανεί.
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible"){ histReload(); plistReload(); } });
 function plistAdd(txt){
   var b = brandObj(), ctx = [b?b.n:"", (S.oem && S.oem!=="__all" && PLAT[S.oem])?PLAT[S.oem].name:"", S.model||""].filter(Boolean).join(" · ");
   PLIST.push({id:"p"+Date.now().toString(36), txt:txt, ctx:ctx, ts:Date.now(), done:false}); plistSave();

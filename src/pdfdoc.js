@@ -46,15 +46,25 @@ function docPdf(o){
     var W = 1240, H = 1754, M = 90, pages = [], c, x, y, t = (typeof TECH==="function" ? TECH() : {}) || {}, F = "Helvetica, Arial, 'Segoe UI', sans-serif", dt = new Date().toLocaleDateString("el-GR");
     function page(){ c = document.createElement("canvas"); c.width = W; c.height = H; x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,W,H); x.textBaseline = "top"; pages.push(c); y = M; }
     function font(sz, w){ x.font = (w||"400")+" "+sz+"px "+F; }
-    function wrap(txt, maxW){ var out = []; String(txt||"").split("\n").forEach(function(par){ var words = par.split(/\s+/), line = ""; if(!par.trim()){ out.push(""); return; } words.forEach(function(w){ var tst = line ? line+" "+w : w; if(x.measureText(tst).width > maxW && line){ out.push(line); line = w; } else line = tst; }); out.push(line); }); return out; }
+    function wrap(txt, maxW){ var out = []; String(txt||"").split("\n").forEach(function(par){ var words = par.split(/\s+/), line = ""; if(!par.trim()){ out.push(""); return; } words.forEach(function(w){ var tst = line ? line+" "+w : w; if(x.measureText(tst).width > maxW && line){ out.push(line); line = w; } else line = tst;
+        while(line.length > 1 && x.measureText(line).width > maxW){ var n = line.length - 1; while(n > 1 && x.measureText(line.slice(0, n)).width > maxW) n--; out.push(line.slice(0, n)); line = line.slice(n); }   // λέξη πιο φαρδιά από τη στήλη: κόβεται, δεν βγαίνει έξω
+      }); out.push(line); }); return out; }
     function footer(){ font(19); x.fillStyle = "#8C949C"; x.textAlign = "left"; x.fillText(o.title+" · "+dt+" · σελ. "+pages.length, M, H - M + 14); x.textAlign = "right"; x.fillText("CheckAir – συμβουλευτικό, επιβεβαίωσε με το manual", W - M, H - M + 14); x.textAlign = "left"; }
     function need(h){ if(y + h > H - M - 20){ footer(); page(); } }
     function para(txt, sz, col, w){ font(sz||23, w); x.fillStyle = col||"#222"; wrap(txt, W-2*M).forEach(function(l){ need(sz*1.45||34); x.fillText(l, M, y); y += l ? (sz||23)*1.45 : 12; }); }
     function head(txt){ need(70); y += 18; font(27, "700"); x.fillStyle = "#1E3A6E"; x.fillText(txt, M, y); y += 40; x.fillStyle = "#D9E0E8"; x.fillRect(M, y, W-2*M, 2); y += 12; }
     function table(tb){ var rs = [].slice.call(tb.rows).map(function(r){ return [].slice.call(r.cells).map(function(cel){ return {t:docTxt(cel), h:cel.tagName==="TH", s:cel.colSpan||1}; }); }).filter(function(r){ return r.some(function(cel){ return cel.t; }); });
       if(!rs.length) return; var nc = Math.max.apply(0, rs.map(function(r){ return r.reduce(function(a,cel){ return a + cel.s; }, 0); })), TW = W-2*M;
-      var mx = []; for(var i=0;i<nc;i++) mx[i] = 6; font(21); rs.forEach(function(r){ var ci = 0; r.forEach(function(cel){ if(cel.s===1) mx[ci] = Math.max(mx[ci], Math.min(40, cel.t.replace(/\n.*/g,"").length)); ci += cel.s; }); });
-      var sm = mx.reduce(function(a,b){ return a+b; }, 0), cw = mx.map(function(v){ return TW*v/sm; });
+      // Πλάτος στήλης από το πραγματικό πλάτος του κειμένου (όχι από το πλήθος γραμμάτων): κάθε στήλη χωράει τουλάχιστον τη μεγαλύτερη λέξη της,
+      // ώστε τίτλοι και ημερομηνίες να μην πέφτουν πάνω στη διπλανή στήλη. Ο υπόλοιπος χώρος μοιράζεται ανάλογα με τη φαρδύτερη γραμμή κάθε στήλης.
+      var mn = [], pf = []; for(var i=0;i<nc;i++){ mn[i] = 40; pf[i] = 40; }
+      rs.forEach(function(r){ var ci = 0; r.forEach(function(cel){ if(cel.s===1){ font(cel.h?20:21, cel.h?"700":"400");
+        cel.t.split(/\s+/).forEach(function(w){ if(w) mn[ci] = Math.max(mn[ci], x.measureText(w).width + 20); });
+        cel.t.split("\n").forEach(function(l){ pf[ci] = Math.max(pf[ci], Math.min(TW*0.42, x.measureText(l).width + 20)); }); } ci += cel.s; }); });
+      var smn = mn.reduce(function(a,b){ return a+b; }, 0), cw;
+      if(smn >= TW) cw = mn.map(function(v){ return TW*v/smn; });
+      else if(pf.reduce(function(a,b){ return a+b; }, 0) <= TW){ var sp = pf.reduce(function(a,b){ return a+b; }, 0); cw = pf.map(function(v){ return TW*v/sp; }); }   // χωράνε όλα σε μία γραμμή: μοιράζεται αναλογικά
+      else { var ex = pf.map(function(v, k){ return Math.max(0, v - mn[k]); }), sex = ex.reduce(function(a,b){ return a+b; }, 0), left = TW - smn; cw = mn.map(function(v, k){ return v + (sex ? left*ex[k]/sex : left/nc); }); }
       rs.forEach(function(r, ri){ var ci = 0, cells = r.map(function(cel){ var w = 0; for(var k=0;k<cel.s;k++) w += cw[ci+k]||0; var cx = M + cw.slice(0,ci).reduce(function(a,b){ return a+b; }, 0); ci += cel.s; font(cel.h?20:21, cel.h?"700":"400"); return {cel:cel, x:cx, w:w, ln:wrap(cel.t, w-16)}; });
         var hgt = Math.max.apply(0, cells.map(function(z){ return z.ln.length; }))*28 + 14; need(hgt);
         if(r[0].h){ x.fillStyle = "#E8EEF5"; x.fillRect(M, y, TW, hgt); } else if(ri % 2 === 0){ x.fillStyle = "#F6F8FB"; x.fillRect(M, y, TW, hgt); }

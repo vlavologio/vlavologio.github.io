@@ -19,6 +19,48 @@ var AG_BTU = [9000, 12000, 18000, 24000];
 var AG_DAYS = ["Κυριακή","Δευτέρα","Τρίτη","Τετάρτη","Πέμπτη","Παρασκευή","Σάββατο"];
 var AG_MSG_DEF = "Καλησπέρα σας! Σας υπενθυμίζω το ραντεβού μας {πότε} στις {ώρα} για {εργασία}. Αν χρειάζεται αλλαγή, ενημερώστε με. {υπογραφή}";
 function agSave(){ return LS.set("vl_appt", AG); }
+// Ίδια ατζέντα σε δύο καρτέλες / παράθυρα: αν άλλαξε αλλού, την ξαναδιαβάζουμε, ώστε η επόμενη αποθήκευση εδώ να μη σβήσει ραντεβού που σώθηκε εκεί.
+function agReload(){
+  try{ var raw = localStorage.getItem("vl_appt")||"[]"; if(raw===JSON.stringify(AG)) return false; }catch(x){ return false; }
+  var L = LS.get("vl_appt", []); AG = Array.isArray(L) ? L : [];
+  var ov = document.getElementById("histov"); if(ov && ov.style.display==="flex" && ov.querySelector(".agnav") && !document.getElementById("agsave")) agGo("agenda");   // ανοιχτή εβδομάδα: δείξε τα νέα
+  if(typeof agNavDot==="function") agNavDot();
+  return true;
+}
+window.addEventListener("storage", function(e){ if((!e.storageArea || e.storageArea===localStorage) && (e.key===null || e.key==="vl_appt")) agReload(); });
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible") agReload(); });
+
+// ===== Πρόχειρο ραντεβού =====
+// Ό,τι γράφεις στη φόρμα ραντεβού κρατιέται αν φύγεις χωρίς αποθήκευση («πίσω», άλλη καρτέλα, κλείσιμο) και σε περιμένει στην ίδια φόρμα.
+// Μένει μόνο στη συσκευή και δεν μπαίνει στα αντίγραφα (κλειδί χωρίς «vl_»). Κρατάμε έως 5: ένα για νέο ραντεβού και ένα για κάθε ραντεβού που άλλαζες.
+var AGD_KEY = "ca_agdraft", AGF = null, AGD_T = 0, AGD_USED = null;
+function agDrafts(){ var L = LS.get(AGD_KEY, []); return Array.isArray(L) ? L.filter(function(d){ return d && d.o && typeof d.id==="string"; }) : []; }
+function agDraftsSet(L){ try{ if(L.length) localStorage.setItem(AGD_KEY, JSON.stringify(L)); else localStorage.removeItem(AGD_KEY); return true; }catch(x){ return false; } }
+function agDraftGet(id){ return agDrafts().filter(function(d){ return d.id===(id||""); })[0] || null; }
+function agDraftDel(id){ var L = agDrafts(), K = L.filter(function(d){ return d.id!==(id||""); }); if(K.length!==L.length) agDraftsSet(K); }
+function agFormRead(){
+  var g = function(k){ var x = document.getElementById("ag_"+k); return x ? String(x.value).trim() : ""; }, fs = agFormState();
+  return {cust:g("cust"), tel:g("tel"), addr:g("addr"), job:g("job"), d:g("d"), t:g("t"), dur:g("dur"), note:g("note"), price:g("price"), units:fs.units||null, qty:fs.qty||0};
+}
+// «Γραμμένα»: μόνο ό,τι πληκτρολογείται. Αλλαγή μέρας/ώρας/εργασίας με ένα πάτημα δεν αφήνει πρόχειρο.
+function agTyped(o){ return [o.cust, o.tel, o.addr, o.note, o.price].join("\u0001"); }
+function agDraftFlush(){
+  clearTimeout(AGD_T); if(!AGF || !document.getElementById("agsave") || !document.getElementById("ag_cust")) return false;
+  var o = agFormRead(); if(!AGF.force && agTyped(o)===AGF.base){ return false; }
+  if(!(o.cust || o.tel || o.addr || o.note)){ agDraftDel(AGF.id); return false; }
+  var L = agDrafts().filter(function(d){ return d.id!==AGF.id; }).slice(-4); L.push({id:AGF.id, ts:Date.now(), o:o}); return agDraftsSet(L);
+}
+function agDraftLeave(){ var kept = agDraftFlush(); AGF = null; if(kept && typeof repToast==="function") repToast("📝 Κρατήθηκε πρόχειρο"); }
+function agDraftBar(d){ return '<div class="drbar"><b>📝 Συνεχίζεις από εκεί που έμεινες</b><div class="small">Πρόχειρο από '+esc(new Date(d.ts).toLocaleDateString("el-GR"))+' · δεν έχει αποθηκευτεί ακόμα</div><div class="mtb"><button class="mini" id="agdrdel">🗑️ Σβήσε το πρόχειρο</button></div></div>'; }
+document.addEventListener("input", function(e){ if(AGF && e.target && e.target.closest && e.target.closest(".agform")){ clearTimeout(AGD_T); AGD_T = setTimeout(agDraftFlush, 400); } });
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="hidden") agDraftFlush(); });
+window.addEventListener("pagehide", agDraftFlush);
+document.addEventListener("click", function(e){
+  var el = e.target.closest && e.target.closest("#agdrdel"); if(!el) return;
+  if(el.getAttribute("data-c")!=="1"){ el.setAttribute("data-c","1"); el.textContent = "Πάτα ξανά για διαγραφή"; return; }
+  var id = AGF ? AGF.id : ((document.getElementById("agsave")||{getAttribute:function(){ return ""; }}).getAttribute("data-id")||""); AGF = null; agDraftDel(id);
+  agGo("agform", id ? {id:id} : null);
+});
 function agJobs(){ var j = LS.get("vl_jobs", null), D = {}; AG_JOBS_DEF.forEach(function(x){ D[x.k] = x; });
   var L = Array.isArray(j) && j.length ? j : AG_JOBS_DEF.map(function(x){ return {k:x.k, n:x.n, m:x.m}; });
   return L.map(function(x){ var d = D[x.k] || {}; return {k:x.k, n:x.n, m:x.m, u:d.u||0, b:d.b||0, ic:d.ic||"🔹"}; }); }
@@ -253,10 +295,17 @@ function agFormHtml(arg){
     if(!agIsWork(d0)) d0 = agNextWork(d0);
     a = {id:"", d:d0, job:jj.k, dur:agAutoDur(jj.k, {qty:(arg&&arg.qty)||1}), qty:(arg&&arg.qty)||1, units:null, price:(arg&&arg.price)||"", cust:(arg&&arg.cust)||"", tel:(arg&&arg.tel)||"", addr:(arg&&arg.addr)||"", note:(arg&&arg.note)||"", hid:(arg&&arg.hid)||""};
     a.t = agHm(agFree(a.d, a.dur)); }
+  // πρόχειρο: για νέο ραντεβού μόνο όταν η φόρμα ανοίγει κενή (όχι όταν έρχεται έτοιμη από πελάτη/συντήρηση)
+  var dr = isNew ? ((arg && (arg.cust || arg.tel || arg.hid || arg.id)) ? null : agDraftGet("")) : agDraftGet(a.id);
+  AGD_USED = null;
+  if(dr){ var a2 = {}, k2; for(k2 in a) a2[k2] = a[k2]; a = a2; var o2 = dr.o, keepDay = isNew && ((arg && arg.d) || !o2.d || o2.d < agToday());
+    ["cust","tel","addr","note","price","job"].forEach(function(k){ if(o2[k]!=null) a[k] = o2[k]; }); a.units = o2.units || null; if(o2.qty) a.qty = o2.qty;
+    if(+o2.dur) a.dur = +o2.dur; if(!keepDay){ a.d = o2.d; if(o2.t) a.t = o2.t; }
+    AGD_USED = {id:isNew ? "" : a.id, time:!keepDay && !!o2.t}; }
   var names = {}, dl = "";
   HIST.forEach(function(h){ if(h.cust && !names[h.cust]){ names[h.cust] = h.tel||""; } });
   dl = '<datalist id="agcl">'+Object.keys(names).slice(0,2000).map(function(n){ return '<option value="'+esc(n)+'">'; }).join("")+'</datalist>';
-  var h = '<div class="hform card agform"><div class="agfh"><b>'+(isNew?'➕ Νέο ραντεβού':'✏️ Ραντεβού')+'</b></div>'+
+  var h = (dr ? agDraftBar(dr) : '')+'<div class="hform card agform"><div class="agfh"><b>'+(isNew?'➕ Νέο ραντεβού':'✏️ Ραντεβού')+'</b></div>'+
     '<div class="agsec">👤 Πελάτης</div><label>Όνομα<input id="ag_cust" list="agcl" value="'+esc(a.cust||"")+'" placeholder="π.χ. Παπαδόπουλος – Καλαμαριά" autocomplete="off"></label>'+dl+
     '<label>Τηλέφωνο<input id="ag_tel" type="tel" inputmode="tel" value="'+esc(a.tel||"")+'" placeholder="69xxxxxxxx"></label>'+agPickBtn("ag_tel","ag_cust")+
     '<label>Διεύθυνση<input id="ag_addr" value="'+esc(a.addr||"")+'" placeholder="οδός, αριθμός, περιοχή"></label>'+
@@ -364,7 +413,13 @@ function agShareFile(txt, fn){
   try{ var file = new File([blob], fn, {type:"text/calendar"}); if(navigator.canShare && navigator.canShare({files:[file]})){ navigator.share({files:[file], title:"CheckAir – ατζέντα"}).catch(function(){}); return; } }catch(x){}
   var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
-function agAfter(mode){ if(mode==="agform") agRecalc(false); }
+function agAfter(mode){
+  if(mode!=="agform"){ AGD_USED = null; return; }
+  var u = AGD_USED; AGD_USED = null;
+  if(u){ var di = document.getElementById("ag_dur"), ti = document.getElementById("ag_t"); if(di) di.setAttribute("data-manual","1"); if(ti && u.time) ti.setAttribute("data-manual","1"); }   // η διάρκεια/ώρα του προχείρου να μη ξαναϋπολογιστεί
+  agRecalc(false);
+  var sv = document.getElementById("agsave"); AGF = {id:(sv && sv.getAttribute("data-id"))||"", force:!!u, base:""}; AGF.base = agTyped(agFormRead());
+}
 function agGo(mode, arg){ histOpen(mode, arg); }
 function agMark(id, v){ AG.forEach(function(a){ if(a.id===id){ a.sent = v ? Date.now() : 0; if(v) a.chg = 0; } }); agSave(); }
 
@@ -374,7 +429,8 @@ document.addEventListener("click", function(e){
   if(el.hasAttribute("data-agpaste")){ e.preventDefault(); agPaste(el.getAttribute("data-agpaste")); return; }
   if(el.hasAttribute("data-agpick")){ e.preventDefault(); var pk = el.getAttribute("data-agpick").split("|"); agPick(pk[0], pk[1]); return; }
   if(el.id==="mn_agenda" || el.id==="nav_ag"){ LS.set("vl_agseen", true); if(typeof hmSet==="function") hmSet(false); S.agw = agDefWeek(); agGo("agenda"); setTimeout(agNavDot, 50); return; }
-  if(el.hasAttribute("data-ag")){ agGo(el.getAttribute("data-ag")); return; }
+  if(el.hasAttribute("data-ag")){ if(AGF && el.closest(".agsavebar")){ var cid = AGF.id; AGF = null; agDraftDel(cid); }   // «Άκυρο» στη φόρμα: δεν κρατάμε πρόχειρο
+    agGo(el.getAttribute("data-ag")); return; }
   if(el.hasAttribute("data-agshare")){ agShareDay(el.getAttribute("data-agshare"), el); return; }
   if(el.hasAttribute("data-agwk")){ S.agw = agAdd(agMonday(agToday()), 7*(+el.getAttribute("data-agwk"))); agGo("agenda"); return; }
   if(el.hasAttribute("data-agnewq")){ var mq = el.getAttribute("data-agnewq"), fr = mq < agToday() ? agToday() : mq, sq = agSlots(agAutoDur(agJobs()[0].k, {}), fr, 1); agGo("agform", {d:(sq[0]||{d:fr}).d}); return; }
@@ -406,6 +462,7 @@ document.addEventListener("click", function(e){
     if(id){ AG.forEach(function(a){ if(a.id===id){ var moved = a.d!==o.d || a.t!==o.t; for(var k in o) a[k] = o[k]; if(sb) a.sent = sb.checked ? (moved ? 0 : (a.sent||Date.now())) : 0; if(db) a.done = db.checked; if(cb) a.conf = cb.checked ? (moved ? 0 : (a.conf||Date.now())) : 0; if(pb) a.paid = pb.checked ? (a.paid||Date.now()) : 0; } }); }
     else { o.id = "a"+Date.now().toString(36); o.hid = el.getAttribute("data-aghid")||""; o.sent = 0; o.done = false; AG.push(o); LS.set("vl_aglastjob", o.job); }
     if(!agSave()){ AG = LS.get("vl_appt", []); if(!Array.isArray(AG)) AG = []; return; }   // γεμάτη μνήμη: μένουμε στη φόρμα, δεν φαίνεται σαν αποθηκευμένο
+    AGF = null; agDraftDel(id||"");
     if(o.d < agToday()){ agGo("agarch"); return; } S.agw = agMonday(o.d); agGo("agenda"); return;
   }
   if(el.id==="agmove"){ e.preventDefault(); var dI = document.getElementById("ag_d"), tI = document.getElementById("ag_t"), du2 = +((document.getElementById("ag_dur")||{}).value)||60, sid2 = (document.getElementById("agsave")||{getAttribute:function(){return "";}}).getAttribute("data-id");
@@ -418,9 +475,9 @@ document.addEventListener("click", function(e){
   if(el.hasAttribute("data-agomw")){ var ao = AG.filter(function(x){ return x.id===el.getAttribute("data-id"); })[0], bx = document.getElementById("agomwbox"); if(!ao || !bx) return;
     document.querySelectorAll("[data-agomw]").forEach(function(b){ b.classList.toggle("on", b===el); });
     var om = agOmw(ao, el.getAttribute("data-agomw")); bx.innerHTML = '<div class="agmsg">'+esc(om)+'</div><div class="mtb">'+agSendLinks(ao, om, false)+'</div>'; return; }
-  if(el.id==="agdel"){ if(el.getAttribute("data-c")!=="1"){ el.setAttribute("data-c","1"); el.textContent = "Πάτα ξανά για διαγραφή"; return; } var d = el.getAttribute("data-id"); AG = AG.filter(function(a){ return a.id!==d; }); agSave(); agGo("agenda"); return; }
+  if(el.id==="agdel"){ if(el.getAttribute("data-c")!=="1"){ el.setAttribute("data-c","1"); el.textContent = "Πάτα ξανά για διαγραφή"; return; } var d = el.getAttribute("data-id"); AG = AG.filter(function(a){ return a.id!==d; }); agSave(); AGF = null; agDraftDel(d); agGo("agenda"); return; }
   if(el.id==="agvisit"){ var a = AG.filter(function(x){ return x.id===el.getAttribute("data-id"); })[0]; if(!a) return; a.done = true; agSave(); histOpen("form");
-    var set = function(k, v){ var x = document.getElementById("hf_"+k); if(x && v && !x.value) x.value = v; }; set("cust", a.cust); set("tel", a.tel); set("fix", agJobText(a)); set("note", a.note); return; }
+    var set = function(k, v){ var x = document.getElementById("hf_"+k); if(x && v && !x.value) x.value = v; }; set("cust", a.cust); set("tel", a.tel); set("fix", agJobText(a)); set("note", a.note); if(typeof formRebase==="function") formRebase(); return; }
   if(el.id==="agics"){ var mon = S.agw || agMonday(agToday()), sun = agAdd(mon, 6), L = AG.filter(function(a){ return a.d>=mon && a.d<=sun; }); if(!L.length){ alert("Δεν υπάρχουν ραντεβού αυτή την εβδομάδα."); return; } agIcs(L, "checkair-ebdomada-"+mon+".ics"); return; }
   if(el.id==="as_addjob"){ var box = document.getElementById("as_jobs"), dv = document.createElement("div"); dv.className = "agjob"; dv.innerHTML = '<input class="as_jn" value="" placeholder="π.χ. Καθαρισμός VRF" data-k="j'+Date.now().toString(36)+'" aria-label="Όνομα εργασίας"><input class="as_jm" type="number" min="15" step="15" inputmode="numeric" value="60" aria-label="Λεπτά"><span class="small agju">λεπτά</span><button class="mini" data-asdel="x" aria-label="Αφαίρεση">✕</button>'; box.appendChild(dv); dv.querySelector("input").focus(); return; }
   if(el.hasAttribute("data-asdel")){ var r = el.closest(".agjob"); if(r && document.querySelectorAll("#as_jobs .agjob").length>1) r.remove(); return; }

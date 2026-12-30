@@ -1,4 +1,4 @@
-var C="vl-v306";var F=["./","index.html","manifest.json","icon.png","icon-512.png","fonts/commissioner-greek.woff2","fonts/commissioner-latin.woff2","terms.html","privacy.html","disclaimer.html","support.html","scan/zxing.min.js"];
+var C="vl-v307";var F=["./","index.html","manifest.json","icon.png","icon-512.png","fonts/commissioner-greek.woff2","fonts/commissioner-latin.woff2","terms.html","privacy.html","disclaimer.html","support.html","scan/zxing.min.js"];
 self.addEventListener("install",function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(F);}));self.skipWaiting();});
 // Ο αναγνώστης ταμπέλας (φάκελος ocr/, ~5 MB) φυλάγεται στη μόνιμη μνήμη «vl-ocr», όχι στη μνήμη της έκδοσης:
 // αλλιώς κάθε νέα έκδοση τον έσβηνε και η ταμπέλα δεν δούλευε χωρίς ίντερνετ μέχρι να ξανακατέβει.

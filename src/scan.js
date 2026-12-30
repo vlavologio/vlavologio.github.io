@@ -350,7 +350,7 @@ function histOpen(mode, id, opt){
       '<input id="histq" placeholder="🔍 Πελάτης, μοντέλο, σειριακός, κωδικός" value="'+esc(S.hq||"")+'">'+
       '<div id="histl"></div>'+
       '<details class="hbak"><summary class="hbakh">💾 Αντίγραφο · Excel · τα στοιχεία μου</summary><div class="small">Οι πελάτες σου μένουν μόνο σε αυτό το κινητό. Κράτα αντίγραφο πριν αλλάξεις κινητό.</div>'+
-      '<div class="hbakb"><button class="mini" id="histexp">⬇️ Εξαγωγή</button><label class="mini scphoto">⬆️ Επαναφορά<input type="file" accept=".json,application/json" id="histimp" hidden></label><button class="mini" id="techedit">👤 Τα στοιχεία μου</button><button class="mini" id="impopen">📥 Πελάτες από Excel</button></div></details>';
+      '<div class="hbakb"><button class="mini" id="histexp">⬇️ Εξαγωγή</button><label class="mini scphoto">⬆️ Επαναφορά<input type="file" accept=".json,application/json" id="histimp" multiple hidden></label><button class="mini" id="techedit">👤 Τα στοιχεία μου</button><button class="mini" id="impopen">📥 Πελάτες από Excel</button></div></details>';
   }
   ov.innerHTML = h;
   htabsShow();
@@ -412,7 +412,7 @@ document.addEventListener("click", function(e){
 document.addEventListener("input", function(e){ if(e.target && e.target.id==="histq"){ S.hq = e.target.value; S.hn = 0; clearTimeout(HIST_QT); HIST_QT = setTimeout(histList, 180); } });
 document.addEventListener("change", function(e){
   if(!e.target || e.target.id!=="histimp" || !e.target.files || !e.target.files[0]) return;
-  bakRestore(e.target.files[0]); // ίδια επαναφορά με το μενού (μαζί με φωτογραφίες)
+  bakRestore(e.target.files); // ίδια επαναφορά με το μενού (μαζί με φωτογραφίες)
 });
 
 // ===== Οδηγός βήμα-βήμα (DTREE) =====

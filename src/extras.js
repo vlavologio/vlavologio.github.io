@@ -86,8 +86,36 @@ document.addEventListener("click", function(e){ var b = e.target.closest("#mov .
 // ===================== Αντίγραφο ασφαλείας & συνεργάτες =====================
 function bakDays(){ var t = LS.get("vl_lastbak", 0); return t ? Math.floor((Date.now()-t)/864e5) : null; }
 function bakBuild(partner){ return pEvery().then(function(ph){ return {app:"vlavologio", v:3, ts:Date.now(), hist:HIST, serLearn:serLearn, myMap:LS.get("vl_mymap",[]), ls:vlAllLS(partner), photos:ph}; }); }
+// Πολλές φωτογραφίες: ένα αρχείο με τα δεδομένα (μικρό, το πιο σημαντικό) και χωριστά αρχεία φωτογραφιών έως ~12 MB το καθένα.
+// Κάθε αρχείο είναι κανονικό αντίγραφο (ίδια μορφή), άρα η «Επαναφορά» το διαβάζει μόνο του, και σε παλιότερη έκδοση της εφαρμογής.
+var BAK_SPLIT = 15e6, BAK_PART = 12e6, BAK_FILES = null;
+function bakPhotoLen(L){ var n = 0; (L||[]).forEach(function(x){ n += x && x.data ? x.data.length : 0; }); return n; }
+function bakMb(n){ if(n < 104858) return Math.max(1, Math.round(n/1024))+" KB"; var m = n/1048576; return (m < 10 ? Math.round(m*10)/10 : Math.round(m)).toString().replace(".", ",")+" MB"; }
+function bakSplit(o, partner){
+  var day = new Date().toISOString().slice(0,10), pre = (partner?"checkair-gia-synergati-":"checkair-antigrafo-")+day, groups = [], cur = [], len = 0;
+  o.photos.forEach(function(x){ var l = x && x.data ? x.data.length : 0; if(cur.length && len + l > BAK_PART){ groups.push(cur); cur = []; len = 0; } cur.push(x); len += l; }); if(cur.length) groups.push(cur);
+  var main = {}; for(var k in o) main[k] = o[k]; main.photos = []; main.bid = o.ts; main.parts = groups.length;
+  var F = [{fn:pre+"-1-dedomena.json", t:"Πελάτες, ραντεβού, σημειώσεις", blob:new Blob([JSON.stringify(main)], {type:"application/json"}), main:true}];
+  groups.forEach(function(g, i){ F.push({fn:pre+"-"+(i+2)+"-foto-"+(i+1)+"apo"+groups.length+".json", t:"Φωτογραφίες "+(i+1)+" από "+groups.length, blob:new Blob([JSON.stringify({app:"vlavologio", v:3, ts:o.ts, bid:o.ts, part:i+1, parts:groups.length, photos:g})], {type:"application/json"})}); });
+  BAK_FILES = {partner:!!partner, F:F}; bakSplitShow();
+}
+function bakSplitShow(){
+  var B = BAK_FILES; if(!B) return; var left = B.F.filter(function(f){ return !f.done; }).length;
+  movOpen("☁️ Αντίγραφο σε "+B.F.length+" αρχεία", '<div class="small">Έχεις πολλές φωτογραφίες, γι’ αυτό το αντίγραφο βγαίνει σε <b>'+B.F.length+' μικρότερα αρχεία</b>. Πάτα τα ένα ένα και αποθήκευσέ τα <b>στο ίδιο σημείο</b> (π.χ. Google Drive, iCloud). Στην επαναφορά τα διαλέγεις όλα μαζί.</div>'+
+    B.F.map(function(f, i){ return '<button class="mini'+(f.done?'':' prim')+'" data-bakf="'+i+'" style="width:100%;min-height:46px;margin-top:8px;white-space:normal">'+(f.done?'✅ ':'⬇️ ')+(i+1)+'. '+esc(f.t)+' ('+bakMb(f.blob.size)+')</button>'; }).join("")+
+    '<div class="pver '+(left?'warn':'good')+'" style="margin-top:10px">'+(left ? 'Απομένουν '+left+' από '+B.F.length+'.' : '✅ Και τα '+B.F.length+' αρχεία αποθηκεύτηκαν.')+'</div>');
+}
+function bakSplitSend(i){
+  var B = BAK_FILES, f = B && B.F[i]; if(!f) return;
+  var done = function(){ f.done = true; if(f.main && !B.partner) LS.set("vl_lastbak", Date.now()); bakSplitShow(); };
+  var save = function(){ var a = document.createElement("a"); a.href = URL.createObjectURL(f.blob); a.download = f.fn; document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); }, 500); done(); };
+  try{ var file = new File([f.blob], f.fn, {type:"application/json"}); if(navigator.canShare && navigator.canShare({files:[file]})){ navigator.share({files:[file], title:"CheckAir – "+f.t}).then(done).catch(function(err){ if(err && err.name==="AbortError") return; try{ save(); }catch(x){ alert("⚠️ Το αρχείο ΔΕΝ αποθηκεύτηκε. Δοκίμασε ξανά."); } }); return; } }catch(x){}
+  save();
+}
+document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("[data-bakf]"); if(b) bakSplitSend(+b.getAttribute("data-bakf")); });
 function bakShare(partner){
   return bakBuild(partner).then(function(o){
+    if(bakPhotoLen(o.photos) > BAK_SPLIT){ bakSplit(o, partner); return "split"; }   // πολλές φωτογραφίες: πολλά μικρά αρχεία αντί για ένα τεράστιο
     var j = JSON.stringify(o), fn = (partner?"checkair-gia-synergati-":"checkair-antigrafo-")+new Date().toISOString().slice(0,10)+".json", blob = new Blob([j], {type:"application/json"});
     var mb = Math.round(blob.size/1048576), big = mb>=20 ? " ("+mb+" MB – δεν χωράει σε email, βάλ' το σε Drive ή Αρχεία)" : "";
     var done = function(){ if(!partner) LS.set("vl_lastbak", Date.now()); if(typeof repToast==="function") repToast((partner?"📤 Έτοιμο για αποστολή":"☁️ Το αντίγραφο έγινε")+big); };
@@ -97,28 +125,42 @@ function bakShare(partner){
     save();
   });
 }
-function bakRestore(file){
-  var rd = new FileReader(); rd.onload = function(){ try{ var d = JSON.parse(rd.result); if(!d || d.app!=="vlavologio") throw 0;
-    var n = 0; if(d.ls) n += vlMergeLS(d.ls, true);
+// Επαναφορά από ένα ή περισσότερα αρχεία (το αντίγραφο με πολλές φωτογραφίες βγαίνει σε πολλά). Ένα ένα με τη σειρά, μία ενημέρωση στο τέλος.
+function bakRead(file){ return new Promise(function(res, rej){ var rd = new FileReader(); rd.onload = function(){ res(rd.result); }; rd.onerror = function(){ rej(0); }; rd.readAsText(file); }); }
+function bakRestoreOne(file, R){
+  return bakRead(file).then(function(txt){ var d = JSON.parse(txt); txt = null; if(!d || d.app!=="vlavologio") throw 0;
+    if(d.ls) vlMergeLS(d.ls, true);
     else if(d.serLearn && d.serLearn.length){ var sl = LS.get("vl_serlearn", []); d.serLearn.forEach(function(l){ if(!sl.some(function(x){ return x.b===l.b && x.p===l.p; })) sl.push(l); }); LS.set("vl_serlearn", sl); }
-    if(d.hist && d.hist.length){ var cur = JSON.parse(localStorage.getItem("vl_hist")||"[]"), ids = {}; cur.forEach(function(h){ ids[h.id]=1; }); d.hist.forEach(function(h){ if(h && h.id && !ids[h.id]){ if(h.sig && !imgSafe(h.sig) && String(h.sig).indexOf("idb:")!==0) h.sig = ""; cur.push(h); n++; } }); localStorage.setItem("vl_hist", JSON.stringify(cur)); }
-    var ph = (d.photos||[]).filter(function(x){ return x && imgSafe(x.data); }); ph.reduce(function(p, x){ return p.then(function(){ return pPut(x); }); }, Promise.resolve()).then(function(){ var tot = JSON.parse(localStorage.getItem("vl_hist")||"[]").length; alert("✅ Η επαναφορά έγινε: "+tot+" επισκέψεις συνολικά"+(ph.length?", "+ph.length+" φωτογραφίες":"")+". Όσα υπήρχαν ήδη δεν διπλασιάστηκαν."); location.reload(); });
-  }catch(x){ if(vlQuota(x)) vlStoreFail(x, true); else alert("Το αρχείο δεν είναι αντίγραφο του CheckAir."); } }; rd.readAsText(file);
+    if(d.hist && d.hist.length){ var cur = JSON.parse(localStorage.getItem("vl_hist")||"[]"), ids = {}; cur.forEach(function(h){ ids[h.id]=1; }); d.hist.forEach(function(h){ if(h && h.id && !ids[h.id]){ if(h.sig && !imgSafe(h.sig) && String(h.sig).indexOf("idb:")!==0) h.sig = ""; cur.push(h); } }); localStorage.setItem("vl_hist", JSON.stringify(cur)); }
+    if(d.parts){ var g = R.sets[d.bid] = R.sets[d.bid] || {n:d.parts, got:0}; if(d.part) g.got++; }
+    var ph = (d.photos||[]).filter(function(x){ return x && imgSafe(x.data); }); R.ph += ph.length; R.ok++;
+    return ph.reduce(function(p, x){ return p.then(function(){ return pPut(x); }); }, Promise.resolve());
+  });
+}
+function bakRestore(files){
+  var L = files && files.name ? [files] : [].slice.call(files||[]), R = {ok:0, ph:0, bad:[], sets:{}}; if(!L.length) return;
+  L.reduce(function(p, f){ return p.then(function(){ return bakRestoreOne(f, R).catch(function(x){ if(vlQuota(x)){ R.full = x; throw x; } R.bad.push(f.name); }); }); }, Promise.resolve()).then(function(){
+    if(!R.ok){ alert(L.length > 1 ? "Τα αρχεία δεν είναι αντίγραφα του CheckAir." : "Το αρχείο δεν είναι αντίγραφο του CheckAir."); return; }
+    var tot = JSON.parse(localStorage.getItem("vl_hist")||"[]").length, miss = 0; Object.keys(R.sets).forEach(function(k){ miss += Math.max(0, R.sets[k].n - R.sets[k].got); });
+    alert("✅ Η επαναφορά έγινε: "+tot+" επισκέψεις συνολικά"+(R.ph?", "+R.ph+" φωτογραφίες":"")+". Όσα υπήρχαν ήδη δεν διπλασιάστηκαν."+
+      (miss ? "\n\n⚠️ Το αντίγραφο είχε και "+miss+" αρχεί"+(miss===1?"ο":"α")+" φωτογραφιών που δεν διάλεξες. Κάνε ξανά «Επαναφορά» και διάλεξε και αυτά («…-foto-…»)." : "")+
+      (R.bad.length ? "\n\n⚠️ Δεν διαβάστηκαν: "+R.bad.join(", ") : "")); location.reload();
+  }, function(x){ vlStoreFail(x, true); });
 }
 function bakHtml(){
   var d = bakDays();
   return '<div class="pver '+(d==null||d>7?'warn':'good')+'">'+(d==null?'Δεν έχεις κρατήσει ακόμα αντίγραφο.':'Τελευταίο αντίγραφο: '+(d===0?'σήμερα':'πριν από '+d+' μέρες')+'.')+'</div>'+
     '<div class="small">Οι πελάτες, οι επισκέψεις, οι φωτογραφίες και οι σημειώσεις σου υπάρχουν μόνο σε αυτό το κινητό. Αν χαθεί ή χαλάσει, χάνονται. Κράτα αντίγραφο στο <b>Google Drive</b>, στο <b>iCloud</b> ή στο email σου: πατάς το κουμπί και διαλέγεις πού να αποθηκευτεί.</div>'+
     '<button class="mini prim" id="bakgo" style="width:100%;height:48px;margin-top:10px">☁️ Κράτα αντίγραφο τώρα</button>'+
-    '<label class="mini scphoto" style="display:block;text-align:center;margin-top:8px">⬆️ Επαναφορά από αντίγραφο<input type="file" accept=".json,application/json" id="bakin" hidden></label>'+
+    '<label class="mini scphoto" style="display:block;text-align:center;margin-top:8px">⬆️ Επαναφορά από αντίγραφο<input type="file" accept=".json,application/json" id="bakin" multiple hidden></label>'+
     '<h3>🤝 Συνεργάτες</h3><div class="small">Για να έχετε τους ίδιους πελάτες με έναν συνεργάτη: στείλε του το αρχείο σου και αυτός πατά «Επαναφορά». Οι επισκέψεις <b>ενώνονται</b> – τίποτα δεν σβήνεται και τίποτα δεν διπλασιάζεται. Κάντε το και ανάποδα.</div>'+
     '<button class="mini" id="bakpart" style="width:100%;height:44px;margin-top:8px">📤 Στείλε τα δεδομένα μου σε συνεργάτη</button>';
 }
 document.addEventListener("click", function(e){ var b = e.target.closest("#mn_bak,#bakgo,#bakpart,#bakdue"); if(!b) return;
   if(b.id==="mn_bak" || b.id==="bakdue"){ if(typeof hmSet==="function") hmSet(false); movOpen("☁️ Αντίγραφο ασφαλείας", bakHtml()); return; }
-  if(b.id==="bakgo"){ bakShare(false).then(function(){ var m = document.getElementById("mov"); if(m && !m.hidden) movOpen("☁️ Αντίγραφο ασφαλείας", bakHtml()); }); return; }
+  if(b.id==="bakgo"){ bakShare(false).then(function(r){ if(r==="split") return; var m = document.getElementById("mov"); if(m && !m.hidden) movOpen("☁️ Αντίγραφο ασφαλείας", bakHtml()); }); return; }
   if(b.id==="bakpart"){ bakShare(true); return; } });
-document.addEventListener("change", function(e){ if(e.target && e.target.id==="bakin" && e.target.files && e.target.files[0]) bakRestore(e.target.files[0]); });
+document.addEventListener("change", function(e){ if(e.target && e.target.id==="bakin" && e.target.files && e.target.files[0]) bakRestore(e.target.files); });
 function bakDue(){ var d = bakDays(); return HIST.length && (d==null || d>7) ? '<div class="mtdue" id="bakdue">☁️ '+(d==null?'Δεν έχεις κρατήσει αντίγραφο των πελατών σου':'Τελευταίο αντίγραφο πριν από '+d+' μέρες')+' – πάτα για αντίγραφο στο Drive / iCloud</div>' : ''; }
 
 // ===================== Ραντεβού στο ημερολόγιο (.ics) =====================

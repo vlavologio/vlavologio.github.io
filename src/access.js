@@ -19,7 +19,7 @@ var PAY = {
   month: "4,99 €", year: "39,99 €",
   iban: "",                    // π.χ. "GR.. .... ...." – αν μείνει κενό, τα στοιχεία πληρωμής στέλνονται με email
   holder: "ΚΑΛΥΒΑΣ ΠΕΤΡΟΣ",
-  email: "kalivaspetros@hotmail.com"   // προσωρινά, μέχρι να ενεργοποιηθεί το info@checkair.gr    // όλη η επικοινωνία γίνεται με email – δεν δείχνουμε τηλέφωνο
+  email: "info@checkair.gr"   // προωθείται στο email του ιδιοκτήτη (Papaki alias)    // όλη η επικοινωνία γίνεται με email – δεν δείχνουμε τηλέφωνο
 };
 // Έτοιμο email (ο χρήστης απλώς πατάει «Αποστολή»)
 function accMail(subj, lines){ return "mailto:"+PAY.email+"?subject="+encodeURIComponent("CheckAir – "+subj)+"&body="+encodeURIComponent(lines.join("\n")); }

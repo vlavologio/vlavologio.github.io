@@ -48,9 +48,10 @@ function agDraftFlush(){
   clearTimeout(AGD_T); if(!AGF || !document.getElementById("agsave") || !document.getElementById("ag_cust")) return false;
   var o = agFormRead(); if(!AGF.force && agTyped(o)===AGF.base){ return false; }
   if(!(o.cust || o.tel || o.addr || o.note)){ agDraftDel(AGF.id); return false; }
-  var L = agDrafts().filter(function(d){ return d.id!==AGF.id; }).slice(-4); L.push({id:AGF.id, ts:Date.now(), o:o}); return agDraftsSet(L);
+  var L = agDrafts().filter(function(d){ return d.id!==AGF.id; }).slice(-4); L.push({id:AGF.id, ts:Date.now(), o:o}); AGD_ERR = !agDraftsSet(L); return !AGD_ERR;
 }
-function agDraftLeave(){ var kept = agDraftFlush(); AGF = null; if(kept && typeof repToast==="function") repToast("📝 Κρατήθηκε πρόχειρο"); }
+var AGD_ERR = false;
+function agDraftLeave(){ AGD_ERR = false; var kept = agDraftFlush(); AGF = null; if(typeof repToast==="function"){ if(kept) repToast("📝 Κρατήθηκε πρόχειρο"); else if(AGD_ERR) repToast("⚠️ Η μνήμη γέμισε: το πρόχειρο ΔΕΝ κρατήθηκε"); } }
 function agDraftBar(d){ return '<div class="drbar"><b>📝 Συνεχίζεις από εκεί που έμεινες</b><div class="small">Πρόχειρο από '+esc(new Date(d.ts).toLocaleDateString("el-GR"))+' · δεν έχει αποθηκευτεί ακόμα</div><div class="mtb"><button class="mini" id="agdrdel">🗑️ Σβήσε το πρόχειρο</button></div></div>'; }
 document.addEventListener("input", function(e){ if(AGF && e.target && e.target.closest && e.target.closest(".agform")){ clearTimeout(AGD_T); AGD_T = setTimeout(agDraftFlush, 400); } });
 document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="hidden") agDraftFlush(); });
@@ -207,7 +208,8 @@ function agHtml(mode, arg){
   return agWeekHtml();
 }
 // Κυριακή ή Σάββατο μετά το ωράριο → δείξε την επόμενη εβδομάδα (εκεί κάνεις πλάνο)
-function agDefWeek(){ var n = new Date(), td = agToday(), dw = n.getDay(), after = n.getHours()*60+n.getMinutes() >= agMin(agCfg().end); return (dw===0 || (dw===6 && after)) ? agMonday(agAdd(td, 2)) : agMonday(td); }
+function agDefWeek(){ var n = new Date(), td = agToday(), dw = n.getDay(), after = n.getHours()*60+n.getMinutes() >= agMin(agCfg().end); if((dw===0 || (dw===6 && after)) && !AG.some(function(a){ return a.d===td && !a.done; })) return agMonday(agAdd(td, 2));   // Σαββατοκύριακο χωρίς ανοιχτό ραντεβού σήμερα: η επόμενη εβδομάδα
+  return agMonday(td); }
 var AG_COL = {ins:"#3b82f6", srv:"#16a34a", rep:"#f59e0b", hp:"#ef4444", fg:"#06b6d4", aut:"#8b5cf6"};
 function agCol(k){ return AG_COL[k] || "#94a3b8"; }
 function agStrip(mon){ var td = agToday(), c = agCfg(), av = agMin(c.end)-agMin(c.start), h = '<div class="agstrip" role="list">';
@@ -279,6 +281,8 @@ function agPayHtml(){
   return h + L.map(function(a){ var tl = agTel(a.tel), j = agJob(a.job);
     return '<div class="mtc"><div><b>'+esc(a.cust||"—")+'</b> · <b>'+agEur(a.price)+'</b></div><div class="small">'+esc(agDayLbl(a.d))+' · '+esc(agJobText(a))+'</div><div class="mtb"><button class="mini prim" data-agpaid="'+esc(a.id)+'">✓ Πληρώθηκε</button>'+(tl?'<a class="mini agq" href="tel:'+esc(tl)+'">📞 Κλήση</a>':'')+'<button class="mini" data-agid="'+esc(a.id)+'">✏️ Άνοιγμα</button></div></div>'; }).join("");
 }
+// Η επίσκεψη που ξεκίνησε από ραντεβού αποθηκεύτηκε: τώρα το ραντεβού σημειώνεται ολοκληρωμένο.
+function agVisitSaved(pid){ if(!pid) return; agReload(); var ch = false; AG.forEach(function(a){ if(a.vpid===pid){ a.done = true; delete a.vpid; ch = true; } }); if(ch) agSave(); }
 function agDoneHtml(a){
   return '<div class="agdonebox"><div><b>✅ '+esc(a.cust||"Ραντεβού")+' – ολοκληρώθηκε</b></div>'+(+a.price?'<label class="chk"><input type="checkbox" id="agd_paid"'+(a.paid?' checked':'')+' data-id="'+esc(a.id)+'"> 💶 Πληρώθηκε ('+agEur(a.price)+')</label>':'')+
     '<div class="mtb"><button class="mini prim" id="agvisit" data-id="'+esc(a.id)+'">📒 Καταχώρηση επίσκεψης</button><button class="mini" data-ag="agenda">Αργότερα</button></div><div class="small">Η επίσκεψη κρατά ιστορικό, φωτογραφίες και δελτίο εργασίας για τον πελάτη.</div></div>';
@@ -476,7 +480,7 @@ document.addEventListener("click", function(e){
     document.querySelectorAll("[data-agomw]").forEach(function(b){ b.classList.toggle("on", b===el); });
     var om = agOmw(ao, el.getAttribute("data-agomw")); bx.innerHTML = '<div class="agmsg">'+esc(om)+'</div><div class="mtb">'+agSendLinks(ao, om, false)+'</div>'; return; }
   if(el.id==="agdel"){ if(el.getAttribute("data-c")!=="1"){ el.setAttribute("data-c","1"); el.textContent = "Πάτα ξανά για διαγραφή"; return; } var d = el.getAttribute("data-id"); AG = AG.filter(function(a){ return a.id!==d; }); agSave(); AGF = null; agDraftDel(d); agGo("agenda"); return; }
-  if(el.id==="agvisit"){ var a = AG.filter(function(x){ return x.id===el.getAttribute("data-id"); })[0]; if(!a) return; a.done = true; agSave(); histOpen("form");
+  if(el.id==="agvisit"){ var a = AG.filter(function(x){ return x.id===el.getAttribute("data-id"); })[0]; if(!a) return; histOpen("form"); if(!a.done){ a.vpid = S.formPid; agSave(); }   // «έγινε» μόνο όταν αποθηκευτεί η επίσκεψη (agVisitSaved)
     var set = function(k, v){ var x = document.getElementById("hf_"+k); if(x && v && !x.value) x.value = v; }; set("cust", a.cust); set("tel", a.tel); set("fix", agJobText(a)); set("note", a.note); if(typeof formRebase==="function") formRebase(); return; }
   if(el.id==="agics"){ var mon = S.agw || agMonday(agToday()), sun = agAdd(mon, 6), L = AG.filter(function(a){ return a.d>=mon && a.d<=sun; }); if(!L.length){ alert("Δεν υπάρχουν ραντεβού αυτή την εβδομάδα."); return; } agIcs(L, "checkair-ebdomada-"+mon+".ics"); return; }
   if(el.id==="as_addjob"){ var box = document.getElementById("as_jobs"), dv = document.createElement("div"); dv.className = "agjob"; dv.innerHTML = '<input class="as_jn" value="" placeholder="π.χ. Καθαρισμός VRF" data-k="j'+Date.now().toString(36)+'" aria-label="Όνομα εργασίας"><input class="as_jm" type="number" min="15" step="15" inputmode="numeric" value="60" aria-label="Λεπτά"><span class="small agju">λεπτά</span><button class="mini" data-asdel="x" aria-label="Αφαίρεση">✕</button>'; box.appendChild(dv); dv.querySelector("input").focus(); return; }

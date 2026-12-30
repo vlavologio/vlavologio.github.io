@@ -59,7 +59,7 @@ function impSerial(v, d1904){ if(!(v>=1 && v<2958466)) return ""; var d = new Da
 function impXlsx(u8){
   var get = impZip(u8), rel = function(p){ var o = {}, L = impEls(impXml(get(p)), "Relationship"); for(var i=0;i<L.length;i++) o[L[i].getAttribute("Id")] = {t:L[i].getAttribute("Target")||"", y:L[i].getAttribute("Type")||""}; return o; };
   var wbp = "/xl/workbook.xml", R0 = rel("/_rels/.rels"); Object.keys(R0).forEach(function(k){ if(/\/officeDocument$/.test(R0[k].y)) wbp = "/"+R0[k].t.replace(/^\//,""); });
-  var dir = wbp.replace(/[^\/]*$/,""), wb = impXml(get(wbp)); if(!wb) throw impErr("Αυτό το αρχείο δεν είναι Excel με πελάτες.");
+  var dir = wbp.replace(/[^\/]*$/,""), wb = impXml(get(wbp)); if(!wb){ var mt = ""; try{ mt = get("/mimetype") || ""; }catch(q){} if(/opendocument/i.test(mt)) throw impErr("Αυτό είναι αρχείο LibreOffice (.ods). Άνοιξέ το → Αρχείο → Αποθήκευση ως → «Excel 2007-365 (.xlsx)» και διάλεξε το νέο αρχείο."); throw impErr("Αυτό το αρχείο δεν είναι Excel με πελάτες."); }
   var abs = function(t){ if(t.charAt(0)==="/") return t; var a = (dir+t).split("/"), o = []; a.forEach(function(x){ if(x==="..") o.pop(); else if(x!==".") o.push(x); }); return o.join("/"); };
   var R = rel(dir+"_rels/"+wbp.slice(dir.length)+".rels"), byType = function(y){ for(var k in R) if(new RegExp("/"+y+"$").test(R[k].y)) return get(abs(R[k].t)); return null; };
   var pr = impEls(wb, "workbookPr")[0], d1904 = !!pr && /^(1|true)$/.test(pr.getAttribute("date1904")||"");
@@ -184,7 +184,7 @@ function impUndoHtml(){ var l = impLast(); return l ? '<button class="mini impw"
 function impHtml(){
   if(!IMP) return '<div class="card impc"><b>📥 Φέρε τους πελάτες σου από Excel</b>'+
     '<div class="small">Διάλεξε το αρχείο με τη λίστα σου (.xlsx ή .csv). Θα δεις τι θα μπει <b>πριν</b> αποθηκευτεί οτιδήποτε. Το αρχείο διαβάζεται μέσα στη συσκευή και δεν στέλνεται πουθενά.</div>'+
-    '<label class="mini prim scphoto impw">📂 Διάλεξε αρχείο<input type="file" id="impfile" accept=".xlsx,.xlsm,.xls,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/plain" hidden></label>'+
+    '<label class="mini prim scphoto impw">📂 Διάλεξε αρχείο<input type="file" id="impfile" accept=".xlsx,.xlsm,.xls,.ods,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/plain" hidden></label>'+
     '<div id="impmsg" role="status"></div>'+impUndoHtml()+
     '<details class="small"><summary>Περισσότερα</summary><div>• Μία γραμμή για κάθε πελάτη ή μηχάνημα, με τίτλους στην πρώτη γραμμή (π.χ. Όνομα, Τηλέφωνο, Διεύθυνση, Μάρκα, Μοντέλο).<br>• Οι πελάτες μένουν στη συσκευή όπου κάνεις την εισαγωγή. Αν δουλεύεις με το κινητό, στείλε εκεί το αρχείο και κάν’ το από το κινητό.<br>• Αν βάλεις δύο φορές το ίδιο αρχείο, δεν διπλασιάζονται.</div></details>'+
     '<button class="mini impw" id="histlist">Πίσω στους πελάτες</button></div>';

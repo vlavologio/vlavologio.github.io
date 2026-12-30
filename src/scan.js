@@ -275,7 +275,7 @@ function histDate(ts){ var d = new Date(ts); return d.toLocaleDateString("el-GR"
 // ===== Πρόχειρο επίσκεψης =====
 // Ό,τι γράφεις στη φόρμα κρατιέται μόνο του μέχρι να πατήσεις «Αποθήκευση» ή να το σβήσεις (✕, άλλη καρτέλα, «πίσω», κλείσιμο εφαρμογής).
 // Μένει μόνο στο κινητό και δεν μπαίνει στα αντίγραφα (κλειδί χωρίς «vl_»).
-var DRAFT_KEY = "ca_draft", DRAFT_MAX = 20, FORM = null, DRAFT_T = 0;
+var DRAFT_KEY = "ca_draft", DRAFT_MAX = 20, FORM = null, DRAFT_T = 0, DRAFT_ERR = false;
 function drafts(){ var L = LS.get(DRAFT_KEY, []); return Array.isArray(L) ? L.filter(function(d){ return d && d.pid && d.o; }) : []; }
 function draftsSet(L){ try{ if(L.length) localStorage.setItem(DRAFT_KEY, JSON.stringify(L)); else localStorage.removeItem(DRAFT_KEY); return true; }catch(x){ vlStoreFail(x); return false; } }
 function draftGet(pid){ return drafts().filter(function(d){ return d.pid===pid; })[0] || null; }
@@ -287,9 +287,9 @@ function draftFlush(){
   clearTimeout(DRAFT_T); if(!FORM || !document.getElementById("hf_cust")) return false;
   var o = histReadForm(); if(!formDirty(o)){ draftDel(FORM.pid); return false; }
   var L = drafts().filter(function(d){ return d.pid!==FORM.pid; }).slice(-(DRAFT_MAX-1));
-  L.push({pid:FORM.pid, id:FORM.id, t0:FORM.t0, ts:Date.now(), cat:FORM.cat, o:o}); return draftsSet(L);
+  L.push({pid:FORM.pid, id:FORM.id, t0:FORM.t0, ts:Date.now(), cat:FORM.cat, o:o}); DRAFT_ERR = !draftsSet(L); return !DRAFT_ERR;
 }
-function draftLeave(){ var kept = draftFlush(); FORM = null; if(kept && typeof repToast==="function") repToast("📝 Κρατήθηκε πρόχειρο"); }
+function draftLeave(){ DRAFT_ERR = false; var kept = draftFlush(); FORM = null; if(typeof repToast==="function"){ if(kept) repToast("📝 Κρατήθηκε πρόχειρο"); else if(DRAFT_ERR) repToast("⚠️ Η μνήμη γέμισε: το πρόχειρο ΔΕΝ κρατήθηκε"); } }
 function draftDrop(pid){ FORM = null; draftDel(pid); if(!HIST.some(function(h){ return h.id===pid; })) pAll(pid).then(function(L){ L.forEach(function(p){ pDel(p.id); }); }); }
 function draftSoon(){ if(FORM){ clearTimeout(DRAFT_T); DRAFT_T = setTimeout(draftFlush, 400); } }
 function draftBar(d){ return '<div class="drbar"><b>📝 Συνεχίζεις από εκεί που έμεινες</b><div class="small">Πρόχειρο από '+esc(histDate(d.t0||d.ts))+' · δεν έχει αποθηκευτεί ακόμα</div><div class="mtb">'+(d.id?'':'<button class="mini" id="drnew">➕ Άλλος πελάτης</button>')+'<button class="mini" id="drdel">🗑️ Σβήσε το πρόχειρο</button></div></div>'; }
@@ -401,7 +401,7 @@ document.addEventListener("click", function(e){
     if(!o.cust && !o.tel && !(old && !old.cust && !old.tel)){ alert("Βάλε όνομα ή τηλέφωνο πελάτη."); var cf = document.getElementById("hf_cust"); if(cf) cf.focus(); return; }
     if(id){ HIST.forEach(function(h){ if(h.id===id){ for(var k in o) h[k]=o[k]; impEdited(h); } }); }
     else { o.id = S.formPid || ("h"+Date.now().toString(36)); o.ts = F0.resumed ? F0.t0 : Date.now(); o.cat = F0.cat || S.cat; HIST.push(o); }
-    if(!histSave()) return; FORM = null; draftDel(pid); histOpen("list"); return;
+    if(!histSave()) return; FORM = null; draftDel(pid); if(!id && typeof agVisitSaved==="function") agVisitSaved(o.id); histOpen("list"); return;
   }
   if(el.id==="histdel"){ var d = el.getAttribute("data-id"); if(el.getAttribute("data-c")!=="1"){ el.setAttribute("data-c","1"); el.textContent="Πάτα ξανά για διαγραφή"; return; } HIST = HIST.filter(function(h){ return h.id!==d; }); histSave(); FORM = null; draftDel(d); histOpen("list"); return; }
   // Ένα αντίγραφο με όλα (και φωτογραφίες), ίδιο με «Μενού → Αντίγραφο ασφαλείας».
@@ -521,6 +521,22 @@ var OV_LAYERS = [   // από πάνω προς τα κάτω
   [function(){ return ovVis("histov"); }, function(){ histClose(); }],
   [function(){ return !!document.querySelector(".pppop"); }, function(){ pPlusClose(); }]
 ];
+// Πλήκτρο Tab (υπολογιστής): όσο είναι ανοιχτό ένα παράθυρο, η εστίαση μένει μέσα του και δεν πάει στα κουμπιά από πίσω.
+var TRAP_IDS = ["vsov","repdlg","mov","hmenu","scanov","gdov","histov"];
+function trapList(){
+  var id = TRAP_IDS.filter(ovVis)[0]; if(!id) return null;
+  var roots = [document.getElementById(id)]; if(id==="histov"){ var nv = document.getElementById("bnav"); if(nv) roots.push(nv); }
+  var L = []; roots.forEach(function(r){ [].slice.call(r.querySelectorAll('a[href],button,input:not([type=hidden]),select,textarea,summary,[tabindex]:not([tabindex="-1"])')).forEach(function(e){ var dc = e.closest("details:not([open])"); if(dc && !(e.tagName==="SUMMARY" && e.parentElement===dc)) return;   // μέσα σε κλειστό «▸ Περισσότερα»
+      if(!e.disabled && !e.hidden && e.tabIndex >= 0 && e.getClientRects().length && getComputedStyle(e).visibility!=="hidden") L.push(e); }); });
+  return L;
+}
+document.addEventListener("keydown", function(e){
+  if(e.key!=="Tab" || e.altKey || e.ctrlKey || e.metaKey || document.getElementById("accask")) return;
+  var L = trapList(); if(!L || !L.length) return;
+  var a = document.activeElement, i = L.indexOf(a);
+  e.preventDefault(); var st = e.shiftKey ? L.length-1 : 1, j = i < 0 ? (e.shiftKey ? L.length-1 : 0) : (i + st) % L.length;
+  for(var n = 0; n < L.length; n++){ L[j].focus(); if(document.activeElement===L[j]) break; j = (j + st) % L.length; }   // η σειρά ορίζεται εδώ, γιατί η κάτω μπάρα είναι αλλού στη σελίδα
+});
 function ovPageDepth(){ return S.src!=="parts" ? 0 : (S.focus || S.sfz) ? 1 : partById(S.part) ? 2 : 1; }
 function ovPageBack(){
   if(S.focus || S.sfz){ S.focus = null; S.sfz = null; S.src = "in"; renderSrc(); renderResults(); persist(); navSync(); }   // πίσω στον κωδικό

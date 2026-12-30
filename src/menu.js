@@ -71,7 +71,8 @@ function installHtml(){
   var ios = /iPhone|iPad|iPod/i.test(navigator.userAgent), std = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
   if(std) return '<div class="pver good">✅ Η εφαρμογή είναι ήδη εγκατεστημένη και ανοίγει από την αρχική οθόνη.</div>';
   var b = window._vlInstall ? '<button class="mini prim" id="mn_doinst" style="width:100%;height:46px;margin-top:8px">📲 Εγκατάσταση τώρα</button>' : '';
-  return b+(ios ? '<h3>iPhone / iPad (Safari)</h3><ol><li>Πάτα το κουμπί <b>Κοινοποίηση</b> (τετράγωνο με βέλος) κάτω στη Safari.</li><li>Διάλεξε <b>«Προσθήκη στην οθόνη Αφετηρίας»</b>.</li><li>Πάτα <b>«Προσθήκη»</b>.</li></ol>'
+  return b+(ios ? '<h3>iPhone / iPad (Safari)</h3><ol><li>Πάτα το κουμπί <b>Κοινοποίηση</b> (τετράγωνο με βέλος) κάτω στη Safari.</li><li>Διάλεξε <b>«Προσθήκη στην οθόνη Αφετηρίας»</b>.</li><li>Πάτα <b>«Προσθήκη»</b>.</li></ol><div class="pver warn">⚠️ Το Safari και το εικονίδιο στην αρχική κρατούν <b>χωριστά</b> πελάτες και ραντεβού. Δούλευε πάντα από το εικονίδιο. Αν έχεις ήδη γράψει στο Safari, κάνε πρώτα «Αντίγραφο ασφαλείας» εκεί και «Επαναφορά» στο εικονίδιο.</div>'
+    : !/Android|Mobi/i.test(navigator.userAgent) ? '<h3>Υπολογιστής (Chrome / Edge)</h3><ol><li>Πάτα το εικονίδιο <b>εγκατάστασης</b> δεξιά στη γραμμή διεύθυνσης, ή το μενού <b>⋮</b>.</li><li>Διάλεξε <b>«Εγκατάσταση CheckAir»</b>.</li></ol>'
     : '<h3>Android (Chrome)</h3><ol><li>Πάτα τις <b>⋮</b> πάνω δεξιά στον Chrome.</li><li>Διάλεξε <b>«Εγκατάσταση εφαρμογής»</b> ή <b>«Προσθήκη στην αρχική οθόνη»</b>.</li></ol>')+
     '<div class="small" style="margin-top:8px">Μετά ανοίγει με ένα πάτημα, σε πλήρη οθόνη, και δουλεύει και χωρίς internet.</div>';
 }

@@ -357,7 +357,7 @@ document.addEventListener("keydown", function(e){ if(e.key==="Escape"){ var d=do
     var ios=/iphone|ipad|ipod/i.test(navigator.userAgent), sa=window.navigator.standalone===true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
     if(!ios || sa || localStorage.getItem("vl_ioshint")) return;
     var h=document.createElement("div"); h.className="ioshint";
-    h.innerHTML='<span>📲 Βάλ’ το στην αρχική οθόνη: πάτα <b>Κοινοποίηση</b> ⬆️ και μετά <b>«Προσθήκη στην οθόνη Αφετηρίας»</b>. Δουλεύει και χωρίς ίντερνετ.</span><button aria-label="Κλείσιμο">✕</button>';
+    h.innerHTML='<span>📲 Βάλ’ το στην αρχική οθόνη: πάτα <b>Κοινοποίηση</b> ⬆️ και μετά <b>«Προσθήκη στην οθόνη Αφετηρίας»</b>. Δουλεύει και χωρίς ίντερνετ. <b>Προσοχή:</b> το Safari και το εικονίδιο κρατούν χωριστά δεδομένα. Δούλευε πάντα από το εικονίδιο.</span><button aria-label="Κλείσιμο">✕</button>';
     h.querySelector("button").onclick=function(){ h.remove(); try{localStorage.setItem("vl_ioshint","1");}catch(x){} };
     document.addEventListener("DOMContentLoaded",function(){ document.body.appendChild(h); }); if(document.readyState!=="loading") document.body.appendChild(h);
   }catch(x){}

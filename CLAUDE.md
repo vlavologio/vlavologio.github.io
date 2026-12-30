@@ -1,6 +1,6 @@
 # CheckAir – οδηγίες για όποιον δουλεύει σε αυτό το repository
 
-Το CheckAir είναι εφαρμογή (PWA) για τεχνικούς κλιματισμού: κωδικοί βλαβών για όλες τις μάρκες, εργαλεία μετρήσεων, ατζέντα ραντεβού, πελάτες, φωτογράφιση ταμπέλας. Ιδιοκτήτης: Air Design Systems. Live: https://vlavologio.github.io/
+Το CheckAir είναι εφαρμογή (PWA) για τεχνικούς κλιματισμού: κωδικοί βλαβών για όλες τις μάρκες, εργαλεία μετρήσεων, ατζέντα ραντεβού, πελάτες, φωτογράφιση ταμπέλας. Ιδιοκτήτης: Air Design Systems. Live: https://vlavologio.github.io/ (οι τεχνικοί) και, παράλληλα, https://checkair.gr/ (Firebase Hosting· η μεταφορά των χρηστών δεν έχει γίνει ακόμα).
 
 ## Δομή
 - `src/` – ο πηγαίος κώδικας. **Αλλαγές γίνονται μόνο εδώ.**
@@ -11,6 +11,8 @@
   - `build.py` – φτιάχνει το `site/`. Η έκδοση είναι η γραμμή `VER='vl-vNNN'`.
 - `site/` – **παράγεται** από το build. Δεν το αλλάζεις με το χέρι.
 - `.github/workflows/pages.yml` – κάθε push στο `main` ανεβαίνει αυτόματα στο GitHub Pages (~1 λεπτό).
+- `.github/workflows/firebase.yml` (job `live_keyless`) – το ίδιο push ανεβαίνει και στο checkair.gr, χωρίς κλειδί (GitHub OIDC → λογαριασμός `github-deploy`, μόνο Hosting). Script: `.github/scripts/firebase_deploy.py`.
+- Email επικοινωνίας: info@checkair.gr (alias στο Papaki, προωθείται στον ιδιοκτήτη).
 
 ## Ροή εργασίας
 1. Αλλαγή στο `src/`.

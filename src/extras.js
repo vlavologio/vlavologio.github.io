@@ -37,12 +37,12 @@ function pAll(hid){ return pdb().then(function(db){ return new Promise(function(
 function pEvery(){ return pdb().then(function(db){ return new Promise(function(res){ var out = [], q = db.transaction("p").objectStore("p").openCursor(); q.onsuccess = function(){ var c = q.result; if(c){ out.push(c.value); c.continue(); } else res(out); }; q.onerror = function(){ res([]); }; }); }).catch(function(){ return []; }); }
 function pPut(o){ return pdb().then(function(db){ return new Promise(function(res){ var t = db.transaction("p","readwrite"); t.objectStore("p").put(o); t.oncomplete = res; t.onerror = res; }); }); }
 function pDel(id){ return pdb().then(function(db){ return new Promise(function(res){ var t = db.transaction("p","readwrite"); t.objectStore("p").delete(id); t.oncomplete = res; t.onerror = res; }); }); }
-function photoHtml(){ setTimeout(photoRender, 30); return '<details class="hx" id="phbox"><summary>📷 Φωτογραφίες (πριν / μετά / ταμπέλα)</summary><div id="phl" class="phl"></div><label class="mini scphoto">📷 Πρόσθεσε φωτογραφία<input type="file" accept="image/*" capture="environment" id="phin" hidden multiple></label><div class="small">Μένουν μόνο σε αυτό το κινητό και μπαίνουν στο PDF της αναφοράς.</div></details>'; }
+function photoHtml(){ setTimeout(photoRender, 30); return '<details class="hx" id="phbox"><summary>📷 Φωτογραφίες (πριν / μετά / ταμπέλα)</summary><div id="phl" class="phl"></div><div class="scbtns phadd"><label class="mini scphoto">📷 Κάμερα<input type="file" accept="image/*" capture="environment" id="phin" hidden multiple></label><label class="mini scphoto">🖼️ Από τη συλλογή<input type="file" accept="image/*" id="phin2" hidden multiple></label></div><div class="small">Μένουν μόνο σε αυτό το κινητό και μπαίνουν στο PDF της αναφοράς.</div></details>'; }
 function photoRender(){ var hid = S.formPid, el = document.getElementById("phl"); if(!el || !hid) return;
   pAll(hid).then(function(L){ PHC[hid] = L; el.innerHTML = L.map(function(p){ return '<div class="ph"><img src="'+imgSafe(p.data)+'" alt=""><button class="mini" data-phdel="'+esc(p.id)+'">✕</button></div>'; }).join(""); var bx = document.getElementById("phbox"); if(bx && L.length) bx.open = true; var sm = bx && bx.querySelector("summary"); if(sm) sm.textContent = "📷 Φωτογραφίες (πριν / μετά / ταμπέλα)"+(L.length?" · "+L.length:""); }); }
 function imgShrink(file, max){ return new Promise(function(res){ var u = URL.createObjectURL(file), im = new Image(); im.onload = function(){ var s = Math.min(1, (max||1280)/Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width*s); c.height = Math.round(im.height*s); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL("image/jpeg", 0.72)); }; im.onerror = function(){ res(null); }; im.src = u; }); }
 document.addEventListener("change", function(e){
-  if(!e.target || e.target.id!=="phin") return; var fs = Array.prototype.slice.call(e.target.files||[]), hid = S.formPid; e.target.value = ""; if(!hid) return;
+  if(!e.target || (e.target.id!=="phin" && e.target.id!=="phin2")) return; var fs = Array.prototype.slice.call(e.target.files||[]), hid = S.formPid; e.target.value = ""; if(!hid) return;
   fs.reduce(function(pr, f){ return pr.then(function(){ return imgShrink(f, 1280).then(function(d){ if(d) return pPut({id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), hid:hid, ts:Date.now(), data:d}); }); }); }, Promise.resolve()).then(photoRender);
 });
 document.addEventListener("click", function(e){ var b = e.target.closest("[data-phdel]"); if(!b) return; if(b.getAttribute("data-c")!=="1"){ b.setAttribute("data-c","1"); b.textContent = "Σβήσιμο;"; return; } pDel(b.getAttribute("data-phdel")).then(photoRender); });
@@ -89,9 +89,12 @@ function bakBuild(partner){ return pEvery().then(function(ph){ return {app:"vlav
 function bakShare(partner){
   return bakBuild(partner).then(function(o){
     var j = JSON.stringify(o), fn = (partner?"checkair-gia-synergati-":"checkair-antigrafo-")+new Date().toISOString().slice(0,10)+".json", blob = new Blob([j], {type:"application/json"});
-    var done = function(){ if(!partner) LS.set("vl_lastbak", Date.now()); if(typeof repToast==="function") repToast(partner?"📤 Έτοιμο για αποστολή":"☁️ Το αντίγραφο έγινε"); };
-    try{ var f = new File([blob], fn, {type:"application/json"}); if(navigator.canShare && navigator.canShare({files:[f]})){ return navigator.share({files:[f], title: partner?"CheckAir – για συνεργάτη":"CheckAir – αντίγραφο ασφαλείας"}).then(done).catch(function(){}); } }catch(x){}
-    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); }, 500); done();
+    var mb = Math.round(blob.size/1048576), big = mb>=20 ? " ("+mb+" MB – δεν χωράει σε email, βάλ' το σε Drive ή Αρχεία)" : "";
+    var done = function(){ if(!partner) LS.set("vl_lastbak", Date.now()); if(typeof repToast==="function") repToast((partner?"📤 Έτοιμο για αποστολή":"☁️ Το αντίγραφο έγινε")+big); };
+    var save = function(){ var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); }, 500); done(); };
+    // Κοινοποίηση: αν ο χρήστης την ακυρώσει, δεν κάνουμε τίποτα. Αν αποτύχει για άλλο λόγο (π.χ. πολύ μεγάλο αρχείο), το αντίγραφο κατεβαίνει ως αρχείο και το λέμε, αντί να χάνεται σιωπηλά.
+    try{ var f = new File([blob], fn, {type:"application/json"}); if(navigator.canShare && navigator.canShare({files:[f]})){ return navigator.share({files:[f], title: partner?"CheckAir – για συνεργάτη":"CheckAir – αντίγραφο ασφαλείας"}).then(done).catch(function(err){ if(err && err.name==="AbortError") return; try{ save(); }catch(x){ alert("⚠️ Το αντίγραφο ΔΕΝ έγινε. Δοκίμασε ξανά."); } }); } }catch(x){}
+    save();
   });
 }
 function bakRestore(file){
@@ -199,7 +202,7 @@ function heroHtml(){
   var cust = {}; hist.forEach(function(x){ var c = x && String(x.cust||"").trim().toLowerCase(); if(c) cust[c] = 1; });
   var due = 0; try{ due = mtUnits().filter(function(u){ return mtState(u)!=="ok"; }).length; }catch(x){}
   var tip = HERO_TIPS[Math.floor(d.getTime()/864e5) % HERO_TIPS.length];
-  var st = hist.length ? '<div class="hstats"><span><b>'+fixed+'</b> βλάβες λύθηκαν</span><span><b>'+Object.keys(cust).length+'</b> πελάτες</span>'+(due?'<span style="border-color:var(--hot)"><b>'+due+'</b> συντηρήσεις</span>':'')+'</div>' : '';
+  var st = hist.length ? '<div class="hstats"><span><b>'+fixed+'</b> βλάβες λύθηκαν</span><span><b>'+Object.keys(cust).length+'</b> πελάτες</span>'+(due?'<span style="border-color:var(--hot)"><b>'+due+'</b> '+(due===1?'συντήρηση':'συντηρήσεις')+'</span>':'')+'</div>' : '';
   return '<p class="hg">'+g+' 👋</p><div class="hd">'+esc(ds.charAt(0).toUpperCase()+ds.slice(1))+' · τι έχουμε σήμερα;</div><div class="tbar"></div>'+(typeof agHeroHtml==="function"?agHeroHtml():'')+st+
     '<div class="hacts"><button data-hx="plate"><span class="hi">'+mini('camera')+'</span>Ταμπέλα</button><button data-hx="pipe"><span class="hi">'+mini('pipe')+'</span>Σωλήνες VRF</button><button data-hx="visit"><span class="hi">'+mini('plus')+'</span>Νέα επίσκεψη</button><button data-hx="maint"><span class="hi">'+mini('bell')+'</span>Συντήρηση'+(due?'<span class="bd">'+due+'</span>':'')+'</button></div>'+
     '';

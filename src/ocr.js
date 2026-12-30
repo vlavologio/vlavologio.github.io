@@ -540,9 +540,12 @@ document.addEventListener("click", function(e){
 // Προετοιμασία του αναγνώστη κειμένου από πριν (μία φορά, όσο υπάρχει internet), ώστε η φωτογραφία ταμπέλας να δουλεύει και σε σημεία χωρίς σήμα
 function ocrWarm(){
   try{
-    if(LS.get("vl_ocrready", false) || !navigator.onLine) return;
+    if(!navigator.onLine) return;
     var c = navigator.connection; if(c && (c.saveData || /2g/.test(c.effectiveType||""))) return;
-    ocrLoad().then(function(){ if(!Tesseract.createWorker) return; return Tesseract.createWorker("eng", 1, ocrOpt()).then(function(w){ LS.set("vl_ocrready", Date.now()); try{ w.terminate(); }catch(x){} }); }).catch(function(){});
+    var go = function(){ ocrLoad().then(function(){ if(!Tesseract.createWorker) return; return Tesseract.createWorker("eng", 1, ocrOpt()).then(function(w){ LS.set("vl_ocrready", Date.now()); try{ w.terminate(); }catch(x){} }); }).catch(function(){}); };
+    if(!LS.get("vl_ocrready", false)){ go(); return; }
+    // Το «έτοιμο» δεν αρκεί: αν τα αρχεία του αναγνώστη έχουν σβηστεί από τη μνήμη (π.χ. από παλιότερη ενημέρωση), τα ξανακατεβάζουμε.
+    if(window.caches && caches.match) caches.match(ocrOpt().workerPath).then(function(h){ if(!h) go(); }).catch(function(){});
   }catch(x){}
 }
 window.addEventListener("load", function(){ setTimeout(function(){ if(window.requestIdleCallback) requestIdleCallback(ocrWarm, {timeout:20000}); else ocrWarm(); }, 15000); });

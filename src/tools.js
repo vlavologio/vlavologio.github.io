@@ -255,6 +255,7 @@ function repCtx(){
   var q=""; try{ q=(document.getElementById("q")||{}).value||""; }catch(x){}
   return {brand:(S&&S.brand)||"", cat:(S&&S.brand&&c)||"", model:(S&&S.model)||"", oem:(S&&S.oem&&S.oem!=="__all")?S.oem:"", q:q.trim()};
 }
+var REP_KEEP={k:"",t:""};
 function repOpen(tkey, code, opt){
   opt=opt||{};
   if(!opt.page && typeof vlPageCtx==="function"){ try{ var pc=vlPageCtx(); opt.page=pc.page; if(!opt.ph) opt.ph=pc.ph; }catch(x){} }
@@ -284,6 +285,8 @@ function repOpen(tkey, code, opt){
       if(opt.lite){ var rm=document.getElementById("repmodel"); if(rm && rm.parentNode) rm.parentNode.style.display="none"; var rs=document.getElementById("repser"); if(rs) rs.style.display="none"; }
       if(hd){ hd.parentNode.insertBefore(tx, hd.nextSibling); hd.parentNode.insertBefore(cxd, hd.nextSibling); }
     } }
+  // ό,τι είχε γραφτεί και δεν στάλθηκε (π.χ. έκλεισε με «πίσω») ξαναμπαίνει στο πλαίσιο· μένει μόνο όσο είναι ανοιχτή η εφαρμογή
+  var rtx=document.getElementById("reptxt"), rkk=(tkey||"")+"|"+(code||""); if(rtx){ if(REP_KEEP.k===rkk && REP_KEEP.t) rtx.value=REP_KEEP.t; rtx.addEventListener("input", function(){ REP_KEEP={k:rkk, t:rtx.value}; }); }
   d._photo=""; d.style.display="flex"; d.setAttribute("data-k",(tkey||"")+"|"+(code||"")); if(!opt.photo) setTimeout(function(){ var t=document.getElementById("reptxt"); if(t) t.focus(); },50);
 }
 // Φωτογραφία: σμίκρυνση, γκρι JPEG, base64 – στέλνεται σε κομμάτια των 30.000 χαρακτήρων στην ίδια φόρμα
@@ -322,13 +325,14 @@ document.addEventListener("click", function(e){
   if(b.id==="repgen"){ repOpen("",""); return; }
   if(b.hasAttribute("data-rep")){ var a=b.getAttribute("data-rep").split("|"); repOpen(a[0],a.slice(1).join("|")); return; }
   var d=document.getElementById("repdlg");
-  if(b.id==="repcancel" || b.id==="repcancel2" || (b.id==="repdlg" && e.target===d)){ d.style.display="none"; return; }
+  if(b.id==="repcancel" || b.id==="repcancel2" || (b.id==="repdlg" && e.target===d)){ if(b.id==="repcancel") REP_KEEP={k:"",t:""}; d.style.display="none"; return; }
   if(b.id==="repsend"){
     var last=0; try{ last=+localStorage.getItem("vl_replast")||0; }catch(x){}
     if(Date.now()-last<30000){ repToast("⏳ Περίμενε λίγα δευτερόλεπτα πριν στείλεις νέα αναφορά"); return; }
     var tx0=(document.getElementById("reptxt")||{}).value||"";
     if(tx0.trim().length<3 && !(document.getElementById("repmodel")||{}).value && !d._photo){ repToast("✍️ Γράψε λίγα λόγια για το πρόβλημα"); var tf=document.getElementById("reptxt"); if(tf) tf.focus(); return; }
     try{ localStorage.setItem("vl_replast", String(Date.now())); }catch(x){}
+    REP_KEEP={k:"",t:""};
     var k=d.getAttribute("data-k").split("|"), kind=(d.querySelector('input[name=repk]:checked')||{}).value||"";
     var cx=repCtx(), rc=document.getElementById("repcode"); var r={gen:!k[0], cat:cx.cat, code:rc?rc.value.trim():k.slice(1).join("|"), table:(k[0]&&T[k[0]]?T[k[0]].name:(k[0]||"")), brand:cx.brand, model:document.getElementById("repmodel").value.trim(), ser:((document.getElementById("repser")||{}).value||"").trim().toUpperCase(), kind:kind, txt:document.getElementById("reptxt").value.trim().slice(0,1500), date:new Date().toLocaleString("el-GR")};
     try{ var all=JSON.parse(localStorage.getItem("vl_reports")||"[]"); all.push(r); localStorage.setItem("vl_reports",JSON.stringify(all.slice(-200))); }catch(x){}
@@ -353,7 +357,7 @@ document.addEventListener("keydown", function(e){ if(e.key==="Escape"){ var d=do
     var ios=/iphone|ipad|ipod/i.test(navigator.userAgent), sa=window.navigator.standalone===true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
     if(!ios || sa || localStorage.getItem("vl_ioshint")) return;
     var h=document.createElement("div"); h.className="ioshint";
-    h.innerHTML='<span>📲 Βάλ’ το στην αρχική οθόνη: πάτα <b>Κοινοποίηση</b> ⬆️ και μετά <b>«Προσθήκη στην οθόνη Αφετηρίας»</b>. Δουλεύει και χωρίς ίντερνετ.</span><button aria-label="Κλείσιμο">✕</button>';
+    h.innerHTML='<span>📲 Βάλ’ το στην αρχική οθόνη: πάτα <b>Κοινοποίηση</b> ⬆️ και μετά <b>«Προσθήκη στην οθόνη Αφετηρίας»</b>. Δουλεύει και χωρίς ίντερνετ. <b>Προσοχή:</b> το Safari και το εικονίδιο κρατούν χωριστά δεδομένα. Δούλευε πάντα από το εικονίδιο.</span><button aria-label="Κλείσιμο">✕</button>';
     h.querySelector("button").onclick=function(){ h.remove(); try{localStorage.setItem("vl_ioshint","1");}catch(x){} };
     document.addEventListener("DOMContentLoaded",function(){ document.body.appendChild(h); }); if(document.readyState!=="loading") document.body.appendChild(h);
   }catch(x){}

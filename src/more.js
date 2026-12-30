@@ -132,7 +132,12 @@ function mtIcsAll(){
   var p = function(n){ return ("0"+n).slice(-2); }, dt = function(d){ return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate()); };
   var esI = function(s){ return String(s||"").replace(/[\\;,]/g, function(c){ return "\\"+c; }).replace(/\n/g,"\\n"); };
   var L = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//CheckAir//Maint//EL","CALSCALE:GREGORIAN"], now = new Date(), st = now.getUTCFullYear()+p(now.getUTCMonth()+1)+p(now.getUTCDate())+"T"+p(now.getUTCHours())+p(now.getUTCMinutes())+"00Z";
-  U.forEach(function(u, i){ var d = new Date(Math.max(u.next, Date.now())), d2 = new Date(d.getTime()+864e5), x = u.h;
+  U.forEach(function(u, i){ var x = u.h, late = u.next < Date.now() - 864e5, d = new Date(u.next), dom = d.getDate(), k = 0;
+    // Η επανάληψη μένει στην πραγματική ημερομηνία της συντήρησης. Αν έχει ήδη λήξει, η σειρά ξεκινά από την επόμενη φορά και μπαίνει μία χωριστή υπενθύμιση για σήμερα.
+    while(late && d.getTime() < Date.now() && k < 600){ k++; d = new Date(u.next); d.setDate(1); d.setMonth(d.getMonth() + k*u.m); d.setDate(Math.min(dom, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); }
+    var d2 = new Date(d.getTime()+864e5), uid = "checkair-mt-"+i+"-"+String(u.k).replace(/[^A-Za-z0-9]/g,"");
+    if(late) L.push("BEGIN:VEVENT","UID:"+uid+"-late@checkair","DTSTAMP:"+st,"DTSTART;VALUE=DATE:"+dt(now),"DTEND;VALUE=DATE:"+dt(new Date(now.getTime()+864e5)),
+      "SUMMARY:"+esI("Συντήρηση (έχει λήξει): "+(x.cust||"πελάτης")), "DESCRIPTION:"+esI([[x.brand,x.model].filter(Boolean).join(" "), x.tel?"Τηλ. "+x.tel:"", "Έπρεπε να γίνει "+new Date(u.next).toLocaleDateString("el-GR")].filter(Boolean).join("\n")),"END:VEVENT");
     L.push("BEGIN:VEVENT","UID:checkair-mt-"+i+"-"+String(u.k).replace(/[^A-Za-z0-9]/g,"")+"@checkair","DTSTAMP:"+st,"DTSTART;VALUE=DATE:"+dt(d),"DTEND;VALUE=DATE:"+dt(d2),
       "SUMMARY:"+esI("Συντήρηση: "+(x.cust||"πελάτης")), "DESCRIPTION:"+esI([[x.brand,x.model].filter(Boolean).join(" "), x.tel?"Τηλ. "+x.tel:"", "Κάθε "+u.m+" μήνες"].filter(Boolean).join("\n")),
       "RRULE:FREQ=MONTHLY;INTERVAL="+u.m,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+esI("Συντήρηση "+(x.cust||"")),"TRIGGER:-P7D","END:VALARM","END:VEVENT"); });

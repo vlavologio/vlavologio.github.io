@@ -683,7 +683,6 @@ function cardMore(r){
   add(c[3] ? (typeof outRender==="function" ? outRender(c[3]) : '<div class="ro">📟 <b>Πλακέτα εξωτερικής:</b> '+esc(c[3])+'</div>') : '', "πλακέτα εξωτερικής");
   add(typeof outBox==="function" ? outBox(t, c) : '', "πλακέτα εξωτερικής");
   add(procBox(c, t.plat), "μετρήσεις");
-  add(typeof sensBlock==="function" ? sensBlock(c, t.plat) : '', "πίνακας αισθητηρίου");
   add('<div class="rs">📚 Πηγή: '+esc(t.tbl.name)+(typeof VERIF_T!=="undefined" && VERIF_T[t.key] ? '<br>⚠️ '+esc(VERIF_T[t.key]) : '')+'</div>', "πηγή");
   return '<details class="rmore"><summary>📎 Περισσότερα: '+esc(lbl.join(" · "))+'</summary>'+P.join("")+'</details>';
 }
@@ -694,7 +693,7 @@ function card(r, showPlat){
     (showPlat?'<span class="plat">'+esc(PLAT[t.plat].name)+'</span>':(kd?'<span class="kind">'+esc(kd[0])+'</span>':''))+'</div>'+
     '<div class="rtw">'+(kd?mini(MINI_K[kd[0]],'rmi'):'')+'<div><div class="rtl">❌ Βλάβη</div><div class="rt">'+esc(c[1])+'</div></div></div></div><div class="atbar"></div><div class="rbody">'+(t.tbl.unoff?'<div class="unoffw">⚠️ <b>Όχι από επίσημο manual.</b> Πηγή: '+esc(t.tbl.src)+'. Επιβεβαίωσε με το manual του μοντέλου.</div>':'')+(/όχι βλάβη|δεν είναι βλάβη|κανονική λειτουργία|^κανονικ|κανονικό στο κρύο/i.test(c[1]+' '+(c[2]||'').slice(0,40)) ? '<div class="pver good">✅ Συνήθως <b>δεν είναι βλάβη εξαρτήματος</b> (κανονική λειτουργία, ειδοποίηση ή προσωρινή προστασία) – διάβασε την περιγραφή πριν αλλάξεις κάτι.</div>' : '')+(function(){ var vn = typeof verifNote==="function" ? verifNote(t.key, c[0]) : ""; return vn ? '<div class="vn">⚠️ <b>Μη επιβεβαιωμένο για Ελλάδα/Ευρώπη.</b> '+esc(vn)+'</div>' : ''; })()+(/_outled$|_multi_out$|_multiled$/.test(t.key) ? '' : behBox(t.plat, c[0], t.key, "main"))+
     (function(){ var bo2=brandObj(), bn=bo2&&BNOTE[bo2.n]; var x=bn&&bn[t.plat]&&bn[t.plat][c[0][0]]; return x ? '<div class="vn">🏷️ <b>'+esc(bo2.n)+':</b> '+esc(x)+'</div>' : ''; })()+
-    solBlock(c)+
+    solBlock(c, t)+
     partLinks(c[1]+' '+(c[2]||''), c)+
     cardMore(r)+
     '<div class="racts">'+(typeof noteBox==="function" ? noteBox(t.key, c[0][0], c[1]) : '')+
@@ -1309,19 +1308,43 @@ function genList(c){
   for(i=0;i<GEN_CHK.length && k<0;i++) if(GEN_CHK[i][0].test(txt)) k = i;
   return (k<0 || !GEN_CHK[k][1]) ? null : GEN_CHK[k][1];
 }
+// Παραπομπές «Δες P6», «→ εσωτερική F13»: δείχνουν τη λύση του άλλου κωδικού (ίδιος πίνακας, αλλιώς ίδιο εργοστάσιο)
+var XREF_RE = /(?:[Δδ]ες|βλ\.|όπως|→ εσωτερική)\s+(?:(?:το |τον |τη |την )?(?:σφάλμα|κωδικό|κωδ\.)\s+)?([A-Z]{0,3}\d{1,4}[A-Z]?)\b/g;
+function xrefFind(t, code){
+  var hit = null;
+  function look(tb, key){ if(hit || !tb || !tb.codes) return; tb.codes.forEach(function(c){ if(!hit && c[0].indexOf(code)>=0) hit = {c:c, key:key, tbl:tb}; }); }
+  look(t.tbl, t.key);
+  if(!hit && t.plat) Object.keys(T).forEach(function(k){ if(!hit && k!==t.key && T[k].plat===t.plat && !T[k].lamps && !/_outled$|_multiled$/.test(k)) look(T[k], k); });
+  return hit;
+}
+function xrefBlock(c, t){
+  if(!t) return "";
+  var txt = c[1]+" "+(c[2]||""), m, seen = {}, out = "";
+  XREF_RE.lastIndex = 0;
+  while((m = XREF_RE.exec(txt))){
+    var code = m[1]; if(seen[code] || c[0].indexOf(code)>=0) continue; seen[code] = 1;
+    var h = xrefFind(t, code); if(!h) continue;
+    out += '<div class="xref"><div class="xrefh">↪ <b>'+esc(code)+'</b> – '+esc(h.c[1])+(h.key!==t.key ? ' <span class="small">('+esc(h.tbl.name)+')</span>' : '')+'</div>'+solBlock(h.c, {tbl:h.tbl, key:h.key, plat:t.plat}, 1)+'</div>';
+  }
+  return out;
+}
 // Κάρτα: «Βλάβη» (τίτλος) → «Λύση – με τη σειρά» (κοφτά βήματα)
-function solBlock(c){
+function solBlock(c, t, depth){
   var body = String(c[2]||"").trim(), man = body.length >= 100, st = body ? stepsOf(body) : null, gen = man ? null : genList(c), steps, hint = "";
   if(man) steps = st || [body];
-  else if(gen){ steps = gen; hint = body; }
+  else if(gen){ steps = gen.slice(); hint = body;
+    if(/^Βγάλε τη φίσα και μέτρα αντίσταση/.test(steps[0]) && t && typeof sensList2==="function" && sensList2(t.plat).d) steps[0] = "Βγάλε τη φίσα και μέτρα αντίσταση – σύγκρινε με τις τιμές του κατασκευαστή ακριβώς από κάτω (🌡️).";
+  }
   else steps = body ? (st || [body]) : null;
-  if(!steps || !steps.length) return "";
+  if(!steps || !steps.length) return depth ? "" : xrefBlock(c, t);
   var li = function(x){ return '<li>'+esc(x)+'</li>'; };
   return '<div class="sol"><div class="solh">✅ Λύση – με τη σειρά</div>'+
     (hint ? '<div class="solm">📘 <b>Manual – πού ψάχνεις:</b> '+esc(hint)+'</div>' : '')+
     (gen ? safeFor(String(gen)+' '+c[1], ['el']) : '')+
     '<ol class="steps">'+steps.map(li).join("")+'</ol>'+
     (gen ? '<div class="solf">🔧 Βήματα από επιτόπια εμπειρία (όχι manual) – επιβεβαίωσε με το manual του μοντέλου.</div>' : '<div class="solf">📘 Από το manual του κατασκευαστή.</div>')+
+    (!depth && t && typeof sensBlock==="function" ? sensBlock(c, t.plat) : '')+
+    (depth ? '' : xrefBlock(c, t))+
   '</div>';
 }
 function genChecks(c){
